@@ -17,6 +17,7 @@ El frontend React y TypeScript usa Vite para desarrollo y compilación. Las pant
 | `VITE_FARENET_LEGACY_ROUTES_ENABLED` | Visibilidad de rutas compatibles con el legado cuando la instalación lo autoriza. |
 | `VITE_FAREGAS_MIN_PASSWORD_LENGTH` | Valor de presentación cuando corresponde. La política efectiva la determina el servidor. |
 | `VITE_PUBLIC_HMR_HOST` | Host de recarga del entorno de desarrollo, cuando corresponda. |
+| `VITE_NOTA_CREDITO_SIN_PLAZO_24H` | Bandera de interfaz para pruebas del flujo de nota de crédito. El backend valida el plazo efectivo. |
 | `VITE_FAREGAS_SIMULAR_NC_DG_41_000444` | Bandera de un fixture de simulación. Se conserva para pruebas y queda apagada fuera de ellas. |
 
 ## Pruebas, publicación y reversión

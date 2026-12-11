@@ -24,7 +24,7 @@ npm run build
 npx vitest run
 ~~~
 
-Configura `VITE_API_URL` para el backend de desarrollo y usa datos sintéticos. Vite publica las variables con prefijo `VITE_` en el cliente. Mantén fuera de ellas las contraseñas y los secretos. El build produce `dist/`.
+Copia `.env.example` a `.env` para configurar el entorno de desarrollo. Con `VITE_API_URL=/api`, el proxy de Vite apunta al backend local en el puerto 3000. Si utilizas otro puerto, configura la URL correspondiente. Usa datos sintéticos. Vite publica las variables con prefijo `VITE_` en el cliente. Mantén fuera de ellas las contraseñas y los secretos. El build produce `dist/`.
 
 La [guía técnica](docs/FAREGAS_TECNICO.md) incluye sesión, módulos, variables públicas, conciliación y publicación.
 
