@@ -204,6 +204,7 @@ export interface ResumenTributarioFaregas {
     numero: number | null;
     numeroAsignado: boolean;
     fuenteSerie: 'SERIE_DOCUMENTO_BASE' | 'FG_SERIE_COMPROBANTE' | 'SIN_CONFIGURAR';
+    codigoSerie?: string | null;
     fechaDocumento: NullableText;
   };
   cliente: {
@@ -518,7 +519,7 @@ export interface CrearPerfilFaregasRequest extends PerfilFaregasBaseRequest {
   clave: string;
 }
 
-export type ActualizarPerfilFaregasRequest = PerfilFaregasBaseRequest;
+export type ActualizarPerfilFaregasRequest = PerfilFaregasBaseRequest & { permisosRevocados?: string[] };
 
 export type ModalidadServicioFaregas = 'INICIAL' | 'ANUAL' | null;
 

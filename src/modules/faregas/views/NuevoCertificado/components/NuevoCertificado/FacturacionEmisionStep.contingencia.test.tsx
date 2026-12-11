@@ -83,7 +83,28 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { root.unmount(); });
   host.remove();
+  vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+it('deshabilita ambos modos exactamente al vencer, sin emitir ni borrar el borrador', async () => {
+  vi.useFakeTimers();
+  const mensaje = 'Borrador vencido. No se permite emitir certificados ni comprobantes';
+  prepararFallo(true, 'PROVEEDOR_NO_DISPONIBLE');
+  mock.borrador.mockResolvedValue({ data: { estado: 'BORRADOR', borradorVenceEnMs: Date.now() + 1000 } });
+  await act(async () => { root.render(<FacturacionEmisionStep {...props} certificadoId={10}
+    facturacion={{ estado: 'ERROR' } as ComponentProps<typeof FacturacionEmisionStep>['facturacion']} />); });
+  await act(async () => { vi.advanceTimersByTime(999); });
+  expect(button('EMITIR COMPROBANTE Y CERTIFICADO')?.disabled).toBe(false);
+  expect(button('EMITIR SOLO CERTIFICADO')?.disabled).toBe(false);
+  await act(async () => { vi.advanceTimersByTime(1); });
+  expect(button('EMITIR COMPROBANTE Y CERTIFICADO')?.disabled).toBe(true);
+  expect(button('EMITIR SOLO CERTIFICADO')?.disabled).toBe(true);
+  expect(host.textContent).toContain(mensaje);
+  await click('EMITIR COMPROBANTE Y CERTIFICADO');
+  await click('EMITIR SOLO CERTIFICADO');
+  expect(mock.emitir).not.toHaveBeenCalled();
+  expect(mock.solo).not.toHaveBeenCalled();
 });
 
 it('muestra el diagnóstico y emite solo el certificado con confirmación y PDF técnico', async () => {

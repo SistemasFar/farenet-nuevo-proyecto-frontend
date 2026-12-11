@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FaregasConfiguracionView } from './FaregasConfiguracionView';
 
@@ -22,7 +23,7 @@ const renderWithPermissions = async (permisos: string[]) => {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => { root.render(<FaregasConfiguracionView />); });
+  await act(async () => { root.render(<MemoryRouter><FaregasConfiguracionView /></MemoryRouter>); });
 };
 
 const labels = () => [...host.querySelectorAll('button')].map((button) => button.textContent?.trim());
@@ -48,11 +49,11 @@ describe('FaregasConfiguracionView', () => {
     expect(host.textContent).not.toContain('Tu perfil no tiene submódulos');
   });
 
-  it('un permiso de contenedor sin submódulos recibe una explicación clara', async () => {
+  it('un permiso de contenedor sin submódulos recibe acceso denegado', async () => {
     await renderWithPermissions(['MENU_CONFIGURACION']);
 
-    expect(labels()).toEqual([]);
-    expect(host.textContent).toContain('Tu perfil no tiene submódulos de Configuración autorizados');
+    expect(labels()).toEqual(['Volver al Inicio']);
+    expect(host.textContent).toContain('Acceso Denegado');
   });
 
   it('el submódulo Correlativos basta sin el permiso general de Configuración', async () => {

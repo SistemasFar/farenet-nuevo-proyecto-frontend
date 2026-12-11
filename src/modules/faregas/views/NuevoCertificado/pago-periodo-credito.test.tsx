@@ -142,7 +142,10 @@ describe('paso compartido de Pago Faregas', () => {
     expect(html).toContain('CRÉDITO');
   });
 
-  it('muestra únicamente la cuenta y el CCI autorizados para FAREGAS', () => {
+  it.each([
+    ['FG_QA_A', 'Banco QA A', '0000000001', '00000000000000000001', '00000000000000000002'],
+    ['FG_QA_B', 'Banco QA B', '0000000002', '00000000000000000002', '00000000000000000001'],
+  ])('muestra únicamente los datos de la cuenta activa %s', (key, banco, numero, cci, cciInactivo) => {
     const html = renderToStaticMarkup(
       <PagoStep
         pagoTab="BANCO"
@@ -164,25 +167,26 @@ describe('paso compartido de Pago Faregas', () => {
         maestrosPago={{
           formasPago: [],
           tarjetas: [],
-          entidadesFinancieras: [{ key: '6', nombre: 'BBVA CONTINENTAL' }],
+          entidadesFinancieras: [{ key: 'BANCO_QA', nombre: banco }],
           cuentasCorrientes: [{
-            key: 'FG_BBVA_00020564',
-            nombre: '0011-0397-0100020564',
-            entidadfinanciera_key: '6',
+            key,
+            nombre: numero,
+            entidadfinanciera_key: 'BANCO_QA',
           }],
           cuentaFaregas: {
-            numero: '0100020564',
-            numeroCompleto: '0011-0397-0100020564',
-            cci: '011-397-000100020564-79',
-            entidad: 'BBVA CONTINENTAL',
+            numero,
+            numeroCompleto: numero,
+            cci,
+            entidad: banco,
           },
         }}
       />
     );
     expect(html).toContain('CUENTA FAREGAS');
-    expect(html).toContain('0100020564');
-    expect(html).toContain('011-397-000100020564-79');
-    expect(html).not.toContain('0011-0397-01-00027895');
+    expect(html).toContain(banco);
+    expect(html).toContain(numero);
+    expect(html).toContain(cci);
+    expect(html).not.toContain(cciInactivo);
   });
 
   it('bloquea visualmente crédito cuando el comprobante es boleta', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  diferenciasPermisosPerfil,
   esPermisoObsoleto,
   esPermisoSensible,
   filtrarPermisosDelCatalogo,
@@ -9,6 +10,16 @@ import {
 } from './permisosSensibles';
 
 describe('permisos sensibles del editor de perfiles', () => {
+  it('envía solo cambios explícitos y conserva claves que el editor no recibió', () => {
+    expect(diferenciasPermisosPerfil(
+      ['MENU_INICIO', 'MENU_FACTURACION_SERIES', 'FAREGAS_ACCESO_GLOBAL_SEDES'],
+      ['MENU_INICIO', 'MENU_FACTURACION_CLIENTES'],
+      [{ clave: 'MENU_INICIO' }, { clave: 'MENU_FACTURACION_SERIES' }, { clave: 'MENU_FACTURACION_CLIENTES' }],
+    )).toEqual({
+      permisos: ['MENU_FACTURACION_CLIENTES'],
+      permisosRevocados: ['MENU_FACTURACION_SERIES'],
+    });
+  });
   it('marca como sensibles los permisos operativos de alto impacto', () => {
     expect(esPermisoSensible('FAREGAS_SOLICITUD_APROBAR')).toBe(true);
     expect(esPermisoSensible('FAREGAS_CERTIFICADO_RECTIFICAR_EJECUTAR')).toBe(true);

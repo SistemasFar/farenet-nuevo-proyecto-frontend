@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Copy, Download, Edit, Eye, EyeOff, FileSpr
 import { faregasUsuariosApi } from '../../services/faregas-usuarios.api';
 import type { MaestroUsuario } from '../../types/faregas-api';
 import {
+  diferenciasPermisosPerfil,
   esPermisoSensible,
   filtrarPermisosDelCatalogo,
   filtrarPermisosVigentes,
@@ -45,6 +46,7 @@ export function UsuariosView() {
   const [perfiles, setPerfiles] = useState<any[]>([]);
   const [plantas, setPlantas] = useState<any[]>([]);
   const [permisos, setPermisos] = useState<PermisoPerfil[]>([]);
+  const permisosInicialesPerfil = useRef<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   // Errores por campo. Cada input inválido se marca en rojo y muestra su mensaje
@@ -105,9 +107,11 @@ export function UsuariosView() {
   const [generandoTemporal, setGenerandoTemporal] = useState(false);
   const [revelandoCredencial, setRevelandoCredencial] = useState(false);
   const [errorRevelacion, setErrorRevelacion] = useState<string | null>(null);
+  const revisionCredencial = useRef(0);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
 
   const cerrarModalCredencial = () => {
+    revisionCredencial.current++;
     setModalCredencialConsultada(null);
     setMostrarPasswordConsultada(false);
     setCredencialConsultadaCopiada(false);
@@ -201,6 +205,7 @@ export function UsuariosView() {
   };
 
   const consultarCredencialUsuario = async (username: string) => {
+    const revision = ++revisionCredencial.current;
     setModalCredencialConsultada({ cargando: true });
     setMostrarPasswordConsultada(false);
     setCredencialConsultadaCopiada(false);
@@ -208,31 +213,45 @@ export function UsuariosView() {
     setRevelandoCredencial(false);
     try {
       const resp = await faregasUsuariosApi.consultarCredencialAsignada(username);
+      if (revision !== revisionCredencial.current) return;
       setModalCredencialConsultada({ cargando: false, datos: resp });
     } catch (e: any) {
+      if (revision !== revisionCredencial.current) return;
       setModalCredencialConsultada({ cargando: false, error: e.message || 'Error al consultar la credencial.' });
     }
   };
 
-  const handleToggleEyeRevelar = async (e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    const targetUsername = modalCredencialConsultada?.datos?.username;
-    if (!targetUsername) return;
+  const borrarCredencialMostrada = () => {
+    setMostrarPasswordConsultada(false);
+    setCredencialConsultadaCopiada(false);
+    setModalCredencialConsultada(prev => prev?.datos?.password
+      ? { ...prev, datos: { ...prev.datos, password: undefined } } : prev);
+  };
 
-    // Si la contraseña ya fue revelada, alternar visibilidad sin solicitudes adicionales
-    if (modalCredencialConsultada.datos.password) {
-      setMostrarPasswordConsultada((prev) => !prev);
+  useEffect(() => {
+    if (!modalCredencialConsultada?.datos?.password) return;
+    const descartar = () => borrarCredencialMostrada();
+    const ocultarPestana = () => { if (document.hidden) descartar(); };
+    const timer = window.setTimeout(descartar, 60_000);
+    document.addEventListener('visibilitychange', ocultarPestana);
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', ocultarPestana); };
+  }, [modalCredencialConsultada?.datos?.password]);
+
+  const handleToggleEyeRevelar = async () => {
+    if (modalCredencialConsultada?.datos?.password) {
+      borrarCredencialMostrada();
       return;
     }
-
-    // Consultar la credencial en custodia bajo la sesión administrativa autorizada
+    if (!modalCredencialConsultada?.datos?.puedeRevelar) return;
+    setErrorRevelacion(null);
+    const targetUsername = modalCredencialConsultada?.datos?.username;
+    if (!targetUsername || revelandoCredencial) return;
+    const revision = revisionCredencial.current;
     setRevelandoCredencial(true);
     setErrorRevelacion(null);
     try {
       const resp = await faregasUsuariosApi.revelarCredencialCustodiada(targetUsername);
+      if (revision !== revisionCredencial.current || document.hidden) return;
       const revealedPassword = resp?.password ?? resp?.data?.password;
       if (!revealedPassword) {
         throw new Error('No se recibió la contraseña custodiada desde el servidor.');
@@ -250,11 +269,24 @@ export function UsuariosView() {
       }) : null);
       setMostrarPasswordConsultada(true);
     } catch (err: any) {
-      const msg = err.detalles?.message || err.message || 'Error al consultar la contraseña custodiada.';
-      setErrorRevelacion(msg);
+      if (revision !== revisionCredencial.current) return;
+      setErrorRevelacion(err.detalles?.message || err.message || 'Error al consultar la contraseña custodiada.');
     } finally {
-      setRevelandoCredencial(false);
+      if (revision === revisionCredencial.current) setRevelandoCredencial(false);
     }
+  };
+
+  const descargarComprobanteConsulta = () => {
+    const datos = modalCredencialConsultada?.datos;
+    if (!datos?.password || !datos.puedeRevelar) return;
+    const texto = ['FAREGAS · Comprobante de consulta de custodia', `Usuario: ${datos.username}`,
+      `Fecha: ${new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' })}`,
+      'Consulta autorizada con sesión administrativa'].join('\r\n');
+    const url = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = 'comprobante-custodia-faregas.txt';
+    try { enlace.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   };
 
   const handleGenerarCredencialTemporal = async (username: string) => {
@@ -262,14 +294,19 @@ export function UsuariosView() {
       return;
     }
     setGenerandoTemporal(true);
+    const revision = revisionCredencial.current;
     setError('');
     try {
       const resp = await faregasUsuariosApi.generarCredencialTemporal(username);
+      if (revision !== revisionCredencial.current || document.hidden) return;
       setModalCredencialConsultada({
         cargando: false,
         datos: {
           username: resp.username,
           password: resp.password,
+          temporal: true,
+          custodiada: true,
+          puedeRevelar: false,
           nombreCompleto: resp.nombreCompleto || modalCredencialConsultada?.datos?.nombreCompleto,
           perfil: resp.perfil || modalCredencialConsultada?.datos?.perfil,
           sede: resp.sede || modalCredencialConsultada?.datos?.sede,
@@ -277,6 +314,7 @@ export function UsuariosView() {
           disponible: true,
           puedeRestablecer: true,
           fechaAsignacion: new Date().toLocaleString('es-PE', { timeZone: 'America/Lima' }),
+          motivo: 'La contraseña temporal solo se entrega al generarla. Puede generar otra si la necesita.',
           mensaje: 'Nueva contraseña temporal generada correctamente para entrega.'
         }
       });
@@ -719,7 +757,7 @@ ${separador}
       setFormData({ ...formData, permisos: current.filter((p: string) => p !== clave) });
     } else {
       const padre = MODULOS_CON_SUBMODULOS.find((m) => m.hijos.includes(clave))?.padre;
-      const nextPermisos = padre && !current.includes(padre)
+      const nextPermisos = padre && permisos.some(p => p.clave === padre) && !current.includes(padre)
         ? [...current, padre, clave]
         : [...current, clave];
       setFormData({ ...formData, permisos: nextPermisos });
@@ -1037,12 +1075,13 @@ ${separador}
                       <td className="px-4 py-3 flex gap-2">
                         <button onClick={() => {
                           setModalMode('editar');
+                          permisosInicialesPerfil.current = filtrarPermisosVigentes(p.permisos || []);
                           setFormData({
                             clave: p.clave,
                             nombre: p.nombre,
                             visible: p.visible,
                             sedes: p.sedes || [],
-                            permisos: filtrarPermisosVigentes(p.permisos || [])
+                            permisos: permisosInicialesPerfil.current
                           });
                           setShowModal(true);
                         }} title="Editar" className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-blue-100 transition-colors">
@@ -1173,13 +1212,13 @@ ${separador}
                       <div>
                         <p className="font-semibold">
                           {modalCredencialConsultada.datos.password
-                            ? (modalCredencialConsultada.datos.custodiada ? 'Credencial vigente bajo custodia (revelada)' : 'Credencial vigente lista para entrega')
-                            : 'Contraseña vigente bajo custodia (AES-256-GCM)'}
+                            ? (modalCredencialConsultada.datos.temporal ? 'Credencial temporal lista para entrega' : 'Credencial vigente bajo custodia (revelada)')
+                            : 'Custodia cifrada (AES-256-GCM)'}
                         </p>
                         <p className="mt-0.5">
                           {modalCredencialConsultada.datos.password
                             ? 'La contraseña coincide con el hash actual de PostgreSQL. Puede ser entregada al usuario.'
-                            : 'La credencial administrada está enmascarada por seguridad. Presione el ícono del ojo para revelar.'}
+                            : modalCredencialConsultada.datos.motivo}
                         </p>
                       </div>
                     </div>
@@ -1213,7 +1252,7 @@ ${separador}
                       </div>
                     </div>
 
-                    <div>
+                    {(modalCredencialConsultada.datos.puedeRevelar || modalCredencialConsultada.datos.password) && <div>
                       <div className="flex items-center justify-between mb-1">
                         <label htmlFor="input-contrasenha-administrada" className="block text-xs font-bold text-slate-600">
                           Contraseña administrada
@@ -1233,7 +1272,6 @@ ${separador}
                             value={(modalCredencialConsultada.datos.password && mostrarPasswordConsultada) ? modalCredencialConsultada.datos.password : '••••••••••••••••'}
                             aria-label="Contraseña administrada asignada"
                             className="w-full rounded border border-slate-300 p-2 pr-10 font-mono text-sm bg-slate-50 cursor-pointer"
-                            onClick={handleToggleEyeRevelar}
                             onFocus={(event) => {
                               if (modalCredencialConsultada.datos?.password && mostrarPasswordConsultada) {
                                 event.currentTarget.select();
@@ -1274,29 +1312,14 @@ ${separador}
                         >
                           <Copy size={16} /> {credencialConsultadaCopiada ? '¡Copiada!' : 'Copiar'}
                         </button>
-                        <button
-                          type="button"
-                          disabled={!modalCredencialConsultada.datos?.password}
-                          onClick={() => {
-                            if (!modalCredencialConsultada.datos?.password) return;
-                            descargarComprobanteEntrega({
-                              username: modalCredencialConsultada.datos.username,
-                              password: modalCredencialConsultada.datos.password,
-                              nombreCompleto: modalCredencialConsultada.datos.nombreCompleto,
-                              perfil: modalCredencialConsultada.datos.perfil,
-                              sede: modalCredencialConsultada.datos.sede,
-                              accion: 'Entrega de credencial administrada'
-                            });
-                          }}
-                          className={!modalCredencialConsultada.datos?.password
-                            ? 'inline-flex items-center gap-2 rounded border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-400 cursor-not-allowed'
-                            : 'inline-flex items-center gap-2 rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm'}
-                          title={!modalCredencialConsultada.datos.password ? 'Debe revelar la contraseña con el ícono del ojo para descargar el comprobante' : 'Descargar comprobante'}
-                        >
-                          <Download size={16} /> Descargar comprobante (.txt)
+                        <button type="button"
+                          disabled={!modalCredencialConsultada.datos.password || !modalCredencialConsultada.datos.puedeRevelar}
+                          onClick={descargarComprobanteConsulta}
+                          className="rounded border border-slate-300 px-3 py-2 text-sm disabled:opacity-50">
+                          Descargar comprobante
                         </button>
                       </div>
-                    </div>
+                    </div>}
 
                     {errorRevelacion && (
                       <div role="alert" className="flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 p-3 rounded-lg">
@@ -1493,7 +1516,9 @@ ${separador}
                   setSaving(true);
                   const payload = {
                     ...formData,
-                    permisos: filtrarPermisosDelCatalogo(formData.permisos || [], permisos)
+                    ...(modalMode === 'crear'
+                      ? { permisos: filtrarPermisosDelCatalogo(formData.permisos || [], permisos) }
+                      : diferenciasPermisosPerfil(permisosInicialesPerfil.current, formData.permisos || [], permisos))
                   };
                   if (modalMode === 'crear') {
                     await faregasUsuariosApi.crearPerfil(payload);
@@ -1986,7 +2011,7 @@ ${separador}
                           const hijos = modulo.hijos
                             .map((clave) => permisos.find((p) => p.clave === clave))
                             .filter((p): p is PermisoPerfil => Boolean(p));
-                          if (!padre && modulo.padre !== PERMISO_INICIO) return null;
+                          if (!padre && hijos.length === 0) return null;
                           const padreActivo = padre ? marcados.includes(modulo.padre) : true;
                           return (
                             <div key={modulo.padre} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -1994,7 +2019,11 @@ ${separador}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   {casilla(padre, false, padreActivo)}
                                 </div>
-                              ) : <p className="text-sm font-bold text-slate-700">Inicio</p>}
+                              ) : <p className="text-sm font-bold text-slate-700">
+                                {modulo.padre === PERMISO_INICIO ? 'Inicio' : modulo.padre === PERMISO_DASHBOARD
+                                  ? 'Dashboard' : modulo.padre === PERMISO_CHIPS ? 'Inventario'
+                                    : modulo.padre === PERMISO_FACTURACION ? 'Facturación' : 'Configuración'}
+                              </p>}
                               {/* La línea vertical es la guía visual de la
                                                 jerarquía: los hijos cuelgan del padre. */}
                               <div className="mt-2 ml-3 space-y-1.5 border-l-2 border-slate-300 pl-3">

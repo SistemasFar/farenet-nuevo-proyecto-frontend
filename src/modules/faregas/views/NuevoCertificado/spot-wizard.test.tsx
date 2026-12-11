@@ -60,21 +60,20 @@ describe('wizard real de pagos — SPOT', () => {
     expect(html).not.toContain('Detracción SPOT (');
   });
 
-  it('muestra total fiscal S/ 1,260, código 037 al 12%, detracción S/ 151 y neto S/ 1,109', () => {
+  it('muestra S/ 1,260 en caja y S/ 151 de detracción a cargo de la empresa', () => {
     const html = renderPago('FACTURA');
     expect(html).toContain('Total comprobante:');
     expect(html).toContain('S/ 1260.00');
     expect(html).toContain('Detracción SPOT (12%)');
     expect(html).toContain('Código SPOT 037');
     expect(html).toContain('S/ 151.00');
-    expect(html).toContain('Importe neto a pagar al proveedor:');
-    expect(html).toContain('S/ 1109.00');
+    expect(html).toMatch(/Total a cobrar en caja:<\/span>\s*<span[^>]*>S\/ 1260\.00/);
     expect(html).toContain('PENDIENTE — constancia no registrada');
   });
 
-  it('conserva el pago previo de S/ 1,260 y muestra la inconsistencia contra el neto', () => {
+  it('conserva el pago previo de S/ 1,260 sin marcar un exceso ficticio', () => {
     const html = renderPago('FACTURA', [{ id: 1, tipo: 'EFECTIVO', importe: '1260.00', tarjetaKey: '', entidadFinancieraKey: '' }]);
-    expect(html).toContain('Pago registrado excede el neto ordinario en S/ 151.00');
+    expect(html).not.toContain('Pago registrado excede');
     expect(html).toContain('Pagado en caja:');
     expect(html).toContain('S/ 1260.00');
   });
@@ -134,15 +133,16 @@ describe('wizard real de pagos — SPOT', () => {
     expect(renderPago('FACTURA', [], { tipoItemSpot: 'MIXTO' })).toContain('combina productos y servicios');
   });
 
-  it('acepta el neto pagado y rechaza el pago completo anterior cuando existe detracción', () => {
+  it('exige S/ 1,260 al contado y admite repartir ese total entre varios pagos', () => {
     const base = {
       tipoComprobante: 'FACTURA', condicionPago: 'CONTADO', precioTotal: 1260,
       spotServicio: servicioSujeto, pagos: [{ importe: 1109 }],
     };
-    expect(validarPasoPago(base)).toEqual({});
-    expect(validarPasoPago({ ...base, pagos: [{ importe: 1260 }] }).pagos).toMatch(/debe completar S\/ 1109.00/i);
-    expect(validarPasoPago({ ...base, pagos: [{ importe: 500 }, { importe: 609 }] })).toEqual({});
+    expect(validarPasoPago(base).pagos).toContain('Saldo pendiente: S/ 151.00');
+    expect(validarPasoPago({ ...base, pagos: [{ importe: 1260 }] })).toEqual({});
+    expect(validarPasoPago({ ...base, pagos: [{ importe: 500 }, { importe: 760 }] })).toEqual({});
   });
+
 
   it('exporta al Excel los importes y estado SPOT persistidos en el comprobante', () => {
     const filas = construirFilasReporteFinancieroBase({

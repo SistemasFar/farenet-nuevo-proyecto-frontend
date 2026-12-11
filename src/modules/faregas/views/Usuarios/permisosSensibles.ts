@@ -18,6 +18,9 @@ export const PERMISOS_SENSIBLES = [
   'FAREGAS_CERTIFICADO_ANULAR_EJECUTAR',
   'FAREGAS_CERTIFICADO_RECTIFICAR_EJECUTAR',
   'FAREGAS_NOTA_CREDITO',
+  'FAREGAS_NOTA_CREDITO_APROBAR',
+  'FAREGAS_NOTA_CREDITO_AUTOAPROBAR',
+  'FAREGAS_CONFIRMAR_DEVOLUCION',
   'FAREGAS_ANULAR_COMPROBANTE',
 ] as const;
 
@@ -58,4 +61,17 @@ export const filtrarPermisosDelCatalogo = (
 ): string[] => {
   const autorizadas = new Set(catalogo.map((permiso) => permiso.clave));
   return filtrarPermisosVigentes(permisos).filter((clave) => autorizadas.has(clave));
+};
+
+export const diferenciasPermisosPerfil = (
+  iniciales: readonly string[],
+  seleccionados: readonly string[],
+  catalogo: ReadonlyArray<{ clave: string }>,
+) => {
+  const antes = new Set(filtrarPermisosDelCatalogo(iniciales, catalogo));
+  const despues = new Set(filtrarPermisosDelCatalogo(seleccionados, catalogo));
+  return {
+    permisos: [...despues].filter(clave => !antes.has(clave)),
+    permisosRevocados: [...antes].filter(clave => !despues.has(clave)),
+  };
 };

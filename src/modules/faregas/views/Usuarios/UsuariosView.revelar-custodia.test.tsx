@@ -57,6 +57,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
   beforeEach(async () => {
     vi.clearAllMocks();
     window.alert = vi.fn();
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     sessionStorage.setItem('faregasUser', JSON.stringify({
       username: 'admin',
@@ -101,6 +102,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       perfil: 'SUPERVISOR',
       vigente: true,
       custodiada: true,
+      puedeRevelar: true,
       disponible: false,
       puedeRestablecer: true,
       estadoCredencial: 'Vigente bajo custodia',
@@ -118,7 +120,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
 
     // Modal abierto
     expect(host.textContent).toContain('Gestión de Credencial Administrada');
-    expect(host.textContent).toContain('Contraseña vigente bajo custodia (AES-256-GCM)');
+    expect(host.textContent).toContain('Custodia cifrada (AES-256-GCM)');
 
     // Input enmascarado
     const inputPassword = host.querySelector('#input-contrasenha-administrada') as HTMLInputElement;
@@ -143,8 +145,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
     expect(btnCopiar!.disabled).toBe(true);
 
     const btnDescargar = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('Descargar comprobante'));
-    expect(btnDescargar).toBeDefined();
-    expect(btnDescargar!.disabled).toBe(true);
+    expect(btnDescargar?.disabled).toBe(true);
   });
 
   it('2. Pulsar el ícono del ojo consulta la custodia AES-256-GCM y revela la contraseña en pantalla', async () => {
@@ -154,6 +155,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       perfil: 'SUPERVISOR',
       vigente: true,
       custodiada: true,
+      puedeRevelar: true,
       disponible: false,
       puedeRestablecer: true,
       estadoCredencial: 'Vigente bajo custodia',
@@ -177,7 +179,6 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
 
     // Clic en el ojo para consultar la custodia
     await act(async () => { btnEye.click(); });
-    await flushPromises();
 
     // Se invocó la API de revelación directamente con el usuario destino
     expect(api.revelarCredencialCustodiada).toHaveBeenCalledWith('jsturt');
@@ -195,16 +196,17 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
     expect(btnCopiar!.disabled).toBe(false);
 
     const btnDescargar = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('Descargar comprobante'));
-    expect(btnDescargar!.disabled).toBe(false);
+    expect(btnDescargar?.disabled).toBe(false);
   });
 
-  it('3. Alternar el ícono del ojo oculta y muestra la contraseña sin solicitudes adicionales', async () => {
+  it('3. Ocultar descarta el secreto y cada revelación vuelve a consultar al backend', async () => {
     api.consultarCredencialAsignada.mockResolvedValue({
       username: 'jsturt',
       nombreCompleto: 'JORDAN FRANCIS STURT ARCA',
       perfil: 'SUPERVISOR',
       vigente: true,
       custodiada: true,
+      puedeRevelar: true,
       disponible: false,
       puedeRestablecer: true,
       estadoCredencial: 'Vigente bajo custodia'
@@ -225,25 +227,21 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
 
     // 1. Primer clic: revela
     await act(async () => { btnEye.click(); });
-    await flushPromises();
     expect(api.revelarCredencialCustodiada).toHaveBeenCalledTimes(1);
 
     const inputPassword = host.querySelector('#input-contrasenha-administrada') as HTMLInputElement;
     expect(inputPassword.type).toBe('text');
     expect(inputPassword.value).toBe('JsturtCustodiada2026!');
 
-    // 2. Segundo clic: oculta (enmascara) sin llamar a la API
+    // Ocultar descarta el secreto.
     await act(async () => { btnEye.click(); });
-    await flushPromises();
     expect(api.revelarCredencialCustodiada).toHaveBeenCalledTimes(1);
     expect(inputPassword.type).toBe('password');
     expect(inputPassword.value).toBe('••••••••••••••••');
     expect(host.querySelector('[data-testid="icon-eye"]')).not.toBeNull();
 
-    // 3. Tercer clic: vuelve a mostrar sin llamar a la API
     await act(async () => { btnEye.click(); });
-    await flushPromises();
-    expect(api.revelarCredencialCustodiada).toHaveBeenCalledTimes(1);
+    expect(api.revelarCredencialCustodiada).toHaveBeenCalledTimes(2);
     expect(inputPassword.type).toBe('text');
     expect(inputPassword.value).toBe('JsturtCustodiada2026!');
     expect(host.querySelector('[data-testid="icon-eye-off"]')).not.toBeNull();
@@ -256,6 +254,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       perfil: 'SUPERVISOR',
       vigente: true,
       custodiada: true,
+      puedeRevelar: true,
       disponible: false,
       puedeRestablecer: true,
       estadoCredencial: 'Vigente bajo custodia'
@@ -274,7 +273,6 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
     // Revelar
     const btnEye = host.querySelector('[data-testid="btn-toggle-eye"]') as HTMLButtonElement;
     await act(async () => { btnEye.click(); });
-    await flushPromises();
 
     // Copiar
     const btnCopiar = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('Copiar'));
@@ -293,6 +291,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       perfil: 'SUPERVISOR',
       vigente: true,
       custodiada: true,
+      puedeRevelar: true,
       disponible: false,
       puedeRestablecer: true,
       estadoCredencial: 'Vigente bajo custodia'
@@ -311,7 +310,6 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
     // Revelar
     const btnEye = host.querySelector('[data-testid="btn-toggle-eye"]') as HTMLButtonElement;
     await act(async () => { btnEye.click(); });
-    await flushPromises();
 
     // Cerrar modal
     const btnCerrar = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Cerrar');
@@ -338,6 +336,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       perfil: 'SUPERVISOR',
       vigente: true,
       custodiada: true,
+      puedeRevelar: true,
       disponible: false,
       puedeRestablecer: true,
       estadoCredencial: 'Vigente bajo custodia'
@@ -351,7 +350,6 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
 
     const btnEye = host.querySelector('[data-testid="btn-toggle-eye"]') as HTMLButtonElement;
     await act(async () => { btnEye.click(); });
-    await flushPromises();
 
     // Se muestra alerta de error
     expect(host.textContent).toContain('Límite de consultas excedido');
@@ -360,6 +358,38 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
     const inputPassword = host.querySelector('#input-contrasenha-administrada') as HTMLInputElement;
     expect(inputPassword.type).toBe('password');
     expect(inputPassword.value).toBe('••••••••••••••••');
+  });
+
+  it('Custodia V1 sin clave explica el restablecimiento sin mostrar el ojo', async () => {
+    api.consultarCredencialAsignada.mockResolvedValue({
+      username: 'jsturt', vigente: true, custodiada: true, puedeRevelar: false, puedeRestablecer: true,
+      motivo: 'La contraseña actual no está disponible para visualización. Puede restablecerla de forma segura.'
+    });
+    const llave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    await act(async () => { llave.click(); });
+    await flushPromises();
+    expect(host.textContent).toContain('Puede restablecerla de forma segura');
+    expect(host.querySelector('[data-testid="btn-toggle-eye"]')).toBeNull();
+    expect(api.revelarCredencialCustodiada).not.toHaveBeenCalled();
+  });
+
+  it('una temporal visible se descarta al ocultarla y el ojo no permite recuperarla', async () => {
+    api.consultarCredencialAsignada.mockResolvedValue({
+      username: 'jsturt', vigente: true, custodiada: false, puedeRestablecer: true
+    });
+    api.generarCredencialTemporal.mockResolvedValue({ username: 'jsturt', password: 'fixture-temporal' });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const llave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    await act(async () => { llave.click(); });
+    await flushPromises();
+    const generar = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('Generar nueva contraseña temporal'))!;
+    await act(async () => { generar.click(); });
+    await flushPromises();
+    const ojo = host.querySelector('[data-testid="btn-toggle-eye"]') as HTMLButtonElement;
+    await act(async () => { ojo.click(); });
+    expect(host.querySelector('[data-testid="btn-toggle-eye"]')).toBeNull();
+    expect(host.textContent).toContain('La contraseña temporal solo se entrega al generarla');
+    expect(api.revelarCredencialCustodiada).not.toHaveBeenCalled();
   });
 
   it('7. La cuenta protegida gibarra no expone contraseña ni botón del ojo', async () => {

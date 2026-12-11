@@ -58,18 +58,6 @@ export const CambiarContrasenaModal: React.FC<CambiarContrasenaModalProps> = ({
     }
 
     if (isFaregas) {
-      if (nueva.length < 12) {
-        return 'La nueva contraseña debe tener al menos 12 caracteres.';
-      }
-
-      const tieneMayus = /[A-Z]/.test(nueva);
-      const tieneMinus = /[a-z]/.test(nueva);
-      const tieneNumOSimb = /[\d!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(nueva);
-
-      if (!tieneMayus || !tieneMinus || !tieneNumOSimb) {
-        return 'La nueva contraseña debe incluir al menos una mayúscula, una minúscula y un número o símbolo.';
-      }
-
       if (cur === nueva) {
         return 'La nueva contraseña debe ser diferente de la contraseña actual.';
       }
@@ -202,7 +190,7 @@ export const CambiarContrasenaModal: React.FC<CambiarContrasenaModalProps> = ({
           {/* Nueva Contraseña */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Nueva Contraseña {isFaregas && <span className="text-slate-400 font-normal">(mínimo 12 caracteres)</span>}
+              Nueva Contraseña
             </label>
             <div className="relative">
               <input
@@ -226,7 +214,7 @@ export const CambiarContrasenaModal: React.FC<CambiarContrasenaModalProps> = ({
             </div>
             {isFaregas && (
               <p className="mt-1 text-[11px] text-slate-500 leading-tight">
-                Debe incluir mayúsculas, minúsculas y al menos un número o símbolo.
+                FAREGAS comprueba la longitud y los requisitos vigentes de tu cuenta al guardar.
               </p>
             )}
           </div>

@@ -130,6 +130,29 @@ export function FacturacionEmisionStep({
   const [resultadoEmision, setResultadoEmision] = useState<ResultadoEmisionCertificado | null>(null);
 
   const certificadoEmitido = certificadoEstado === 'EMITIDO' || Boolean(resultadoEmision);
+  const [vencimiento, setVencimiento] = useState<{ id: number; tiempo: number } | null>(null);
+  const [vencePorTiempo, setVencePorTiempo] = useState(false);
+  const plazo = vencimiento?.id === certificadoId ? vencimiento?.tiempo : undefined;
+  const estaVencido = () => !certificadoEmitido && plazo !== undefined && Date.now() >= plazo;
+  const borradorVencido = !certificadoEmitido && (estaVencido() || (plazo !== undefined && vencePorTiempo));
+
+  useEffect(() => {
+    if (!certificadoId || certificadoEmitido || soloLectura) return;
+    let vigente = true;
+    void faregasCertificadosApi.obtenerBorradorCompleto(certificadoId).then(({ data }) => {
+      if (vigente && data?.estado === 'BORRADOR' && Number.isFinite(data.borradorVenceEnMs)) {
+        setVencimiento({ id: certificadoId, tiempo: data.borradorVenceEnMs });
+      }
+    }).catch(() => {});
+    return () => { vigente = false; };
+  }, [certificadoId, certificadoEmitido, soloLectura]);
+
+  useEffect(() => {
+    setVencePorTiempo(false);
+    if (plazo === undefined) return;
+    const timer = setTimeout(() => setVencePorTiempo(true), Math.max(0, plazo - Date.now()));
+    return () => clearTimeout(timer);
+  }, [plazo]);
 
   useEffect(() => {
     if (!certificadoId || (!certificadoEmitido && !['ERROR', 'RECHAZADO', 'PENDIENTE'].includes(facturacion?.estado || ''))) return;
@@ -167,7 +190,7 @@ export function FacturacionEmisionStep({
   );
 
   const handleEmitirTodo = async () => {
-    if (!certificadoId || soloLectura || certificadoEmitido || emisionLockRef.current) return;
+    if (!certificadoId || soloLectura || certificadoEmitido || estaVencido() || emisionLockRef.current) return;
 
     setContingencia(null);
     emisionLockRef.current = true;
@@ -186,7 +209,7 @@ export function FacturacionEmisionStep({
         cancelButtonText: 'CANCELAR',
         confirmButtonColor: '#052a79',
       });
-      if (!confirmacion.isConfirmed) return;
+      if (!confirmacion.isConfirmed || estaVencido()) return;
 
       // Abrir la ventana inmediatamente tras la confirmación para evitar bloqueo de popups por el navegador
       const ventanaPdf = window.open('', '_blank');
@@ -343,14 +366,14 @@ export function FacturacionEmisionStep({
   };
 
   const handleEmitirSolo = async () => {
-    if (!certificadoId || !contingencia?.permiteSoloCertificado || soloLectura || certificadoEmitido || emisionLockRef.current) return;
+    if (!certificadoId || !contingencia?.permiteSoloCertificado || soloLectura || certificadoEmitido || estaVencido() || emisionLockRef.current) return;
     emisionLockRef.current = true;
     setIsEmitting(true);
     try {
       const confirmacion = await Swal.fire({ title: 'Emitir solo el certificado en DEMO',
         text: 'El certificado tendrá su número definitivo y el comprobante quedará pendiente de regularización.',
         icon: 'warning', showCancelButton: true, confirmButtonText: 'EMITIR SOLO CERTIFICADO', cancelButtonText: 'Cancelar' });
-      if (!confirmacion.isConfirmed) return;
+      if (!confirmacion.isConfirmed || estaVencido()) return;
       const { data } = await faregasCertificadosApi.emitirSoloCertificado(certificadoId);
       setResultadoEmision(data);
       setEstadoRegularizacion(data.estadoRegularizacion);
@@ -520,15 +543,20 @@ export function FacturacionEmisionStep({
           {contingencia.motivo && <p>{explicarRestriccion(contingencia.motivo)}</p>}
           <div className="flex flex-wrap gap-2">
             {contingencia.diagnostico.recuperable && (contingencia.diagnostico.ausenciaConfirmada || contingencia.diagnostico.codigoProveedor === 'NUBEFACT_VALIDACION_CORRELATIVO_NO_DISPONIBLE') &&
-              <button type="button" disabled={isEmitting} onClick={() => void handleEmitirTodo()} className="rounded border border-amber-600 px-3 py-2">Reintentar emisión</button>}
+              <button type="button" disabled={isEmitting || borradorVencido} onClick={() => void handleEmitirTodo()} className="rounded border border-amber-600 px-3 py-2">Reintentar emisión</button>}
             {contingencia.permiteSoloCertificado &&
-              <button type="button" disabled={isEmitting} onClick={() => void handleEmitirSolo()} className="rounded bg-[#052a79] px-3 py-2 font-bold text-white">EMITIR SOLO CERTIFICADO</button>}
+              <button type="button" disabled={isEmitting || borradorVencido} onClick={() => void handleEmitirSolo()} className="rounded bg-[#052a79] px-3 py-2 font-bold text-white">EMITIR SOLO CERTIFICADO</button>}
             <button type="button" disabled={isEmitting} onClick={() => setContingencia(null)} className="rounded px-3 py-2">Cerrar</button>
           </div>
         </section>
       )}
 
-      {errorEmision && (
+      {borradorVencido && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          Borrador vencido. No se permite emitir certificados ni comprobantes
+        </div>
+      )}
+      {errorEmision && !borradorVencido && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
           <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <span>{errorEmision}</span>
@@ -549,7 +577,7 @@ export function FacturacionEmisionStep({
           <button
             type="button"
             onClick={() => void handleEmitirTodo()}
-            disabled={isEmitting || !certificadoId}
+            disabled={isEmitting || !certificadoId || borradorVencido}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#052a79] px-5 py-2.5 text-xs font-black text-white shadow-md transition hover:bg-[#041d59] disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto"
           >
             {isEmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
