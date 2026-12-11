@@ -192,7 +192,7 @@ describe('DuplicadoCertificadoModal - Validaciones de campos obligatorios', () =
     });
     await agregarPagoEfectivo(contenedor);
 
-    const botonFinalizar = [...contenedor.querySelectorAll('button')].find((b) => b.textContent?.includes('Pagar S/ 50.00 y emitir comprobante'));
+    const botonFinalizar = [...contenedor.querySelectorAll('button')].find((b) => b.textContent?.includes('Confirmar cobro de S/ 50.00 y emitir comprobante'));
     await act(async () => botonFinalizar?.click());
 
     expect(inputDoc?.className).toContain('border-red-500');
@@ -216,7 +216,7 @@ describe('DuplicadoCertificadoModal - Validaciones de campos obligatorios', () =
       cambiarValorInput(inputNombre, 'EMPRESA DE PRUEBA');
     });
     await agregarPagoEfectivo(contenedor);
-    const botonFinalizar = [...contenedor.querySelectorAll('button')].find((b) => b.textContent?.includes('Pagar S/ 50.00 y emitir comprobante'));
+    const botonFinalizar = [...contenedor.querySelectorAll('button')].find((b) => b.textContent?.includes('Confirmar cobro de S/ 50.00 y emitir comprobante'));
     await act(async () => botonFinalizar?.click());
 
     expect(faregasDuplicadosApi.procesar).toHaveBeenCalledWith(999, expect.objectContaining({
@@ -246,7 +246,7 @@ describe('DuplicadoCertificadoModal - Validaciones de campos obligatorios', () =
       cambiarValorInput(contenedor.querySelector<HTMLInputElement>('#duplicado-nombre'), 'EMPRESA DE PRUEBA');
     });
     await agregarPagoEfectivo(contenedor);
-    const boton = [...contenedor.querySelectorAll('button')].find((item) => item.textContent?.includes('Pagar S/ 50.00 y emitir comprobante'));
+    const boton = [...contenedor.querySelectorAll('button')].find((item) => item.textContent?.includes('Confirmar cobro de S/ 50.00 y emitir comprobante'));
     await act(async () => boton?.click());
 
     expect(contenedor.querySelector<HTMLInputElement>('#duplicado-nombre')?.className).toContain('border-red-500');
@@ -560,9 +560,9 @@ describe('DuplicadoCertificadoModal - Validaciones de campos obligatorios', () =
       botonAgregarPago?.click();
     });
 
-    // Botón debe decir "Pagar S/ 50.00 y emitir comprobante"
+    // Botón debe decir "Confirmar cobro de S/ 50.00 y emitir comprobante"
     const botonFinalizar = [...contenedor.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Pagar S/ 50.00 y emitir comprobante')
+      b.textContent?.includes('Confirmar cobro de S/ 50.00 y emitir comprobante')
     );
     expect(botonFinalizar).toBeDefined();
 
@@ -575,6 +575,7 @@ describe('DuplicadoCertificadoModal - Validaciones de campos obligatorios', () =
         nroDocumento: '74045612',
         nombreRazonSocial: 'CARLOS LOPEZ',
       }),
+      recepcionConfirmada: true,
       pagos: [expect.objectContaining({ importe: 50, tipo: 'EFECTIVO' })],
     }));
 

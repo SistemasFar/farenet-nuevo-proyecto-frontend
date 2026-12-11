@@ -107,6 +107,7 @@ export interface VentaDirectaResponse {
 }
 
 export interface VentaDirectaPayload {
+  recepcionConfirmada?: boolean;
   tipoComprobante: string;
   tipoDocumentoCliente: string;
   nroDocumento: string;

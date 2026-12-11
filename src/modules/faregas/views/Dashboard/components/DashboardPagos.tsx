@@ -74,8 +74,8 @@ export const DashboardPagos: React.FC<DashboardPagosProps> = ({
                     S/ {p.importe.toFixed(2)}
                   </td>
                   <td className="py-2.5 px-3 text-slate-700">{p.plantaNombre}</td>
-                  <td className="py-2.5 px-3 text-slate-600 font-mono text-xs">{p.registradoPor}</td>
-                  <td className="py-2.5 px-3 text-slate-500">{new Date(p.fechaCreacion).toLocaleDateString('es-PE')}</td>
+                  <td className="py-2.5 px-3 text-slate-600 font-mono text-xs">{p.registradoPor}{p.estadoCertificado === 'BORRADOR' && <span className="block text-amber-700">Certificado pendiente de emisión</span>}</td>
+                  <td className="py-2.5 px-3 text-slate-500">{new Date(p.fechaCreacion).toLocaleDateString('es-PE', { timeZone: 'America/Lima' })}</td>
                 </tr>
               ))
             )}

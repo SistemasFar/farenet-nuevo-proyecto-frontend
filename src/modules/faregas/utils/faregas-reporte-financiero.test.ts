@@ -726,3 +726,18 @@ describe('Reporte financiero consolidado', () => {
     });
   });
 });
+
+it('exporta los CAN pendientes en una hoja separada de los cobros confirmados', () => {
+  const data = fixture();
+  data.caja = { cobrosBrutos: 100, devoluciones: 40, cobrosNetos: 60, ventasNetas: 0,
+    saldoAFavor: 60, historicosPendientes: 25, cantidadHistoricosPendientes: 1 };
+  data.historicosPendientes = [{ pago_id: '3', orden_pago_id: '1', planta_key: '98',
+    medio_pago: 'banco', fecha_registro: '2026-10-10T16:00:00Z', importe: 25 }];
+  const hojas = construirHojasReporteFinanciero(data);
+  expect(hojas.find(hoja => hoja.name === 'Caja confirmada')?.rows).toEqual(expect.arrayContaining([
+    { concepto: 'Cobros confirmados con evidencia', importe: 100 },
+    { concepto: 'Históricos pendientes de conciliación', importe: 25 },
+    { concepto: 'Cobros netos confirmados', importe: 60 },
+  ]));
+  expect(hojas.find(hoja => hoja.name === 'CAN pendientes')?.rows).toEqual(data.historicosPendientes);
+});

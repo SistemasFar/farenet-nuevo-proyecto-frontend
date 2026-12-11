@@ -439,6 +439,7 @@ export function ModalVentaChips({
       setLoadingVenta(true);
       ventaSolicitada = true;
       const response = await faregasChipsApi.ventaDirecta({
+        recepcionConfirmada: condicionPago === 'CONTADO' && pagosAgregados.length > 0,
         tipoComprobante,
         tipoDocumentoCliente,
         nroDocumento: nroDocumento.trim(),
@@ -780,7 +781,7 @@ export function ModalVentaChips({
             disabled={loadingVenta || validandoChips || ventaRegistrada || !validacionCompleta || !datosFiscalesValidos || !pagoValido || Boolean(spotError)}
             className="w-full rounded-lg bg-emerald-600 px-6 py-2 text-sm font-bold text-white shadow hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
-            {loadingVenta ? 'Procesando...' : 'Confirmar Venta y Emitir'}
+            {loadingVenta ? 'Procesando...' : condicionPago === 'CONTADO' ? 'Confirmar cobro y emitir' : 'Confirmar Venta y Emitir'}
           </button>
         </div>
         {!loadingVenta && !validandoChips && !ventaRegistrada && requisitosConfirmacion.length > 0 && (

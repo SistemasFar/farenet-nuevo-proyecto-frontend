@@ -82,7 +82,7 @@ export interface FormPagoState {
 }
 
 export interface PagoAgregado extends FormPagoState {
-  id?: number;
+  id?: number | string;
   tipo: 'EFECTIVO' | 'TARJETA' | 'BANCO';
 }
 
@@ -994,17 +994,12 @@ function NuevoCertificadoWizard() {
             fechaInicioCreditoFac: String(pagosDetalle.data?.fechaInicioCredito || prev.fechaInicioCreditoFac || fechaLocalIso()).slice(0, 10),
             fechaVencimientoFac: String(pagosDetalle.data?.fechaVencimientoCredito || prev.fechaVencimientoFac || '').slice(0, 10),
           }));
-          setPagosAgregados((pagosDetalle.data?.pagos || []).map((pago: any) => ({
-            id: pago.id,
-            tipo: String(pago.tipoContadoKey || '').toUpperCase(),
-            importe: Number(pago.importe).toFixed(2),
-            tarjetaKey: pago.tarjetaKey || '',
-            modalidadTarjeta: pago.modalidadTarjeta || '',
-            nroOperacion: pago.nroOperacionBanco || pago.nroOperacionTarjeta || '',
-            cuentaCorrienteKey: pago.cuentaCorrienteKey || '',
-            entidadFinancieraKey: pago.entidadFinancieraKey || '',
-            fechaDeposito: textValue(pago.fechdeposito).slice(0, 10),
-          })));
+          setPagosAgregados([
+            ...mapearPagos(pagosDetalle.data?.pagos || []),
+            ...(pagosDetalle.data?.pagosPreparados || []).map((pago: Omit<PagoAgregado, 'id'>) => ({
+              ...pago, tipo: pago.tipo.toUpperCase() as PagoAgregado['tipo'], importe: Number(pago.importe).toFixed(2),
+            })),
+          ]);
 
           try {
             const facturacionRes = await faregasCertificadosApi.obtenerFacturacion(certificadoId);
@@ -1800,8 +1795,21 @@ function NuevoCertificadoWizard() {
     setLastSavedAt(new Date());
   };
 
-  const guardarPasoPagos = async (idBorrador: number) => {
-    const response = await faregasCertificadosApi.guardarPagos(idBorrador, {
+  const solicitudCobroRef = React.useRef<{ huella: string; id: string } | null>(null);
+  const mapearPagos = (pagos: Record<string, unknown>[]): PagoAgregado[] =>
+    pagos.filter(pago => pago.estado === 'CAN').map(pago => ({
+      id: textValue(pago.id),
+      tipo: textValue(pago.tipoContadoKey).toUpperCase() as PagoAgregado['tipo'],
+      importe: Number(pago.importe).toFixed(2),
+      tarjetaKey: textValue(pago.tarjetaKey),
+      modalidadTarjeta: pago.modalidadTarjeta === 'CREDITO' || pago.modalidadTarjeta === 'DEBITO' ? pago.modalidadTarjeta : '',
+      nroOperacion: textValue(pago.nroOperacionBanco || pago.nroOperacionTarjeta),
+      cuentaCorrienteKey: textValue(pago.cuentaCorrienteKey),
+      entidadFinancieraKey: textValue(pago.entidadFinancieraKey),
+      fechaDeposito: textValue(pago.fechdeposito).slice(0, 10),
+    }));
+  const guardarPasoPagos = async (idBorrador: number, confirmar = false) => {
+    const data = {
       importeTotal: precioTotal,
       tipoComprobante: formFacturacion.tipoDocFac,
       condicionPago: formFacturacion.condicionPagoFac,
@@ -1817,7 +1825,23 @@ function NuevoCertificadoWizard() {
         entidadFinancieraKey: pago.entidadFinancieraKey || null,
         fechaDeposito: pago.fechaDeposito || null,
       })),
-    });
+    };
+    const pagosPreparados = data.pagos.filter((_, i) => !pagosAgregados[i].id);
+    const pagosConfirmadosIds = pagosAgregados.flatMap(pago => pago.id ? [String(pago.id)] : []);
+    if (confirmar) {
+      const huella = JSON.stringify([idBorrador, data, pagosConfirmadosIds]);
+      if (solicitudCobroRef.current?.huella !== huella) {
+        solicitudCobroRef.current = { huella, id: crypto.randomUUID() };
+      }
+      const response = await faregasCertificadosApi.confirmarCobro(idBorrador, {
+        ...data, recepcionConfirmada: true, idempotencia: solicitudCobroRef.current.id, pagosConfirmadosIds,
+      });
+      setPagosAgregados(mapearPagos(response.data?.pagos || []));
+      aplicarResumenComercial(response.data);
+      setLastSavedAt(new Date());
+      return response.data;
+    }
+    const response = await faregasCertificadosApi.guardarPagos(idBorrador, { ...data, pagosPreparados, pagosConfirmadosIds });
     aplicarResumenComercial(response.data);
     setLastSavedAt(new Date());
     return response.data;
@@ -1845,7 +1869,7 @@ function NuevoCertificadoWizard() {
       throw new Error(primerError);
     }
     const resumenPago = await guardarPasoPagos(idBorrador);
-    if (primerError) {
+    if (primerError || pagosAgregados.some(pago => !pago.id)) {
       return resumenPago;
     }
 
@@ -2383,6 +2407,10 @@ function NuevoCertificadoWizard() {
           setIsSavingStep(false);
         }
       } else if (STEPS[currentStepIndex].id === 'pago' && certificadoId) {
+        if (pagosAgregados.some(pago => !pago.id)) {
+          await Swal.fire('Cobro por confirmar', 'Confirma el dinero recibido antes de continuar.', 'warning');
+          return;
+        }
         // Un borrador histórico guardado en PAGO conserva esa pantalla, pero no
         // puede saltar los datos técnicos que ahora aparecen antes en el flujo.
         if (exigirDatosTecnicosCompletos(true)) return;
@@ -3196,6 +3224,32 @@ function NuevoCertificadoWizard() {
                 : eliminarTitularBorrador}
               soloLectura={modoRectificacion}
             />
+          )}
+          {pasoActual.id === 'pago' && certificadoId && !modoRectificacion && pagosAgregados.some(pago => !pago.id) && (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
+              <span>Los pagos preparados todavía no ingresaron a caja.</span>
+              <button type="button" disabled={isSavingStep} className="rounded bg-blue-900 px-3 py-2 text-white disabled:opacity-50"
+                onClick={async () => {
+                  const importe = pagosAgregados.filter(pago => !pago.id).reduce((total, pago) => total + Number(pago.importe), 0);
+                  const respuesta = await Swal.fire({
+                    title: '¿Confirmar dinero recibido?',
+                    text: 'Se registrará un ingreso de S/ ' + importe.toFixed(2) + '.',
+                    icon: 'question', showCancelButton: true, confirmButtonText: 'Confirmar recepción',
+                  });
+                  if (!respuesta.isConfirmed) return;
+                  setIsSavingStep(true);
+                  try {
+                    await autosaveQueueRef.current.catch(() => undefined);
+                    await guardarPasoPagos(certificadoId, true);
+                  } catch (error) {
+                    await Swal.fire('No se confirmó el cobro', error instanceof Error ? error.message : 'Vuelve a intentar con los mismos datos.', 'error');
+                  } finally {
+                    setIsSavingStep(false);
+                  }
+                }}>
+                Confirmar dinero recibido
+              </button>
+            </div>
           )}
           {pasoActual.id === 'pago' && (
             <PagoStep

@@ -1,73 +1,31 @@
-# React + TypeScript + Vite
+# FAREGAS
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Sistema de Gestión Operativa, Comercial y Facturación**
 
-Currently, two official plugins are available:
+Desarrollado para la gestión de operaciones de FAREGAS.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+> **Este repositorio corresponde al sistema FAREGAS. No debe confundirse con el proyecto independiente FARENET SISTEMA NUEVO ni con FARECOM.**
 
-## React Compiler
+## Frontend
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Aplicación React, TypeScript y Vite para certificados, facturación electrónica, clientes, inventario, pagos, descuentos, usuarios, permisos, auditoría y reportes. El Dashboard ofrece Resumen Ejecutivo con gráficos de composición de ventas, sedes y emisores, y Detalle Operativo con tablas visibles.
 
-## Expanding the ESLint configuration
+- `src/modules/faregas/views/` contiene pantallas y componentes.
+- `src/modules/faregas/services/` reúne clientes y contratos para la API REST.
+- `src/modules/faregas/utils/` contiene utilidades de fechas, cálculos de presentación y exportaciones.
+- `src/App.tsx` coordina rutas y contexto de sesión. El backend verifica JWT, vigencia de sesión y autorización. La navegación refleja permisos y sede.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Desarrollo y pruebas
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+~~~sh
+npm ci
+npm run dev
+npm run build
+npx vitest run
+~~~
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Configura `VITE_API_URL` para el backend de desarrollo y usa datos sintéticos. Vite publica las variables con prefijo `VITE_` en el cliente. Mantén fuera de ellas las contraseñas y los secretos. El build produce `dist/`.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+La [guía técnica](docs/FAREGAS_TECNICO.md) incluye sesión, módulos, variables públicas, conciliación y publicación.
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Manual de usuario: pendiente de elaboración.

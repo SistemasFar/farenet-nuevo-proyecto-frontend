@@ -103,6 +103,7 @@ export interface HistorialDuplicadosResponse {
 }
 
 export interface ProcesarDuplicadoRequest {
+  recepcionConfirmada?: boolean;
   pagos: Array<{
     tipo: 'EFECTIVO' | 'TARJETA' | 'BANCO';
     importe: number;

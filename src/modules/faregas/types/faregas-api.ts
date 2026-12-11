@@ -74,6 +74,8 @@ export interface GuardarPagosFaregasRequest {
   fechaInicioCredito?: NullableText;
   fechaVencimientoCredito?: NullableText;
   pagos: PagoFaregasRequest[];
+  pagosPreparados?: PagoFaregasRequest[];
+  pagosConfirmadosIds?: string[];
 }
 
 export interface GuardarFacturacionFaregasRequest {

@@ -960,7 +960,7 @@ function filasConsolidadoEmitido(
 
 export function construirHojasReporteFinanciero(data: ReporteFinancieroResponse): ExcelSheetDefinition[] {
   const sedes = (data.sedes || []).map((sede) => sede.planta_nombre || sede.planta_key).filter(Boolean);
-  return [{
+  const hojas: ExcelSheetDefinition[] = [{
     name: 'Financiero Consolidado', title: 'REPORTE FINANCIERO CONSOLIDADO',
     metadata: [['Fecha desde', data.metadatos.desde], ['Fecha hasta', data.metadatos.hasta],
       ['Sede', sedes.length ? textoUnico(sedes) : data.metadatos.plantas.join(', ')], ['Generado por', data.metadatos.usuarioExportador || 'Usuario']],
@@ -968,6 +968,44 @@ export function construirHojasReporteFinanciero(data: ReporteFinancieroResponse)
     columns: obtenerColumnasReporteFinanciero(),
     rows: construirFilasReporteFinanciero(data)
   }];
+  if (data.caja) {
+    hojas.push({
+      name: 'Caja confirmada',
+      columns: [{ key: 'concepto', header: 'Concepto' }, { key: 'importe', header: 'Importe S/', format: 'currency' }, { key: 'cantidad', header: 'Cantidad' }],
+      rows: [
+        { concepto: 'Cobros confirmados con evidencia', importe: data.caja.cobrosBrutos },
+        { concepto: 'Históricos pendientes de conciliación', importe: data.caja.historicosPendientes },
+        { concepto: 'Cantidad de históricos pendientes', cantidad: data.caja.cantidadHistoricosPendientes },
+        { concepto: 'Devoluciones confirmadas', importe: data.caja.devoluciones },
+        { concepto: 'Cobros netos confirmados', importe: data.caja.cobrosNetos },
+        { concepto: 'Ventas netas fiscales', importe: data.caja.ventasNetas },
+        { concepto: 'Saldo a favor al cierre', importe: data.caja.saldoAFavor },
+      ],
+    });
+    if (data.historicosPendientes?.length) {
+      hojas.push({
+        name: 'CAN pendientes',
+        columns: [
+          { key: 'pago_id', header: 'Pago' }, { key: 'orden_pago_id', header: 'Orden' },
+          { key: 'planta_key', header: 'Sede' }, { key: 'fecha_registro', header: 'Fecha de registro' },
+          { key: 'medio_pago', header: 'Medio' }, { key: 'importe', header: 'Importe S/', format: 'currency' },
+        ],
+        rows: data.historicosPendientes.map(pago => ({ ...pago })),
+      });
+    }
+    hojas.push({
+      name: 'Devoluciones',
+      columns: [
+        { key: 'referencia', header: 'Referencia' }, { key: 'orden_pago_id', header: 'Orden' },
+        { key: 'pago_id', header: 'Pago original' }, { key: 'credito_id', header: 'Nota de crédito' },
+        { key: 'planta_key', header: 'Sede' }, { key: 'fecha_efectiva', header: 'Fecha efectiva' },
+        { key: 'usuario', header: 'Usuario' }, { key: 'autorizacion', header: 'Autorización' },
+        { key: 'motivo', header: 'Motivo' }, { key: 'importe', header: 'Importe S/', format: 'currency' },
+      ],
+      rows: (data.devoluciones || []).map(devolucion => ({ ...devolucion, importe: Number(devolucion.importe) })),
+    });
+  }
+  return hojas;
 }
 
 export function exportarReporteFinanciero(data: ReporteFinancieroResponse) {

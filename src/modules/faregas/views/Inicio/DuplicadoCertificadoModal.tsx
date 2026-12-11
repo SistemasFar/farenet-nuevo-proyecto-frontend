@@ -535,6 +535,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
 
     try {
       const actualizada = await faregasDuplicadosApi.procesar(solicitud.id, {
+        recepcionConfirmada: !esCredito && !pagoYaRegistrado && pagosAgregados.length > 0,
         pagos: (esCredito ? [] : pagosAgregados).map((p) => ({
           tipo: p.tipo,
           importe: parseFloat(p.importe),
@@ -1377,7 +1378,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                       ? 'Confirmar comprobante y habilitar duplicado'
                       : saldoPendiente > 0
                         ? `Falta pagar S/ ${saldoPendiente.toFixed(2)}`
-                        : 'Pagar S/ 50.00 y emitir comprobante'}
+                        : 'Confirmar cobro de S/ 50.00 y emitir comprobante'}
                   </button>
                 )}
                 {solicitud.estado === 'DISPONIBLE' && <><button type="button" onClick={() => void descargar('COMPROBANTE')} className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#052a79] px-4 py-2 text-sm font-black text-[#052a79]"><FileText className="h-4 w-4" /> Descargar comprobante</button><button type="button" onClick={() => void descargar('CERTIFICADO')} className="inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-5 py-2 text-sm font-black text-white"><Download className="h-4 w-4" /> Descargar duplicado</button></>}

@@ -1,5 +1,38 @@
 import { faregasFetch } from './faregas-http-client';
 
+export interface ResumenCaja {
+  cobrosBrutos: number;
+  historicosPendientes: number;
+  cantidadHistoricosPendientes: number;
+  devoluciones: number;
+  cobrosNetos: number;
+  ventasNetas: number;
+  saldoAFavor: number;
+}
+
+export interface HistoricoCajaPendiente {
+  pago_id: string;
+  orden_pago_id: string;
+  planta_key: string;
+  fecha_registro: string;
+  importe: number | null;
+  medio_pago: string | null;
+}
+
+export interface DevolucionReporte {
+  id: string;
+  orden_pago_id: string;
+  credito_id: string | null;
+  planta_key: string;
+  fecha_efectiva: string;
+  usuario: string;
+  autorizacion: string;
+  motivo: string;
+  referencia: string;
+  pago_id: string;
+  importe: string;
+}
+
 export interface KpiValor {
   actual: number;
   anterior: number;
@@ -48,6 +81,7 @@ export interface AlertaInconsistencia {
 }
 
 export interface DashboardResumenResponse {
+  caja?: ResumenCaja;
   rango: {
     desde: string;
     hasta: string;
@@ -188,6 +222,7 @@ export interface ComprobanteDetalleItem {
 }
 
 export interface PagoDetalleItem {
+  estadoCertificado?: string | null;
   id: number;
   ordenPagoId: number;
   importe: number;
@@ -300,6 +335,9 @@ export interface VentasEmitidasDashboard {
 
 export interface ReporteFinancieroResponse {
   ventasEmitidas?: { totales: VentasEmitidasTotales; operaciones: VentaOperacionEmitida[] };
+  caja?: ResumenCaja;
+  devoluciones?: DevolucionReporte[];
+  historicosPendientes?: HistoricoCajaPendiente[];
   metadatos: { desde: string; hasta: string; fechaGeneracion: string; usuarioExportador: string; plantas: string[]; razonSocialEmisor: string; rucEmisor: string };
   operaciones: Array<Record<string, any>>;
   lineas: Array<Record<string, any>>;

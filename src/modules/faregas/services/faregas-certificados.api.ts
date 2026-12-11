@@ -182,6 +182,14 @@ export const faregasCertificadosApi = {
     method: 'PUT',
     body: JSON.stringify(data)
   }),
+  confirmarCobro: (id: number, data: GuardarPagosFaregasRequest & {
+    recepcionConfirmada: true;
+    idempotencia: string;
+    pagosConfirmadosIds: string[];
+  }) => fetchWithToken(`/certificados/borradores/${id}/pagos/confirmar`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
   obtenerContingencia: (id: number): Promise<{ data: ContextoContingencia }> =>
     fetchWithToken('/certificados/borradores/' + id + '/contingencia'),
   emitirSoloCertificado: (id: number): Promise<{ data: { numero_certificado: string; estado: string; estadoRegularizacion: string } }> =>
