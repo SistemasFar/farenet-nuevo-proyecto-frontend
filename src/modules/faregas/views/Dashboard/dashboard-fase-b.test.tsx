@@ -52,12 +52,10 @@ const resumen: DashboardResumenResponse = {
 };
 
 describe('Dashboard FAREGAS — Fase B', () => {
-  it('expone exactamente las cuatro pestañas autorizadas', () => {
+  it('expone exactamente las dos pestañas autorizadas', () => {
     expect(DASHBOARD_TAB_CONFIG.map((tab) => tab.label)).toEqual([
-      'Resumen General',
-      'Ventas y Productos',
-      'Certificados',
-      'Cobranza y Facturación'
+      'Resumen Ejecutivo',
+      'Detalle Operativo'
     ]);
   });
 

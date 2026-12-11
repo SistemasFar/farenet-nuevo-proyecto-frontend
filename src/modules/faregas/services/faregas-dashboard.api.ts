@@ -278,7 +278,28 @@ export interface DashboardRequestOptions {
   signal?: AbortSignal;
 }
 
+export interface VentasEmitidasTotales {
+  bruto: number; descuentos: number; ajustes: number; reducciones: number; neto: number;
+  comprobantes: number; certificados: number; cortesias: number; cobrado: number; saldo: number;
+}
+
+export interface VentaOperacionEmitida {
+  clave: string; fecha: string; sede: string; bruto: number; descuentos: number; ajustes: number;
+  neto: number; comprobantes: number; cobrado: number; saldo: number; documentos: string[];
+}
+
+export interface VentasEmitidasDashboard {
+  totales: VentasEmitidasTotales;
+  sedes: Array<{ sede: string; bruto: number; descuentos: number; ajustes: number; neto: number }>;
+  usuarios: Array<{ usuario: string; comprobantes: number; certificados: number; duplicados: number; productos: number; neto: number }>;
+  tipos: Array<{ id: string; tipo: string; cantidad: number; neto: number; participacion: number }>;
+  emisores: string[];
+  metadatos: { desde: string; hasta: string; fechaGeneracion: string; usuarioExportador: string;
+    empresas: string[]; sedes: string[]; usuarioEmisor: string };
+}
+
 export interface ReporteFinancieroResponse {
+  ventasEmitidas?: { totales: VentasEmitidasTotales; operaciones: VentaOperacionEmitida[] };
   metadatos: { desde: string; hasta: string; fechaGeneracion: string; usuarioExportador: string; plantas: string[]; razonSocialEmisor: string; rucEmisor: string };
   operaciones: Array<Record<string, any>>;
   lineas: Array<Record<string, any>>;
@@ -321,6 +342,11 @@ function construirQueryString(params: Record<string, unknown>) {
 }
 
 export const faregasDashboardApi = {
+  obtenerVentasEmitidas: async (filtros: FiltrosDashboard, options: DashboardRequestOptions & { exportar?: boolean } = {}): Promise<VentasEmitidasDashboard> => {
+    const ruta = options.exportar ? '/dashboard/ventas-emitidas/exportacion' : '/dashboard/ventas-emitidas';
+    const res = await faregasFetch(`${ruta}${construirQueryString({ ...filtros })}`, { signal: options.signal });
+    return res.data;
+  },
   obtenerResumen: async (filtros: FiltrosDashboard, options: DashboardRequestOptions = {}): Promise<DashboardResumenResponse> => {
     const qs = construirQueryString(filtros as Record<string, unknown>);
     const res = await faregasFetch(`/dashboard/resumen${qs}`, { signal: options.signal });

@@ -901,7 +901,10 @@ export function construirHojaConsolidado(
 ): ExcelSheetDefinition {
   const sedes = (data.sedes || []).map((sede) => sede.planta_nombre || sede.planta_key).filter(Boolean);
   const filasBase = construirFilasReporteFinancieroBase(data);
-  const filasVigentes = construirFilasConsolidadoVigente(filasBase);
+  const ventasEmitidas = data.ventasEmitidas;
+  const filasVigentes = ventasEmitidas
+    ? filasConsolidadoEmitido(data, filasBase, ventasEmitidas)
+    : construirFilasConsolidadoVigente(filasBase);
   return {
     name: nombre.slice(0, 31),
     title: 'REPORTE FINANCIERO CONSOLIDADO — INGRESOS VIGENTES',
@@ -916,6 +919,43 @@ export function construirHojaConsolidado(
     columns: obtenerColumnasReporteFinanciero(),
     rows: filasVigentes
   };
+}
+
+function filasConsolidadoEmitido(
+  data: ReporteFinancieroResponse,
+  filasBase: Array<Record<string, ExcelCellValue>>,
+  ventas: NonNullable<ReporteFinancieroResponse['ventasEmitidas']>
+): Array<Record<string, ExcelCellValue>> {
+  const basePorOperacion = new Map(filasBase.map(fila => [String(fila.operacion), fila]));
+  const documentos = new Map(data.comprobantes.map(doc => [String(doc.id), doc]));
+  const operaciones = new Set(ventas.operaciones.map(op => op.clave));
+  const filas: Array<Record<string, ExcelCellValue>> = ventas.operaciones.map(op => {
+    const docs = op.documentos.map(id => documentos.get(id)).filter((doc): doc is Row => Boolean(doc));
+    const base = basePorOperacion.get(op.clave);
+    const doc = docs[0];
+    return {
+      ...base,
+      sede: op.sede, operacion: op.clave, fecha: op.fecha,
+      cliente: base?.cliente || doc?.nombre_razon_social || '',
+      certificado: base?.certificado || doc?.numero_certificado || '',
+      tipoComprobante: textoUnico(docs.map(tipoComprobante)), comprobante: textoUnico(docs.map(codigoComprobante)),
+      usuarioEmisorComprobante: textoUnico(docs.map(d => d.usuario_emisor || d.usuario_emisor_creacion)) || 'SIN REGISTRO',
+      importeBruto: op.bruto, descuento: op.descuentos, importeNeto: op.neto, importeConsiderado: op.neto,
+      importePagado: op.cobrado, importePagadoNumerico: op.cobrado, saldoPendiente: op.saldo,
+      motivoExclusion: op.neto === 0 && op.ajustes > 0 ? 'REVERSIÓN FISCAL EFECTIVA' : op.neto === 0 && op.descuentos > 0 ? 'CORTESÍA' : ''
+    };
+  });
+  for (const fila of filasBase) {
+    if (!operaciones.has(String(fila.operacion))) filas.push({
+      ...fila, importeConsiderado: 0, motivoExclusion: 'SIN COMPROBANTE EMITIDO EN EL PERÍODO'
+    });
+  }
+  const t = ventas.totales;
+  return [...filas,
+    { sede: 'TOTAL VENTAS EMITIDAS', importeBruto: t.bruto, descuento: t.descuentos, importeNeto: t.neto,
+      importeConsiderado: t.neto, importePagado: t.cobrado, saldoPendiente: t.saldo },
+    { sede: 'TOTAL PAGADO', importePagado: t.cobrado }
+  ];
 }
 
 export function construirHojasReporteFinanciero(data: ReporteFinancieroResponse): ExcelSheetDefinition[] {

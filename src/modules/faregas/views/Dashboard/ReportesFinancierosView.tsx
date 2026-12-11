@@ -23,6 +23,7 @@ export const ReportesFinancierosView: React.FC = () => {
   const [desde, setDesde] = useState(hoyLima);
   const [hasta, setHasta] = useState(hoyLima);
   const [plantaKey, setPlantaKey] = useState('');
+  const [usuarioEmisor, setUsuarioEmisor] = useState('');
   const [reporte, setReporte] = useState<string>(REPORTES[0].id);
   const [tipoExportacion, setTipoExportacion] = useState<'documentos' | 'resumen' | 'dashboard' | null>(null);
   const reporteSeleccionado = useMemo(() => REPORTES.find((item) => item.id === reporte), [reporte]);
@@ -41,7 +42,7 @@ export const ReportesFinancierosView: React.FC = () => {
     if (!rangoValido) { window.alert(mensajeRango); return; }
     setTipoExportacion('dashboard');
     try {
-      const datos = await faregasDashboardApi.obtenerExportacion(filtros);
+      const datos = await faregasDashboardApi.obtenerVentasEmitidas({ ...filtros, usuario: usuarioEmisor.trim() }, { exportar: true });
       exportarResumenDashboard(datos, filtros);
     } catch (error) {
       window.alert(`No se pudo exportar el Resumen Dashboard: ${error instanceof Error ? error.message : 'Error inesperado.'}`);
@@ -117,6 +118,10 @@ export const ReportesFinancierosView: React.FC = () => {
             </select>
           </label>
         </div>
+        {reporte === 'dashboard' && <label className="mt-3 block max-w-xs text-sm font-semibold text-slate-700">Usuario emisor
+          <input type="text" value={usuarioEmisor} maxLength={128} onChange={(e) => setUsuarioEmisor(e.target.value)}
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal" placeholder="Todos" />
+        </label>}
         {!rangoValido && mensajeRango && (
           <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">{mensajeRango}{validacionRango.fechaMaximaPermitida ? ` Fecha máxima permitida: ${validacionRango.fechaMaximaPermitida}.` : ''}</p>
         )}
@@ -127,7 +132,7 @@ export const ReportesFinancierosView: React.FC = () => {
           </button>
           {reporteSeleccionado && !reporteSeleccionado.disponible && <span className="text-sm font-medium text-amber-700">Próximamente</span>}
           {reporteSeleccionado?.disponible && !puedeExportar && <span className="text-sm text-slate-500">No tienes permiso para exportar este reporte.</span>}
-          {reporteSeleccionado?.disponible && puedeExportar && <span className="text-sm text-slate-500">{reporte === 'documentos' ? 'Reporte unificado: incluye todo el detalle de Documentos emitidos — Extendido (65 columnas fiscales/comerciales) + Auditoría financiera (consolidado: sede, cliente, certificado, chip, pagos, saldos, estados y totales). Sin pérdida de información de ninguno de los dos reportes. Para NC la fecha de emisión queda vacía; el período se filtra por fecha de aceptación y se muestra aparte.' : reporte === 'resumen' ? 'Efectividad = aceptados SUNAT en producción / documentos del período. DEMO y estados adicionales no se clasifican como aceptados; NC se filtran por aceptación, sin sustituir su fecha de emisión. Si el rango es parcial (no mes completo), se muestra como período personalizado.' : 'Incluye las métricas y tablas de Resumen General, Ventas y Productos, Certificados, y Cobranza y Facturación con las definiciones actuales del Dashboard.'}</span>}
+          {reporteSeleccionado?.disponible && puedeExportar && <span className="text-sm text-slate-500">{reporte === 'documentos' ? 'Reporte unificado: incluye todo el detalle de Documentos emitidos — Extendido (65 columnas fiscales/comerciales) + Auditoría financiera (consolidado: sede, cliente, certificado, chip, pagos, saldos, estados y totales). Sin pérdida de información de ninguno de los dos reportes. Para NC la fecha de emisión queda vacía; el período se filtra por fecha de aceptación y se muestra aparte.' : reporte === 'resumen' ? 'Efectividad = aceptados SUNAT en producción / documentos del período. DEMO y estados adicionales no se clasifican como aceptados; NC se filtran por aceptación, sin sustituir su fecha de emisión. Si el rango es parcial (no mes completo), se muestra como período personalizado.' : 'Incluye el Resumen Ejecutivo y el Detalle Operativo del Dashboard, con los mismos criterios de ventas emitidas.'}</span>}
         </div>
       </section>
     </div>
