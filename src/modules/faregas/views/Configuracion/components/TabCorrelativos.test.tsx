@@ -142,6 +142,7 @@ describe('Almacén central de correlativos', () => {
     await pulsar(boton('Almacén central'));
     await pulsar(boton('Registrar recepción'));
     const modal = host.querySelector('form')!;
+    expect(modal.textContent).not.toContain('Documento');
     await escribir(campo('Tipo de certificado', modal), '41');
     await enviar();
     expect(peticiones.some((x) => x.metodo === 'POST')).toBe(false);
@@ -150,6 +151,8 @@ describe('Almacén central de correlativos', () => {
     const p = peticiones.find((x) => x.metodo === 'POST')!;
     expect(p.cuerpo).toMatchObject({ hojas: 50 });
     expect(p.cuerpo).not.toHaveProperty('rangoInicio');
+    expect(p.cuerpo).not.toHaveProperty('documento');
+    expect(host.textContent).toContain('Mov. 1. GR-1'); // el documento histórico se conserva en el Kardex
   });
 });
 
@@ -196,7 +199,7 @@ describe('Configuración, Correlativos', () => {
 
   it.each([
     ['ajustar', 'Kardex', 'Registrar ajuste'], ['compensar', 'Kardex', 'Compensar movimiento'], 
-    ['cerrar', 'Recepciones', 'Eliminar'],
+    ['cerrar', 'Almacén / Recepción por sede', 'Eliminar'],
   ])('el permiso %s es el único que muestra en %s el botón "%s"', async (permiso, seccion, texto) => {
     const con = (valor: boolean) => ({ ...catalogo, permisos: Object.fromEntries(Object.keys(catalogo.permisos).map((p) => [p, p === permiso ? valor : !valor])) });
     respuestas.catalogo = con(true);
@@ -224,9 +227,9 @@ describe('Configuración, Correlativos', () => {
     expect(peticiones.some((p) => p.ruta.includes('P9'))).toBe(false);
   });
 
-  it('solo ofrece dos pestañas y no solicita activación manual', async () => {
+  it('sin permiso central ofrece dos submódulos y no solicita activación manual', async () => {
     await montar();
-    expect([...host.querySelectorAll('[role=tab]')].map(t => t.textContent)).toEqual(['Disponibilidad', 'Recepciones']);
+    expect([...host.querySelectorAll('[role=tab]')].map(t => t.textContent)).toEqual(['Kardex por sede', 'Almacén / Recepción por sede']);
     expect(boton('Activar correlativos por tipo')).toBeUndefined();
     expect(peticiones.every(p => p.metodo === 'GET')).toBe(true);
   });
@@ -255,7 +258,7 @@ describe('Configuración, Correlativos', () => {
 
   it('registra una recepción de 200 números, calcula la cantidad y solo ofrece tipos con numeración', async () => {
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     await pulsar(boton('Registrar recepción'));
     const formulario = host.querySelector('form')!;
     const tipos = [...(campo('Tipo de certificado', formulario) as unknown as HTMLSelectElement).options].map((o) => o.value);
@@ -275,7 +278,7 @@ describe('Configuración, Correlativos', () => {
   it('un reintento de la misma recepción conserva la clave de idempotencia y los datos escritos', async () => {
     respuestas['POST /certificados/correlativos-sede'] = { status: 409, codigo: 'RANGO_SOLAPADO', message: 'El rango se cruza con otro del mismo tipo.' };
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     await pulsar(boton('Registrar recepción'));
     const formulario = host.querySelector('form')!;
     for (const [c, v] of [['Sede', 'P1'], ['Tipo de certificado', 'GLP_ANUAL'], ['Número inicial', '1'], ['Número final', '40']]) await escribir(campo(c, formulario), v);
@@ -290,7 +293,7 @@ describe('Configuración, Correlativos', () => {
 
   it('no envía un rango invertido', async () => {
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     await pulsar(boton('Registrar recepción'));
     const formulario = host.querySelector('form')!;
     for (const [c, v] of [['Sede', 'P1'], ['Tipo de certificado', 'GLP_ANUAL'], ['Número inicial', '50'], ['Número final', '40']]) await escribir(campo(c, formulario), v);
@@ -301,7 +304,7 @@ describe('Configuración, Correlativos', () => {
 
   it('filtra por sede, tipo, estado y fecha y exporta con los mismos filtros', async () => {
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     await escribir(campo('Sede'), 'P2');
     await escribir(campo('Tipo de certificado'), '41');
     await escribir(campo('Estado'), 'AGOTADO');
@@ -318,7 +321,7 @@ describe('Configuración, Correlativos', () => {
     respuestas.recepciones = pagina([recepcion({ numeroActual: 70525 }), recepcion({ id: 8, serie: 'MIXTO', estado: 'ACTIVO', tipoNombre: null }),
       recepcion({ id: 9, estado: 'ANULADO' })]);
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     const [tipada, mixta, anulada] = [...host.querySelectorAll('tbody tr')].map((f) => [...f.querySelectorAll('button')].map((b) => b.title));
     expect(tipada).toEqual(['Editar', 'Eliminar']);
     expect(mixta).toEqual(['Editar', 'Eliminar']);
@@ -329,7 +332,7 @@ describe('Configuración, Correlativos', () => {
     respuestas.recepciones = pagina([recepcion(cambios)]);
     respuestas.eliminacion = { accion: 'ANULAR', permitido: true, entregados: 0, inutilizados: 0, restantes: 40, reservados: 0, ...evaluacion };
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     await pulsar(boton('Eliminar'));
     return host.querySelector('form')!;
   };
@@ -411,7 +414,7 @@ describe('Configuración, Correlativos', () => {
   it('el listado habitual no pide anulados ni archivados, y el filtro los recupera con su motivo', async () => {
     respuestas.recepciones = pagina([recepcion({ ...agotado, estado: 'CERRADO', archivadoEn: '2026-12-16T15:00:00Z', archivadoPor: 'kelly', archivadoMotivo: 'Orden' })]);
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     expect(campo('Estado').querySelector('option')!.textContent).toBe('Habitual (sin anulados ni archivados)');
     expect(peticiones.at(-1)!.ruta).not.toContain('estado=');
     await escribir(campo('Estado'), 'ARCHIVADO');
@@ -497,7 +500,7 @@ describe('Configuración, Correlativos', () => {
 
   it('corrige número inicial, final y stickers de una recepción sin uso; las hojas se recalculan', async () => {
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     await pulsar(boton('Editar'));
     const formulario = host.querySelector('form')!;
     await escribir(campo('Número inicial', formulario), '70525');
@@ -512,7 +515,7 @@ describe('Configuración, Correlativos', () => {
   it('sin permiso o con uso, la edición no ofrece corregir números ni stickers', async () => {
     respuestas.recepciones = pagina([recepcion({ numeroActual: 70521, restantes: 39 })]);
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     await pulsar(boton('Editar'));
     const formulario = host.querySelector('form')!;
     expect(campo('Número final', formulario).disabled).toBe(true);
@@ -549,7 +552,7 @@ describe('Configuración, Correlativos', () => {
   it('al registrar la primera recepción por tipo informa que la sede ya emite por tipo', async () => {
     respuestas['POST /certificados/correlativos-sede'] = { id: 9, atendidas: 0, activada: true };
     await montar();
-    await pulsar(boton('Recepciones'));
+    await pulsar(boton('Almacén / Recepción por sede'));
     await pulsar(boton('Registrar recepción'));
     const formulario = host.querySelector('form')!;
     for (const [c, v] of [['Sede', 'P1'], ['Tipo de certificado', 'GLP_ANUAL'], ['Número inicial', '1'], ['Número final', '30']]) await escribir(campo(c, formulario), v);

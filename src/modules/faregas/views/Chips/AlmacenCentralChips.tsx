@@ -10,6 +10,8 @@ const errorMessage = (error: unknown) => error instanceof Error ? error.message 
 const TIPOS: Record<MovimientoCentralChips['tipo'], string> = {
   RECEPCION: 'Recepción general', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de recepción',
 };
+/** Número interno del movimiento y, si los tiene, su documento histórico y su observación. */
+const referencia = (m: MovimientoCentralChips) => [`Mov. ${m.id}`, m.documento, m.observacion].filter(Boolean).join('. ');
 type Accion = 'recepciones' | 'distribuciones';
 const FORMULARIO = { cantidad: '', plantaKey: '', documento: '', observacion: '' };
 
@@ -60,7 +62,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
     if (!Number.isSafeInteger(cantidad) || cantidad < 1) { setError('Ingrese una cantidad entera mayor a cero.'); return; }
     if (accion === 'distribuciones' && !form.plantaKey) { setError('Seleccione la sede de destino.'); return; }
     if (accion === 'distribuciones' && cantidad > resumen.saldo) { setError(`El Almacén central solo tiene ${resumen.saldo} chips.`); return; }
-    const payload = { cantidad, documento: form.documento, observacion: form.observacion, ...(accion === 'distribuciones' ? { plantaKey: form.plantaKey } : {}) };
+    const payload = { cantidad, observacion: form.observacion, ...(accion === 'distribuciones' ? { plantaKey: form.plantaKey, documento: form.documento } : {}) };
     const identidad = JSON.stringify([accion, payload]);
     if (solicitud.current?.datos !== identidad) solicitud.current = { datos: identidad, id: crypto.randomUUID() };
     setError('');
@@ -128,7 +130,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
             {accion === 'distribuciones' && <label>Sede de destino<select className={campo} value={form.plantaKey} onChange={cambiar('plantaKey')}>
               <option value="">Seleccione la sede</option>{resumen.sedes.map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
             </select></label>}
-            <label>Documento (opcional)<input className={campo} maxLength={100} value={form.documento} onChange={cambiar('documento')} /></label>
+            {accion === 'distribuciones' && <label>Documento (opcional)<input className={campo} maxLength={100} value={form.documento} onChange={cambiar('documento')} /></label>}
             <label>Observación (opcional)<input className={campo} maxLength={500} value={form.observacion} onChange={cambiar('observacion')} /></label>
           </div>
           <button className={boton} type="submit">{guardando ? 'Registrando…' : accion === 'recepciones' ? 'Registrar recepción' : 'Distribuir chips'}</button>
@@ -149,7 +151,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
           <div className="overflow-x-auto">
             <table className="w-full whitespace-nowrap text-left text-xs text-slate-600" aria-label="Kardex del Almacén central">
               <thead className="bg-slate-50 text-slate-500"><tr>
-                {['Fecha y hora', 'Movimiento', 'Origen', 'Destino', 'Entrada', 'Salida', 'Saldo', 'Documento u observación', 'Usuario', ''].map(c => <th key={c} className={celda}>{c}</th>)}
+                {['Fecha y hora', 'Movimiento', 'Origen', 'Destino', 'Entrada', 'Salida', 'Saldo', 'Referencia', 'Usuario', ''].map(c => <th key={c} className={celda}>{c}</th>)}
               </tr></thead>
               <tbody>
                 {kardex.movimientos.map(m => <tr key={m.solicitud} className="border-t border-slate-100">
@@ -160,7 +162,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
                   <td className={`${celda} text-emerald-700`}>{m.tipo === 'RECEPCION' ? m.cantidad : ''}</td>
                   <td className={`${celda} text-red-700`}>{m.tipo === 'RECEPCION' ? '' : m.cantidad}</td>
                   <td className={`${celda} font-bold text-slate-800`}>{m.saldoPosterior}</td>
-                  <td className={`${celda} max-w-[260px] truncate`} title={[m.documento, m.observacion].filter(Boolean).join('. ')}>{[m.documento, m.observacion].filter(Boolean).join('. ') || '-'}</td>
+                  <td className={`${celda} max-w-[260px] truncate`} title={referencia(m)}>{referencia(m)}</td>
                   <td className={celda}>{m.usuario}</td>
                   <td className={celda}>{puedeRecibir && m.tipo === 'RECEPCION' && !m.anulado
                     && <button type="button" className="text-blue-700 underline" onClick={() => void anular(m)}>Anular</button>}</td>

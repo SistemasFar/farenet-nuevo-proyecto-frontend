@@ -84,7 +84,8 @@ export interface DatosCentral {
   rangoFin?: number;
   hojas: number | null;
   stickers: number | null;
-  documento: string;
+  /** Solo en distribuciones y opcional: la recepción se identifica por su movimiento, fecha y usuario. */
+  documento?: string;
   observacion: string;
   idempotencia: string;
 }

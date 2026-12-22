@@ -35,6 +35,7 @@ export interface ContextoSolicitudOperacion {
     anulacionImporteCero: boolean;
     anulacionImporteNoDeterminable: boolean;
   };
+  reemplazadoPorEsquela?: { certificadoId: number; numero: string | null } | null;
   puedeSolicitarAnulacionTotal: boolean;
   motivoBloqueoAnulacion: string | null;
   comprobante: {
@@ -180,7 +181,7 @@ export interface EstadoFiscalActualSolicitud {
 export interface DetalleSolicitudOperacion {
   estadoAdministrativo: EstadoSolicitudOperacion;
   bloqueoImporte?: {
-    codigo: 'CERTIFICADO_IMPORTE_CERO_NO_ANULABLE' | 'CERTIFICADO_IMPORTE_FINAL_NO_DETERMINABLE';
+    codigo: 'CERTIFICADO_REEMPLAZADO_POR_ESQUELA' | 'CERTIFICADO_IMPORTE_CERO_NO_ANULABLE' | 'CERTIFICADO_IMPORTE_FINAL_NO_DETERMINABLE';
     motivo: string;
     importeFinal: number | null;
   } | null;

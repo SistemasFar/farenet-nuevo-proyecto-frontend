@@ -31,11 +31,11 @@ function ModalMovimiento({ accion, series, sedes, onCerrar, onListo }: {
     setGuardando(true);
     try {
       const datos = {
-        tipoCertificado: elegida.tipoCertificado, idempotencia, documento: form.documento, observacion: form.observacion,
+        tipoCertificado: elegida.tipoCertificado, idempotencia, observacion: form.observacion,
         ...(conRango ? { rangoInicio: Number(form.desde), rangoFin: Number(form.hasta) } : {}),
         hojas: form.hojas ? Number(form.hojas) : null, stickers: form.stickers ? Number(form.stickers) : null,
       };
-      if (distribuir) await api.distribuirDesdeCentral({ ...datos, plantaKey: form.plantaKey });
+      if (distribuir) await api.distribuirDesdeCentral({ ...datos, plantaKey: form.plantaKey, documento: form.documento });
       else await api.recibirEnCentral(datos);
       onListo();
     } catch (error) {
@@ -78,7 +78,7 @@ function ModalMovimiento({ accion, series, sedes, onCerrar, onListo }: {
       <p className="text-xs text-slate-500">
         {cantidad > 0 ? `Correlativos: ${cantidad}. ` : ''}Cada recurso se controla por separado: deja en blanco lo que no {distribuir ? 'distribuyas' : 'recibas'}.
       </p>
-      <Etiqueta texto="Documento"><input maxLength={100} value={form.documento} onChange={cambiar('documento')} className={campo} /></Etiqueta>
+      {distribuir && <Etiqueta texto="Documento (opcional)"><input maxLength={100} value={form.documento} onChange={cambiar('documento')} className={campo} /></Etiqueta>}
       <Etiqueta texto="Observación"><textarea rows={2} maxLength={500} value={form.observacion} onChange={cambiar('observacion')} className={campo} /></Etiqueta>
     </Modal>
   );
@@ -167,7 +167,7 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
               <td className="p-3 font-bold text-red-700">{m.salida || '-'}</td>
               <td className="p-3" title={`Saldo anterior: ${m.saldoAnterior}`}><b>{m.saldoPosterior}</b></td>
               <td className="whitespace-nowrap p-3 font-mono text-[#052A79]">{m.numeroDesde && m.numeroHasta ? rango(m.numeroDesde, m.numeroHasta) : '-'}</td>
-              <td className="max-w-56 p-3 text-xs">{[m.documento, m.observacion].filter(Boolean).join('. ') || '-'}</td>
+              <td className="max-w-56 p-3 text-xs">{[`Mov. ${m.id}`, m.documento, m.observacion].filter(Boolean).join('. ')}</td>
               <td className="p-3 text-xs">{m.usuario}</td>
               <td className="p-3">
                 {permisos?.recibir && m.tipo === 'RECEPCION' && !m.anulado && (

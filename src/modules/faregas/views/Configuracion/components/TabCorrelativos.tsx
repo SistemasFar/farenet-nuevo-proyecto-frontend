@@ -11,21 +11,24 @@ import { campo, useConsulta } from './correlativos/utilidades';
 
 /**
  * CONFIGURACIÓN → CORRELATIVOS: recepción y control de los correlativos DG por sede y tipo de certificado.
- * Secciones: Disponibilidad (con el Kardex debajo), Recepciones y, con su permiso, Almacén central. En las dos primeras siempre se consulta una sola sede: la activa
- * del usuario o la que elija entre las suyas. El material por conciliar y el historial siguen registrándose en la base
+ * Submódulos, cada uno con una responsabilidad:
+ *  - Kardex por sede: disponibilidad con semáforo, movimientos, exportación y ajustes autorizados.
+ *  - Almacén / Recepción por sede: ingreso de correlativos, hojas y stickers, y gestión de sus rangos.
+ *  - Almacén central (con su permiso): saldos centrales y por sede, recepción general, distribución y Kardex propio.
+ * En los dos primeros siempre se consulta una sola sede: la activa del usuario o la que elija entre las suyas. El material por conciliar y el historial siguen registrándose en la base
  * y en la auditoría, pero no se muestran. Los tipos y sus códigos salen del catálogo.
  */
 
 const SECCIONES = [
-  { id: 'DISPONIBILIDAD', texto: 'Disponibilidad', Panel: PanelDisponibilidad },
-  { id: 'RECEPCIONES', texto: 'Recepciones', Panel: PanelRecepciones },
+  { id: 'KARDEX', texto: 'Kardex por sede', Panel: PanelDisponibilidad },
+  { id: 'RECEPCIONES', texto: 'Almacén / Recepción por sede', Panel: PanelRecepciones },
   { id: 'CENTRAL', texto: 'Almacén central', Panel: PanelAlmacenCentral },
 ] as const;
 
 /** `sede` y `serie` llegan desde la campanita para ubicar el registro del aviso. */
 export default function TabCorrelativos({ sede = null, serie = null }: { sede?: string | null; serie?: string | null }) {
   const sedeActiva = useOutletContext<MainLayoutContext | undefined>()?.plantaKey || '';
-  const [seccion, setSeccion] = useState<(typeof SECCIONES)[number]['id']>('DISPONIBILIDAD');
+  const [seccion, setSeccion] = useState<(typeof SECCIONES)[number]['id']>('KARDEX');
   const [elegida, setElegida] = useState(sede ?? '');
   const [seleccion, setSeleccion] = useState<{ sede: string; codigo: string } | null>(null);
   const [version, setVersion] = useState(0);
@@ -91,9 +94,9 @@ export default function TabCorrelativos({ sede = null, serie = null }: { sede?: 
         </p>
       )}
       <Panel key={plantaKey} {...panelProps} seleccionar={seleccionar} />
-      {seccion === 'DISPONIBILIDAD' && (
+      {seccion === 'KARDEX' && (
         <section ref={refKardex} className="space-y-3" aria-label="Kardex">
-          <h3 className="font-semibold">Kardex</h3>
+          <h3 className="font-semibold">Movimientos de la sede</h3>
           <PanelKardex key={`${plantaKey}-${codigoKardex}`} {...panelProps} serieInicial={codigoKardex || null} />
         </section>
       )}

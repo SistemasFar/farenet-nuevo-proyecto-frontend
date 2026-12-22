@@ -1,4 +1,7 @@
 /**
+ * Un permiso figura como submódulo si abre una pestaña o sección propia; por eso las consultas de los dos almacenes
+ * centrales están entre los submódulos, con los mismos nombres que muestran Inventario de chips y Correlativos.
+ *
  * Organización visual del editor de perfiles: módulo -> acceso (casilla del título) -> submódulos,
  * funcionalidades operativas y acciones sensibles o administrativas.
  *
@@ -56,8 +59,8 @@ export const MODULOS_PERMISOS: readonly DefinicionModuloPermisos[] = [
     nombre: 'Inventario de chips',
     acceso: 'MENU_CHIPS',
     ayudaAcceso: 'Muestra Inventario en el menú lateral; cada pestaña depende de su submódulo',
-    submodulos: ['MENU_CHIPS_INVENTARIO', 'MENU_CHIPS_VENTAS', 'MENU_CHIPS_TIPOS'],
-    funcionalidades: ['CHIPS_VER', 'CHIPS_INGRESAR', 'CHIPS_TRANSFERIR', 'CHIPS_VENDER', 'FAREGAS_CHIPS_CENTRAL_VER'],
+    submodulos: ['MENU_CHIPS_INVENTARIO', 'MENU_CHIPS_VENTAS', 'FAREGAS_CHIPS_CENTRAL_VER', 'MENU_CHIPS_TIPOS'],
+    funcionalidades: ['CHIPS_VER', 'CHIPS_INGRESAR', 'CHIPS_TRANSFERIR', 'CHIPS_VENDER'],
     sensibles: ['CHIPS_BAJA', 'CHIPS_CONFIGURAR', 'FAREGAS_CHIPS_CENTRAL_RECIBIR', 'FAREGAS_CHIPS_CENTRAL_DISTRIBUIR'],
   },
   {
@@ -78,11 +81,11 @@ export const MODULOS_PERMISOS: readonly DefinicionModuloPermisos[] = [
     acceso: 'MENU_CONFIGURACION',
     submodulos: [
       'MENU_CONFIGURACION_SEDES', 'MENU_CONFIGURACION_CATALOGO', 'MENU_CONFIGURACION_TARIFAS',
-      'MENU_CONFIGURACION_CORRELATIVOS', 'MENU_CONFIGURACION_EMPRESAS',
+      'MENU_CONFIGURACION_CORRELATIVOS', 'FAREGAS_CORRELATIVOS_CENTRAL_VER', 'MENU_CONFIGURACION_EMPRESAS',
     ],
     funcionalidades: [
       'CONFIGURACION_SEDES', 'CONFIGURACION_CATEGORIAS', 'CONFIGURACION_PRODUCTOS', 'CONFIGURACION_SERVICIOS',
-      'CONFIGURACION_TARIFAS', 'CONFIGURACION_EMPRESAS', 'FAREGAS_NOTIFICACION_CORRELATIVOS_RECIBIR', 'FAREGAS_CORRELATIVOS_CENTRAL_VER',
+      'CONFIGURACION_TARIFAS', 'CONFIGURACION_EMPRESAS', 'FAREGAS_NOTIFICACION_CORRELATIVOS_RECIBIR',
       'CONFIGURACION_SERIES',
     ],
     sensibles: [
@@ -114,16 +117,16 @@ export const MODULO_OTROS = 'otros';
 
 /** Nombres funcionales (lo que el permiso abre o permite), sin «Menú», «Submenú» ni «Acceso». */
 export const NOMBRES_FUNCIONALES: Record<string, string> = {
-  MENU_CHIPS_INVENTARIO: 'Inventario y Kardex',
+  MENU_CHIPS_INVENTARIO: 'Inventario por sede',
   MENU_CHIPS_VENTAS: 'Ventas',
   MENU_CHIPS_TIPOS: 'Administración del catálogo de chips',
-  CHIPS_VER: 'Consultar inventario, ventas y Kardex',
+  CHIPS_VER: 'Consultar inventario, Kardex y ventas por sede',
   CHIPS_INGRESAR: 'Recibir, ingresar y consolidar chips',
   CHIPS_TRANSFERIR: 'Transferir chips entre sedes',
   CHIPS_VENDER: 'Vender chips sueltos',
   CHIPS_BAJA: 'Dar de baja chips',
   CHIPS_CONFIGURAR: 'Configurar productos inventariables',
-  FAREGAS_CHIPS_CENTRAL_VER: 'Consultar el Almacén central de chips',
+  FAREGAS_CHIPS_CENTRAL_VER: 'Almacén central',
   FAREGAS_CHIPS_CENTRAL_RECIBIR: 'Registrar recepciones centrales de chips',
   FAREGAS_CHIPS_CENTRAL_DISTRIBUIR: 'Distribuir chips a las sedes',
   DASHBOARD_SEDE: 'Métricas de sus sedes',
@@ -136,7 +139,7 @@ export const NOMBRES_FUNCIONALES: Record<string, string> = {
   MENU_CONFIGURACION_SEDES: 'Sedes',
   MENU_CONFIGURACION_CATALOGO: 'Catálogo',
   MENU_CONFIGURACION_TARIFAS: 'Tarifas',
-  MENU_CONFIGURACION_CORRELATIVOS: 'Correlativos',
+  MENU_CONFIGURACION_CORRELATIVOS: 'Correlativos: Kardex y Recepción por sede',
   MENU_CONFIGURACION_EMPRESAS: 'Empresas',
   CONFIGURACION_SERIES: 'Series (clave anterior, sin uso)',
   DESCUENTOS_ADMINISTRAR: 'Administrar descuentos',
@@ -151,22 +154,23 @@ export const NOMBRES_FUNCIONALES: Record<string, string> = {
   FAREGAS_CORRELATIVOS_CERRAR: 'Cerrar, anular y archivar rangos',
   FAREGAS_CORRELATIVOS_ACTIVAR: 'Activar sedes y regularizar rangos mixtos',
   FAREGAS_CORRELATIVOS_CONFIGURAR: 'Configurar hojas y stickers (todas las sedes)',
-  FAREGAS_CORRELATIVOS_CENTRAL_VER: 'Consultar el Almacén central de correlativos',
+  FAREGAS_CORRELATIVOS_CENTRAL_VER: 'Correlativos: Almacén central',
   FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR: 'Registrar recepciones centrales de correlativos y materiales',
   FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR: 'Distribuir correlativos y materiales a las sedes',
 };
 
 export const AYUDAS_FUNCIONALES: Record<string, string> = {
-  MENU_CHIPS_INVENTARIO: 'Pestañas Inventario y Kardex: recepción, consolidación, transferencias y bajas',
+  MENU_CHIPS_INVENTARIO: 'Pestaña Inventario por sede: existencias, chips identificados, Kardex, recepción, consolidación y transferencias',
   MENU_CHIPS_VENTAS: 'Pestaña Ventas: venta de chips sueltos y su historial',
   MENU_CHIPS_TIPOS: 'No tiene pestaña propia: autoriza las rutas de consulta y administración de productos inventariables',
   CONFIGURACION_SERIES: 'Clave conservada por compatibilidad: ya no abre ninguna pantalla',
   FAREGAS_ACCESO_GLOBAL_SEDES: 'Opera en todas las sedes sin asignarlas una por una',
   FAREGAS_CONFIRMAR_DEVOLUCION: 'Confirma la devolución de dinero en caja',
-  FAREGAS_CHIPS_CENTRAL_VER: 'Pestaña Almacén central de Inventario: saldos por sede y Kardex central',
+  FAREGAS_CHIPS_CENTRAL_VER: 'Pestaña Almacén central de Inventario de chips: saldos por sede y Kardex central',
   FAREGAS_CHIPS_CENTRAL_RECIBIR: 'Recibir por cantidad y anular recepciones que no se distribuyeron',
   FAREGAS_CHIPS_CENTRAL_DISTRIBUIR: 'Solo hacia las sedes asignadas al usuario',
-  FAREGAS_CORRELATIVOS_CENTRAL_VER: 'Sección Almacén central de Correlativos: saldos por DG y Kardex central',
+  MENU_CONFIGURACION_CORRELATIVOS: 'Submódulos Kardex por sede y Almacén / Recepción por sede de Correlativos',
+  FAREGAS_CORRELATIVOS_CENTRAL_VER: 'Submódulo Almacén central de Correlativos: saldos por DG y Kardex central',
   FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR: 'Recibir correlativos, hojas y stickers, y anular recepciones que no se distribuyeron',
   FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR: 'Solo hacia las sedes asignadas al usuario',
 };

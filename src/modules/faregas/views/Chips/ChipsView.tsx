@@ -12,7 +12,7 @@ import { ChipScannerInput } from './ChipScannerInput';
 import { CeldaNumerica, extraerCodigosDeHoja, parseChipScan } from './chips-ingreso-masivo';
 import { ModalDetalleVentaChips } from './ModalDetalleVentaChips';
 import { ModalVentaChips } from './ModalVentaChips';
-import { KardexChipsTab } from './KardexChipsTab';
+import { KardexChipsSede } from './KardexChipsSede';
 import { AlmacenCentralChips } from './AlmacenCentralChips';
 import { puedeGestionarVentasChips } from '../../utils/chips-permisos';
 
@@ -26,10 +26,9 @@ const labels: Record<keyof InventarioFisicoChips['saldos'], string> = {
   fisico: 'Stock físico actual', disponibles: 'Disponibles para venta',
   pendiente: 'Pendientes de consolidar', reservados: 'Reservados', vendidos: 'Vendidos',
 };
-const movimientos = { RECEPCION: 'Recepción física', CONSOLIDACION: 'Consolidación', TRANSFERENCIA: 'Transferencia pendiente' };
 type Operacion = 'recepciones' | 'consolidaciones' | 'transferencias' | 'identificados';
 type ListadoChips = Awaited<ReturnType<typeof faregasChipsApi.listar>>;
-type PestanaChips = 'inventario' | 'ventas' | 'kardex' | 'central';
+type PestanaChips = 'inventario' | 'ventas' | 'central';
 
 export function ChipsView() {
   const { plantaNombre, plantaKey, permisos } = useOutletContext<MainLayoutContext>();
@@ -37,9 +36,10 @@ export function ChipsView() {
   const puedeInventario = permisos.includes('MENU_CHIPS_INVENTARIO');
   const puedeVentas = permisos.includes('MENU_CHIPS_VENTAS');
   const puedeCentral = puedeInventario && permisos.includes('FAREGAS_CHIPS_CENTRAL_VER');
+  // Los enlaces antiguos con ?tab=kardex abren Inventario por sede, que ahora incluye el Kardex.
   const tabDesdeUrl = (): PestanaChips => {
     const valor = searchParams.get('tab');
-    return valor === 'ventas' || valor === 'kardex' || valor === 'central' ? valor : 'inventario';
+    return valor === 'ventas' || valor === 'central' ? valor : 'inventario';
   };
   const [tab, setTab] = useState<PestanaChips>(tabDesdeUrl);
   const [showVentaModal, setShowVentaModal] = useState(false);
@@ -51,22 +51,19 @@ export function ChipsView() {
   }, [searchParams]);
 
   const mostrandoVentas = puedeVentas && (tab === 'ventas' || !puedeInventario);
-  const mostrandoKardex = !mostrandoVentas && puedeInventario && tab === 'kardex';
   const mostrandoCentral = !mostrandoVentas && puedeCentral && tab === 'central';
-  const mostrandoInventario = !mostrandoVentas && !mostrandoKardex && !mostrandoCentral;
+  const mostrandoInventario = !mostrandoVentas && !mostrandoCentral;
   return (
     <div className="space-y-4">
       <header><FaregasTitle>Inventario</FaregasTitle><p className="text-sm text-slate-500">Chip y porta chip · sede activa: {plantaNombre}</p></header>
       <div className="fg-pestanas" role="tablist" aria-label="Secciones de inventario">
-        {puedeInventario && <button type="button" role="tab" aria-selected={mostrandoInventario} className="fg-pestana" data-activa={mostrandoInventario} onClick={() => setTab('inventario')}>Inventario</button>}
+        {puedeInventario && <button type="button" role="tab" aria-selected={mostrandoInventario} className="fg-pestana" data-activa={mostrandoInventario} onClick={() => setTab('inventario')}>Inventario por sede</button>}
         {puedeVentas && <button type="button" role="tab" aria-selected={mostrandoVentas} className="fg-pestana" data-activa={mostrandoVentas} onClick={() => setTab('ventas')}>Ventas</button>}
-        {puedeInventario && <button type="button" role="tab" aria-selected={mostrandoKardex} className="fg-pestana" data-activa={mostrandoKardex} onClick={() => setTab('kardex')}>Kardex</button>}
         {puedeCentral && <button type="button" role="tab" aria-selected={mostrandoCentral} className="fg-pestana" data-activa={mostrandoCentral} onClick={() => setTab('central')}>Almacén central</button>}
       </div>
       {!puedeInventario && !puedeVentas && <p role="alert">Tu perfil no tiene acceso a Inventario ni Ventas.</p>}
       {mostrandoVentas ? <TabVentas setShowVentaModal={setShowVentaModal} refreshToken={version} />
         : mostrandoCentral ? <AlmacenCentralChips permisos={permisos} />
-        : mostrandoKardex ? <KardexChipsTab key={plantaKey} plantaKey={plantaKey} />
         : puedeInventario && <InventarioChips key={plantaKey} plantaKey={plantaKey} version={version} />}
       {showVentaModal && mostrandoVentas && <ModalVentaChips onClose={() => setShowVentaModal(false)} onVentaExitosa={() => setVersion(v => v + 1)} />}
     </div>
@@ -146,7 +143,7 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
       lista.className = 'text-left';
       for (const movimiento of historial) {
         const fila = document.createElement('li');
-        fila.textContent = [new Date(movimiento.fecha).toLocaleString('es-PE'), movimiento.tipo, movimiento.usuario].join(' · ');
+        fila.textContent = [new Date(movimiento.fecha).toLocaleString('es-PE', { timeZone: 'America/Lima' }), movimiento.tipo, movimiento.usuario].join(' · ');
         lista.append(fila);
       }
       if (!historial.length) lista.textContent = 'Sin movimientos registrados en esta sede.';
@@ -204,7 +201,7 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
 
   return (
     <div className="space-y-4">
-      {sedesPropias && sedesPropias.length > 0 && <label className="block max-w-xs text-sm font-semibold">Sede consultada
+      {sedesPropias && sedesPropias.length > 0 && <label className="block max-w-xs text-sm font-semibold">Sede
         <select className={campo} aria-label="Sede consultada" value={sedeKey} onChange={e => cambiarSede(e.target.value)}>
           {sedesPropias.map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
         </select></label>}
@@ -220,15 +217,11 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
       </dl>}
       {puedeMover && <form className={cuadro} onSubmit={guardar}>
         <fieldset disabled={guardando || importando} className="space-y-3">
-          <legend className="font-semibold">Movimiento de inventario</legend>
+          <legend className="font-semibold">Registrar movimiento en {nombreSede(sedeKey)}</legend>
           <label className="block">Tipo de movimiento<select className={campo} aria-label="Operación de inventario" value={operacion} onChange={e => { setOperacion(e.target.value as Operacion); setEntrada(''); setCantidad(''); setError(''); }}>
             <option value="recepciones">Registrar recepción física</option><option value="consolidaciones">Consolidar códigos</option>
             <option value="identificados">Transferir chips identificados</option><option value="transferencias">Transferir chips pendientes</option>
           </select></label>
-          <label className="block">{operacion === 'recepciones' ? 'Sede de recepción' : operacion === 'consolidaciones' ? 'Sede de consolidación' : 'Sede de origen'}
-            <select className={campo} aria-label={operacion === 'recepciones' ? 'Sede de recepción' : 'Sede de origen'} required value={sedeKey} onChange={e => cambiarSede(e.target.value)}>
-              {(sedesPropias || []).map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
-            </select></label>
           {destinoRequerido && <label className="block">Sede de destino<select className={campo} required value={destinoKey} onChange={e => setDestinoKey(e.target.value)}>
             <option value="">Seleccione la sede</option>{sedes.map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
           </select></label>}
@@ -253,22 +246,13 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
           <div className="overflow-x-auto">
             <table className="w-full whitespace-nowrap text-left"><thead><tr><th>Código</th><th>Estado</th><th>Último movimiento</th><th>Historial</th></tr></thead>
               <tbody>{listado?.items.map(chip => <tr key={chip.id}><td>{chip.numero_chip}</td><td>{chip.estado}</td>
-                <td>{new Date(chip.ultimo_movimiento ?? chip.creado_en).toLocaleString('es-PE')}</td><td><button type="button" className="text-blue-700 underline" onClick={() => void verMovimientos(chip.id)}>Ver movimientos</button></td></tr>)}
+                <td>{new Date(chip.ultimo_movimiento ?? chip.creado_en).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</td><td><button type="button" className="text-blue-700 underline" onClick={() => void verMovimientos(chip.id)}>Ver movimientos</button></td></tr>)}
               {listado?.items.length === 0 && <tr><td colSpan={4}>Sin chips identificados para estos filtros.</td></tr>}</tbody>
             </table>
           </div>
-          <Paginacion resumen={listado} onCambioPagina={setPagina} etiqueta="chips" />
+          <Paginacion resumen={listado} onCambioPagina={setPagina} etiqueta="chip" />
         </section>
-        <section className={cuadro}>
-          <h2 className="font-semibold">Últimos movimientos físicos y consolidaciones</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full whitespace-nowrap text-left"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Cantidad</th><th>Usuario</th></tr></thead>
-              <tbody>{resumen.movimientos.map(m => <tr key={m.solicitud}><td>{new Date(m.fecha).toLocaleString('es-PE')}</td>
-                <td>{movimientos[m.tipo]}{m.desde_central && ' (desde Almacén central)'}{m.sede_destino && (m.sede_origen === sedeKey ? ` (salida a ${nombreSede(m.sede_destino)})` : ` (entrada desde ${nombreSede(m.sede_origen)})`)}</td><td>{m.cantidad}</td><td>{m.usuario}</td></tr>)}
-              {!resumen.movimientos.length && <tr><td colSpan={4}>Sin movimientos registrados.</td></tr>}</tbody>
-            </table>
-          </div>
-        </section>
+        <KardexChipsSede key={sedeKey} sedeKey={sedeKey} version={version + refrescar} nombreSede={nombreSede} />
       </>}
     </div>
   );
@@ -498,7 +482,7 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
           resumen={listado.resumen}
           onCambioPagina={listado.irAPagina}
           onCambioPageSize={listado.cambiarPageSize}
-          etiqueta="ventas"
+          etiqueta="venta"
           deshabilitado={listado.loading}
         />
       </div>

@@ -55,6 +55,7 @@ export function SolicitudNotaCreditoModal({ certificadoId, onCerrar, onCreada }:
             <p><strong>Fecha de emisión del documento relacionado:</strong> {formatearFechaDocumento(contexto.comprobante?.fechaEmision)}</p>
           </div>
         )}
+        {contexto?.reemplazadoPorEsquela && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{contexto.motivoBloqueoAnulacion}</p>}
         <label className="block text-sm">Motivo SUNAT
           <select value={codigo} onChange={e => setCodigo(e.target.value)} disabled={guardando} className="mt-1 w-full rounded border p-2">
             <option value="01">01 · Anulación de la operación</option>
@@ -76,7 +77,7 @@ export function SolicitudNotaCreditoModal({ certificadoId, onCerrar, onCreada }:
       </>}
       <div className="fg-modal-pie">
         <button type="button" disabled={guardando} onClick={onCerrar} className="rounded border px-4 py-2">Cerrar</button>
-        {!registrada && <button type="button" disabled={!contexto || guardando || !motivo.trim() || (codigo === '03' && (!Number.isInteger(linea) || linea < 1 || descripcion.trim().length < 5))} onClick={() => void enviar()} className="rounded bg-blue-800 px-4 py-2 text-white disabled:opacity-50">{guardando ? 'Registrando…' : 'Registrar solicitud pendiente'}</button>}
+        {!registrada && <button type="button" disabled={!contexto || Boolean(contexto.reemplazadoPorEsquela) || guardando || !motivo.trim() || (codigo === '03' && (!Number.isInteger(linea) || linea < 1 || descripcion.trim().length < 5))} onClick={() => void enviar()} className="rounded bg-blue-800 px-4 py-2 text-white disabled:opacity-50">{guardando ? 'Registrando…' : 'Registrar solicitud pendiente'}</button>}
       </div>
     </section>
   </div>;

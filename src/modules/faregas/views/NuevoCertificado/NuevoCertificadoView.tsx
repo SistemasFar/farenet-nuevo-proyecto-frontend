@@ -440,6 +440,9 @@ function NuevoCertificadoWizard() {
   const [saveError, setSaveError] = useState('');
   const autosaveQueueRef = React.useRef<Promise<void>>(Promise.resolve());
   const autosaveControlRef = React.useRef(new ControlAutosave());
+  // Verdadero desde que el servidor confirma que el certificado dejó de ser BORRADOR. Es una referencia para que
+  // también la lean los guardados que ya estaban en cola cuando se emitió.
+  const borradorCerradoRef = React.useRef(false);
   const sembrarAutosaveTrasCargaRef = React.useRef(Boolean(id));
   // Secciones técnicas que no tienen fila en la base de datos al hidratar
   // (por ejemplo, un borrador de esquela recién creado). No se siembran como
@@ -957,6 +960,7 @@ function NuevoCertificadoWizard() {
           const modalidadServicio = modalidadHeredada || res.data.servicio?.modalidad;
           setTipoOperacion(esEsquelaCargada ? 'ESQUELA' : 'NORMAL');
           setEsquelaResumen(esEsquelaCargada ? (res.data.esquela || null) : null);
+          borradorCerradoRef.current = Boolean(res.data.estado) && res.data.estado !== 'BORRADOR';
           setCertificadoEstado(res.data.estado || 'BORRADOR');
           setNumeroCertificadoOficial(res.data.numeroCertificado || res.data.numero_certificado || null);
           setIsEmitido(res.data.estado === 'EMITIDO');
@@ -1952,17 +1956,29 @@ function NuevoCertificadoWizard() {
     return resumenPago;
   };
 
+  // Punto único por el que el asistente reconoce que ya no trabaja sobre un borrador: invalida los guardados en cola y
+  // limpia los indicadores de cambios. Lo usan la emisión normal, la de solo certificado y la de esquela.
+  const cerrarBorrador = (estado: string) => {
+    borradorCerradoRef.current = true;
+    autosaveQueueRef.current = Promise.resolve();
+    autosaveControlRef.current.cerrar();
+    setSaveError('');
+    setCertificadoEstado(estado);
+    setIsEmitido(estado === 'EMITIDO');
+  };
+
   const encolarAutosave = (
     bloque: 'VEHICULO' | 'PAGO',
     snapshot: string,
     guardar: () => Promise<unknown>
   ) => {
-    if (!autosaveControlRef.current.preparar(bloque, snapshot)) {
+    if (borradorCerradoRef.current || !autosaveControlRef.current.preparar(bloque, snapshot)) {
       return autosaveQueueRef.current;
     }
     autosaveQueueRef.current = autosaveQueueRef.current
       .catch(() => undefined)
       .then(async () => {
+        if (borradorCerradoRef.current) return;
         setIsSavingStep(true);
         setSaveError('');
         try {
@@ -1970,6 +1986,8 @@ function NuevoCertificadoWizard() {
           autosaveControlRef.current.confirmar(bloque, snapshot);
           setLastSavedAt(new Date());
         } catch (e: any) {
+          // Un guardado que estaba en vuelo al emitir ya no corresponde: su rechazo no es un cambio pendiente.
+          if (borradorCerradoRef.current) return;
           autosaveControlRef.current.fallar(bloque, snapshot);
           setSaveError(mensajeErrorConEstadoHttp(e, 'No se pudieron sincronizar los cambios.'));
           throw e;
@@ -2917,8 +2935,23 @@ function NuevoCertificadoWizard() {
     }
   };
 
+  // Un 409 al salir puede venir de una emisión confirmada en el servidor cuya respuesta no llegó, o hecha en otra
+  // pestaña. Se consulta el estado real; si sigue en BORRADOR (o no se pudo consultar) el error se muestra como siempre.
+  const reconocerBorradorCerrado = async (error: any) => {
+    if (Number(error?.status) !== 409 || !certificadoId) return false;
+    try {
+      const estado = (await faregasCertificadosApi.obtenerBorradorCompleto(certificadoId))?.data?.estado;
+      if (!estado || estado === 'BORRADOR') return false;
+      cerrarBorrador(estado);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const salirAlInicio = async () => {
-    if (!certificadoId) {
+    if (!certificadoId || (soloLectura && !modoRectificacion)) {
+      // Sin borrador abierto (registro nuevo, emitido, anulado o en consulta) no hay nada que guardar.
       navigate('/faregas/inicio');
       return;
     }
@@ -2984,6 +3017,10 @@ function NuevoCertificadoWizard() {
           navigate('/faregas/inicio');
           return;
         } catch (e: any) {
+          if (await reconocerBorradorCerrado(e)) {
+            navigate('/faregas/inicio');
+            return;
+          }
           const mensaje = mensajeErrorConEstadoHttp(e, 'No se pudieron guardar los cambios pendientes.');
           setSaveError(mensaje);
           autosaveControlRef.current.fallar(bloqueActual, snapshotActual);
@@ -3032,7 +3069,7 @@ function NuevoCertificadoWizard() {
     try {
       await autosaveQueueRef.current.catch(() => undefined);
       await faregasCertificadosApi.anularBorrador(certificadoId);
-      setCertificadoEstado('ANULADO');
+      cerrarBorrador('ANULADO');
       await Swal.fire('Borrador anulado', 'El certificado se conservó con estado ANULADO.', 'success');
       navigate('/faregas/inicio');
     } catch (e: any) {
@@ -3714,8 +3751,7 @@ function NuevoCertificadoWizard() {
               puedeEmitir={permisos.includes(PERMISOS_ESQUELA.EMITIR)}
               puedeDescargar={permisos.includes(PERMISOS_ESQUELA.DOCUMENTOS)}
               onEmitido={(numero) => {
-                setCertificadoEstado('EMITIDO');
-                setIsEmitido(true);
+                cerrarBorrador('EMITIDO');
                 setNumeroCertificadoOficial(numero);
                 if (certificadoId) {
                   faregasEsquelaApi.resumen(certificadoId).then((r) => setEsquelaResumen(r.esquela)).catch(() => undefined);
@@ -3779,10 +3815,7 @@ function NuevoCertificadoWizard() {
             certificadoId={certificadoId}
             certificadoEstado={certificadoEstado}
             soloLectura={soloLectura}
-            onEmisionExitosa={() => {
-              setCertificadoEstado('EMITIDO');
-              setIsEmitido(true);
-            }}
+            onEmisionExitosa={() => cerrarBorrador('EMITIDO')}
             onAtras={irPasoAnterior}
             retrocesoBloqueado={retrocesoBloqueadoPorEmision}
             tipoCertificado={formCaja.tipoCertificado as TipoCertificadoFaregas}

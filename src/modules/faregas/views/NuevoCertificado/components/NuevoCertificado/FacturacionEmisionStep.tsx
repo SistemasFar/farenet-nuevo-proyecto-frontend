@@ -244,7 +244,13 @@ export function FacturacionEmisionStep({
             }
             return verificacionStepRef.current.validar();
           },
-          emitirCertificado: (id) => ejecutarEmisionCertificado(id),
+          emitirCertificado: async (id) => {
+            const certificado = await ejecutarEmisionCertificado(id);
+            // El asistente debe saber que ya no es un borrador en cuanto el servidor lo confirma: las consultas y el
+            // PDF que siguen pueden tardar o fallar, y no deben dejar el registro como si siguiera editable.
+            onEmisionExitosa?.();
+            return certificado;
+          },
           marcarPasoVerificacion: async () => {
             await faregasCertificadosApi.actualizarPasoBorrador(certificadoId, 'VERIFICACION_EMISION');
           },
@@ -282,7 +288,6 @@ export function FacturacionEmisionStep({
         // La respuesta definitiva se vuelve a obtener después de emitir; no se
         // reutiliza el HTML de borrador que contenía PENDIENTE DE EMISIÓN.
         await verificacionStepRef.current?.cargarDocumento();
-        onEmisionExitosa?.();
         setErrorEmision('');
 
         // Apertura inmediata del comprobante oficial de NubeFact.
@@ -314,8 +319,8 @@ export function FacturacionEmisionStep({
               fecha_emision: borrador.fechaEmision || borrador.fecha_emision || new Date().toISOString(),
               estado: 'EMITIDO',
             });
-            await verificacionStepRef.current?.cargarDocumento();
             onEmisionExitosa?.();
+            await verificacionStepRef.current?.cargarDocumento();
             await Swal.fire('La emisión ya estaba completada', 'Se recuperó el certificado emitido sin duplicar la operación.', 'info');
             return;
           }
@@ -375,6 +380,7 @@ export function FacturacionEmisionStep({
         icon: 'warning', showCancelButton: true, confirmButtonText: 'EMITIR SOLO CERTIFICADO', cancelButtonText: 'Cancelar' });
       if (!confirmacion.isConfirmed || estaVencido()) return;
       const { data } = await faregasCertificadosApi.emitirSoloCertificado(certificadoId);
+      onEmisionExitosa?.();
       setResultadoEmision(data);
       setEstadoRegularizacion(data.estadoRegularizacion);
       setContingencia(null);
@@ -385,7 +391,6 @@ export function FacturacionEmisionStep({
       await Swal.fire('Certificado emitido', data.estadoRegularizacion === 'REGULARIZADO'
         ? 'El comprobante ya está regularizado.' : 'El comprobante quedó pendiente de regularización. Consulte su avance en Facturación.', 'success');
       await descargarCertificadoFaregas(certificadoId);
-      onEmisionExitosa?.();
     } catch (error: unknown) {
       const actual = await faregasCertificadosApi.obtenerContingencia(certificadoId).catch(() => null);
       setContingencia(actual?.data?.diagnostico ? actual.data : null);

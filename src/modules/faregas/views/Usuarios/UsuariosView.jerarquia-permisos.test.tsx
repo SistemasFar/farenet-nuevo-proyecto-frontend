@@ -65,7 +65,7 @@ describe('editor jerárquico de permisos del perfil', () => {
     expect(acceso('chips')?.getAttribute('aria-label')).toBe('Acceso al módulo Inventario de chips');
     expect(host.textContent).not.toMatch(/Acceso a Inventario/);
     const textos = [...modulo('chips').querySelectorAll('label')].map((l) => l.textContent);
-    expect(textos.some((t) => t?.startsWith('Inventario y Kardex'))).toBe(true);
+    expect(textos.some((t) => t?.startsWith('Inventario por sede'))).toBe(true);
     expect(textos.some((t) => t?.startsWith('Ventas'))).toBe(true);
     expect(textos.some((t) => t?.startsWith('Administración del catálogo de chips'))).toBe(true);
     // Esquela no tiene permiso de módulo: no se inventa casilla en el título.
@@ -83,17 +83,17 @@ describe('editor jerárquico de permisos del perfil', () => {
 
   it('almacén central: seis permisos separados; cada acción exige la consulta y no arrastra a las demás', async () => {
     await abrir([]);
-    expect(modulo('chips').textContent).toContain('Consultar el Almacén central de chips');
+    expect(modulo('chips').textContent).toContain('Almacén central');
     expect(modulo('configuracion').textContent).toContain('Distribuir correlativos y materiales a las sedes');
     expect(casilla('Distribuir chips a las sedes').disabled).toBe(true);
     await pulsar(acceso('chips')!);
-    await pulsar(casilla('Inventario y Kardex'));
+    await pulsar(casilla('Inventario por sede'));
     expect(casilla('Distribuir chips a las sedes').disabled).toBe(true);
-    await pulsar(casilla('Consultar el Almacén central de chips'));
+    await pulsar(casilla('Almacén central'));
     await pulsar(casilla('Distribuir chips a las sedes'));
     await pulsar(acceso('configuracion')!);
     await pulsar(host.querySelector('[data-modulo="configuracion"] label input')!);
-    await pulsar(casilla('Consultar el Almacén central de correlativos'));
+    await pulsar(casilla('Correlativos: Almacén central'));
     await pulsar(casilla('Registrar recepciones centrales de correlativos'));
     expect((await guardar()).permisos).toEqual(['FAREGAS_CHIPS_CENTRAL_DISTRIBUIR', 'FAREGAS_CHIPS_CENTRAL_VER', 'FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR',
       'FAREGAS_CORRELATIVOS_CENTRAL_VER', 'MENU_CHIPS', 'MENU_CHIPS_INVENTARIO', 'MENU_CONFIGURACION', 'MENU_CONFIGURACION_CORRELATIVOS']);
@@ -103,12 +103,25 @@ describe('editor jerárquico de permisos del perfil', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const central = ['FAREGAS_CHIPS_CENTRAL_VER', 'FAREGAS_CHIPS_CENTRAL_RECIBIR', 'FAREGAS_CHIPS_CENTRAL_DISTRIBUIR'];
     await abrir(['MENU_CHIPS', 'MENU_CHIPS_INVENTARIO', 'CHIPS_BAJA', ...central]);
-    await pulsar(casilla('Consultar el Almacén central de chips'));
+    await pulsar(casilla('Almacén central'));
     expect(await guardar()).toEqual({ permisos: [], revocados: [...central].sort() });
     await act(async () => { root.unmount(); }); host.remove();
     await abrir(['MENU_CHIPS', 'MENU_CHIPS_INVENTARIO', 'MENU_CHIPS_VENTAS', ...central]);
-    await pulsar(casilla('Inventario y Kardex'));
+    await pulsar(casilla('Inventario por sede'));
     expect(await guardar()).toEqual({ permisos: [], revocados: [...central, 'MENU_CHIPS_INVENTARIO'].sort() });
+  });
+
+  it('módulos y submódulos en azul, funcionalidades en dorado, en todos los módulos', async () => {
+    await abrir([]);
+    const color = (e: Element) => /accent-\[(#\w+)\]/.exec(e.className)?.[1];
+    for (const seccion of host.querySelectorAll('[data-modulo] > div[id] > div')) {
+      const esperado = seccion.querySelector('h5')!.textContent === 'Submódulos' ? '#052a79' : '#f59e0b';
+      for (const e of seccion.querySelectorAll('input')) expect(color(e), e.closest('label')!.textContent!).toBe(esperado);
+    }
+    for (const id of ['chips', 'facturacion', 'configuracion']) expect(color(acceso(id)!)).toBe('#052a79');
+    const submodulos = [...modulo('chips').querySelectorAll('h5')].find((h) => h.textContent === 'Submódulos')!.nextElementSibling!;
+    expect([...submodulos.querySelectorAll('label .font-medium')].map((e) => e.textContent)).toEqual(
+      ['Inventario por sede', 'Ventas', 'Almacén central', 'Administración del catálogo de chips']);
   });
 
   it('contraer y expandir no cambia asignaciones; guardar sin cambios no envía altas ni bajas', async () => {

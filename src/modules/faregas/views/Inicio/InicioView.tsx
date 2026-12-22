@@ -393,8 +393,12 @@ export const mensajeBloqueoAnulacionCertificado = (item: Pick<BorradorPanel, 'an
     : 'Este certificado tiene un importe final de S/ 0.00 y no admite anulación.'
 );
 
+/** Un certificado reemplazado por esquela conserva sus documentos, pero no admite anulación ni nota de crédito. */
+export const MENSAJE_REEMPLAZADO_POR_ESQUELA = 'Reemplazado por esquela: no admite anulación ni nota de crédito.';
+
 export const puedeSolicitarAnulacionCertificado = (item: BorradorPanel, permisos: string[], hoyLima = obtenerFechaHoyLima()) => (
-  puedeCrearSolicitudAnulacion(permisos)
+  !item.reemplazadoPorEsquela
+  && puedeCrearSolicitudAnulacion(permisos)
   && certificadoEmitidoVisible(item)
   && Boolean(item.facturacionId)
   && fechaFiscalEsHoyLima(item.fechaDocumentoFiscal, hoyLima)
@@ -411,7 +415,7 @@ export const puedeCrearNotaCreditoPanel = (item: BorradorPanel, permisos: string
 };
 
 export const puedeSolicitarNotaCreditoPanel = (item: BorradorPanel, hoyLima = obtenerFechaHoyLima()) => {
-  if (certificadoImporteFinalCero(item)) return false;
+  if (item.reemplazadoPorEsquela || certificadoImporteFinalCero(item)) return false;
   if (!fechaFiscalEsAnteriorALima(item.fechaDocumentoFiscal, hoyLima)) return false;
 
   if (esSolicitudActivaAnulacion(item.solicitudOperacionEstado) || esSolicitudCompletadaAnulacion(item.solicitudOperacionEstado)) return false;
@@ -422,6 +426,9 @@ export const puedeSolicitarNotaCreditoPanel = (item: BorradorPanel, hoyLima = ob
 };
 
 export const motivoNotaCreditoNoDisponible = (item: BorradorPanel, permisos: string[], hoyLima = obtenerFechaHoyLima()): string | null => {
+  if (item.reemplazadoPorEsquela) {
+    return permisos.includes('FAREGAS_NOTA_CREDITO') || puedeCrearSolicitudAnulacion(permisos) ? MENSAJE_REEMPLAZADO_POR_ESQUELA : null;
+  }
   if (certificadoImporteFinalCero(item) || !permisos.includes('FAREGAS_NOTA_CREDITO')) return null;
   if (!item.facturacionId) return 'Sin comprobante fiscal asociado.';
   if (!parsearFechaFiscal(item.fechaDocumentoFiscal)) return 'Falta una fecha fiscal verificable; no se habilitan acciones fiscales.';
@@ -1004,7 +1011,7 @@ export function InicioView() {
                   const accionesFiscalesCongeladas = accionesCongeladas || notaCreditoBloquea;
                   const certificadoEditable = ins.estado === 'BORRADOR' && !accionesFiscalesCongeladas;
                   const puedeSolicitar = puedeSolicitarAnulacionCertificado(ins, permisos, hoyLima) && !notaCreditoBloquea;
-                  const anulacionBloqueadaPorImporte = certificadoAnulacionBloqueadaPorImporte(ins)
+                  const anulacionBloqueadaPorImporte = !ins.reemplazadoPorEsquela && certificadoAnulacionBloqueadaPorImporte(ins)
                     && certificadoEmitidoVisible(ins)
                     && puedeCrearSolicitudAnulacion(permisos);
                   const fechaEvaluacionNotaCredito = resolverFechaEvaluacionNotaCreditoPanel(ins, hoyLima);
@@ -1235,7 +1242,7 @@ export function InicioView() {
               const motivoAccionFiscal = !puedeCrearNotaCredito && !puedeSolicitar
                 ? motivoNotaCreditoNoDisponible(ins, permisos, fechaEvaluacionNotaCredito)
                 : null;
-              const anulacionBloqueadaPorImporte = certificadoAnulacionBloqueadaPorImporte(ins)
+              const anulacionBloqueadaPorImporte = !ins.reemplazadoPorEsquela && certificadoAnulacionBloqueadaPorImporte(ins)
                 && certificadoEmitidoVisible(ins)
                 && puedeCrearSolicitudAnulacion(permisos);
               return (

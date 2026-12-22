@@ -25,6 +25,7 @@ import {
   certificadoImporteFinalCero,
   certificadoAnulacionBloqueadaPorImporte,
   mensajeBloqueoAnulacionCertificado,
+  MENSAJE_REEMPLAZADO_POR_ESQUELA,
   type BorradorPanel,
 } from './InicioView';
 import { esSimulacionNotaCreditoDG41000444, resolverFechaEvaluacionNotaCreditoPanel, usaFechaSimuladaNotaCreditoDG41000444 } from './nota-credito-simulacion';
@@ -176,6 +177,22 @@ describe('InicioView - tieneCertificadoDefinitivo y visualización del número D
     expect(etiquetaSolicitudAnulacion('EN_EJECUCION')).toBe('Baja fiscal pendiente de confirmación');
     expect(etiquetaSolicitudAnulacion('REQUIERE_INTERVENCION')).toBe('Requiere intervención');
     expect(etiquetaSolicitudAnulacion('COMPLETADA')).toBe('Anulado');
+  });
+
+  it('11a. Certificado reemplazado por esquela: sin anulación ni nota, con el motivo visible; los demás no cambian', () => {
+    const permisos = ['FAREGAS_NOTA_CREDITO', 'FAREGAS_SOLICITUD_CREAR'];
+    const item = {
+      id: 1, estado: 'EMITIDO', facturacionId: 9, numeroCertificado: 'DG-41-000001', nroComprobante: 'B001-1', importeFinal: 80,
+      estadoFacturacion: 'ACEPTADO', aceptadaSunat: true, entornoFacturador: 'PRODUCCION', fechaDocumentoFiscal: '2026-11-05',
+      serieFacturacion: 'B001', numeroFacturacion: 1, enlacePdf: 'https://x/pdf', enlaceXml: 'https://x/xml',
+    } as unknown as BorradorPanel;
+    const reemplazado = { ...item, reemplazadoPorEsquela: { certificadoId: 2, numero: 'DG-41-000002', tipoOrigen: 'CERTIFICADO_EMITIDO' } };
+    expect(puedeSolicitarAnulacionCertificado(item, permisos, '2026-11-05')).toBe(true);
+    expect(puedeSolicitarNotaCreditoPanel(item, '2026-11-06')).toBe(true);
+    expect(puedeSolicitarAnulacionCertificado(reemplazado, permisos, '2026-11-05')).toBe(false);
+    expect(puedeSolicitarNotaCreditoPanel(reemplazado, '2026-11-06')).toBe(false);
+    expect(puedeCrearNotaCreditoPanel(reemplazado, permisos, '2026-11-06')).toBe(false);
+    expect(motivoNotaCreditoNoDisponible(reemplazado, permisos, '2026-11-06')).toBe(MENSAJE_REEMPLAZADO_POR_ESQUELA);
   });
 
   it('11b. Inicio muestra el estado real del trabajo automático de nota de crédito', () => {

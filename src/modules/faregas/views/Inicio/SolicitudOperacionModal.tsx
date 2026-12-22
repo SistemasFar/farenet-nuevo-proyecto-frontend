@@ -134,6 +134,8 @@ export function SolicitudOperacionModal({
     || contexto.certificado.anulacionImporteCero === true
     || contexto.certificado.anulacionImporteNoDeterminable === true
   ));
+  // El reemplazo por esquela también impide la nota de crédito; el importe solo impide la anulación.
+  const formularioBloqueado = Boolean(contexto?.reemplazadoPorEsquela) || (!esSolicitudNotaCredito && bloqueoAnulacionContexto);
   const mensajeBloqueoAnulacion = contexto?.motivoBloqueoAnulacion
     || (contexto?.certificado.anulacionImporteCero === true
       ? 'Este certificado tiene un importe final de S/ 0.00 y no admite anulación.'
@@ -292,7 +294,7 @@ export function SolicitudOperacionModal({
   };
 
   const enviar = async () => {
-    if (!esSolicitudNotaCredito && bloqueoAnulacionContexto) {
+    if (formularioBloqueado) {
       setError(mensajeBloqueoAnulacion);
       return;
     }
@@ -478,7 +480,7 @@ export function SolicitudOperacionModal({
                 <div><span className="block text-xs font-semibold text-slate-500">IMPORTE FINAL</span>{contexto.certificado.importeFinal === null || contexto.certificado.importeFinal === undefined ? '-' : `${contexto.certificado.monedaImporteFinal || 'PEN'} ${Number(contexto.certificado.importeFinal).toFixed(2)}`}</div>
               </div>
 
-              {!esSolicitudNotaCredito && bloqueoAnulacionContexto && (
+              {formularioBloqueado && (
                 <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-900">
                   <div className="flex gap-2">
                     <AlertTriangle size={18} className="shrink-0 text-red-700" />
@@ -524,7 +526,7 @@ export function SolicitudOperacionModal({
                   onChange={(event) => setMotivo(event.target.value)}
                   maxLength={500}
                   rows={4}
-                  disabled={!esSolicitudNotaCredito && bloqueoAnulacionContexto}
+                  disabled={formularioBloqueado}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal disabled:bg-slate-100 disabled:text-slate-500"
                   placeholder={esSolicitudNotaCredito
                     ? 'Explique por qué debe emitirse la nota de crédito'
@@ -536,7 +538,7 @@ export function SolicitudOperacionModal({
                 <button type="button" onClick={onCerrar} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cancelar</button>
                 <button
                   type="button"
-                  disabled={guardando || !motivo.trim() || (!esSolicitudNotaCredito && bloqueoAnulacionContexto)}
+                  disabled={guardando || !motivo.trim() || formularioBloqueado}
                   onClick={() => void enviar()}
                   className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esSolicitudNotaCredito ? 'bg-[#052A79] hover:bg-blue-900' : 'bg-red-700 hover:bg-red-800'}`}
                 >

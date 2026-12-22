@@ -31,8 +31,8 @@ beforeEach(() => {
   api.almacenCentral.mockResolvedValue({ saldo: 60, recibidos: 100, distribuidos: 40, sedes: [
     { key: '98', nombre: 'SURCO', pendiente: 38, disponibles: 2, reservados: 0, fisico: 40 }, { key: '13', nombre: 'COLINA', pendiente: 0, disponibles: 0, reservados: 0, fisico: 0 }] });
   api.kardexAlmacenCentral.mockResolvedValue({ total: 2, page: 1, limit: 50, totalPages: 1, movimientos: [
-    { solicitud: 's2', fecha: '2026-12-22T15:00:00Z', tipo: 'DISTRIBUCION', cantidad: 40, saldoAnterior: 100, saldoPosterior: 60, sedeDestino: '98', destino: 'SURCO', documento: null, observacion: null, usuario: 'ana', anulado: false },
-    { solicitud: 's1', fecha: '2026-12-22T14:00:00Z', tipo: 'RECEPCION', cantidad: 100, saldoAnterior: 0, saldoPosterior: 100, sedeDestino: null, destino: null, documento: 'GR-1', observacion: null, usuario: 'ana', anulado: false }] });
+    { id: 2, solicitud: 's2', fecha: '2026-12-22T15:00:00Z', tipo: 'DISTRIBUCION', cantidad: 40, saldoAnterior: 100, saldoPosterior: 60, sedeDestino: '98', destino: 'SURCO', documento: null, observacion: null, usuario: 'ana', anulado: false },
+    { id: 1, solicitud: 's1', fecha: '2026-12-22T14:00:00Z', tipo: 'RECEPCION', cantidad: 100, saldoAnterior: 0, saldoPosterior: 100, sedeDestino: null, destino: null, documento: 'GR-1', observacion: null, usuario: 'ana', anulado: false }] });
   api.moverAlmacenCentral.mockResolvedValue({});
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.clearAllMocks(); });
@@ -60,6 +60,17 @@ describe('Almacén central de chips', () => {
     await enviar();
     expect(api.moverAlmacenCentral).toHaveBeenCalledWith('distribuciones', expect.objectContaining({ plantaKey: '13', cantidad: 25, solicitud: expect.any(String) }));
     expect(host.textContent).toContain('pendientes de consolidar');
+  });
+
+  it('la recepción general no pide ni envía documento; el histórico se conserva en el Kardex', async () => {
+    await montar(TODOS);
+    expect(host.querySelector('form')!.textContent).not.toContain('Documento');
+    await fijar('Cantidad', '10');
+    await enviar();
+    const [accion, datos] = api.moverAlmacenCentral.mock.calls[0];
+    expect([accion, datos.cantidad]).toEqual(['recepciones', 10]);
+    expect(datos).not.toHaveProperty('documento');
+    expect(host.textContent).toContain('Mov. 1. GR-1');
   });
 
   it('un reintento tras un error usa la misma solicitud', async () => {

@@ -149,11 +149,12 @@ function DetalleSolicitud({
   const esAutorizacionNota = solicitud.tipoOperacion === 'EMITIR_NOTA_CREDITO';
   const esBajaVenta = solicitud.tipoOperacion === 'ANULAR_COMPROBANTE'
     && solicitud.certificadoId == null && solicitud.datosPropuestos?.origen === 'VENTA_INVENTARIO';
-  const bloqueoImporte = solicitud.tipoOperacion === 'ANULAR_AMBOS' && (
+  const bloqueoEsquela = detalle?.bloqueoImporte?.codigo === 'CERTIFICADO_REEMPLAZADO_POR_ESQUELA';
+  const bloqueoImporte = bloqueoEsquela || (solicitud.tipoOperacion === 'ANULAR_AMBOS' && (
     solicitud.anulacionImporteCero === true
     || solicitud.anulacionImporteNoDeterminable === true
     || Boolean(detalle?.bloqueoImporte)
-  );
+  ));
   const motivoBloqueoImporte = detalle?.bloqueoImporte?.motivo
     || (solicitud.anulacionImporteCero === true
       ? 'Este certificado tiene un importe final de S/ 0.00 y no admite anulación.'
@@ -580,7 +581,7 @@ function DetalleSolicitud({
           {bloqueoImporte && (
             <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
               <AlertTriangle size={17} className="mt-0.5 shrink-0" />
-              <span><strong>Anulación bloqueada:</strong> {motivoBloqueoImporte}</span>
+              <span><strong>{bloqueoEsquela ? 'Operación bloqueada:' : 'Anulación bloqueada:'}</strong> {motivoBloqueoImporte}</span>
             </div>
           )}
 

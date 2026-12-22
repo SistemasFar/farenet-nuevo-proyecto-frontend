@@ -398,7 +398,7 @@ export type AlmacenCentralChips = {
   sedes: { key: string; nombre: string; pendiente: number; disponibles: number; reservados: number; fisico: number }[];
 };
 export type MovimientoCentralChips = {
-  solicitud: string; fecha: string; tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION'; cantidad: number; saldoAnterior: number; saldoPosterior: number;
+  id: number; solicitud: string; fecha: string; tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION'; cantidad: number; saldoAnterior: number; saldoPosterior: number;
   sedeDestino: string | null; destino: string | null; documento: string | null; observacion: string | null; usuario: string; anulado: boolean;
 };
 export type KardexCentralChips = { total: number; page: number; limit: number; totalPages: number; movimientos: MovimientoCentralChips[] };
@@ -415,8 +415,9 @@ export const faregasChipsApi = {
   }) => faregasFetch('/chips/almacen-central/' + accion, { method: 'POST', body: JSON.stringify(datos) }),
   anularRecepcionCentral: (recepcion: string, observacion: string) =>
     faregasFetch('/chips/almacen-central/recepciones/' + recepcion + '/anular', { method: 'POST', body: JSON.stringify({ solicitud: crypto.randomUUID(), observacion }) }),
-  kardex: (filtros: { plantaKey: string; desde?: string; hasta?: string; page?: number; pageSize?: number }) => {
+  kardex: (filtros: { plantaKey: string; tipo?: string; desde?: string; hasta?: string; page?: number; pageSize?: number }) => {
     const params = new URLSearchParams({ plantaKey: filtros.plantaKey });
+    if (filtros.tipo) params.set('tipo', filtros.tipo);
     if (filtros.desde) params.set('desde', filtros.desde);
     if (filtros.hasta) params.set('hasta', filtros.hasta);
     params.set('page', String(filtros.page || 1));

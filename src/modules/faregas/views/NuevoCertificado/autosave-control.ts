@@ -56,6 +56,12 @@ export class ControlAutosave {
     return !this.estaPersistido(bloque, snapshot);
   }
 
+  /** El certificado dejó de ser un borrador: nada de lo preparado localmente sigue pendiente de guardar. */
+  cerrar() {
+    this.persistidos.clear();
+    this.pendientes.clear();
+  }
+
   private retirarPendiente(bloque: string, snapshot: string) {
     const cola = this.pendientes.get(bloque);
     if (!cola) return;

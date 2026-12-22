@@ -77,13 +77,18 @@ export interface ModuloPermisos {
   secciones: { tipo: TipoSeccionPermisos; opciones: OpcionPermiso[] }[];
 }
 
-function FilaPermiso({ permiso, marcados, alcance, nombres, onCambiar, sangria }: {
+/** Azul corporativo: módulos y submódulos. Dorado corporativo: funcionalidades individuales. */
+const CASILLA_ACCESO = 'accent-[#052a79]';
+const CASILLA_FUNCION = 'accent-[#f59e0b]';
+
+function FilaPermiso({ permiso, marcados, alcance, nombres, onCambiar, sangria, submodulo }: {
   permiso: OpcionPermiso;
   marcados: ReadonlySet<string>;
   alcance: ReadonlySet<string>;
   nombres: ReadonlyMap<string, string>;
   onCambiar: (clave: string) => void;
   sangria?: boolean;
+  submodulo?: boolean;
 }) {
   const activo = marcados.has(permiso.clave);
   const sensible = esPermisoSensible(permiso.clave);
@@ -96,7 +101,7 @@ function FilaPermiso({ permiso, marcados, alcance, nombres, onCambiar, sangria }
   return (
     <label title={[permiso.ayuda, estado].filter(Boolean).join(' · ') || undefined}
       className={`flex items-start gap-2 rounded-md px-2 py-1 text-[13px] leading-snug hover:bg-slate-50 ${sangria ? 'ml-5 border-l-2 border-slate-200 pl-3' : ''} ${bloqueado ? 'text-slate-400' : 'text-slate-800'}`}>
-      <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#052a79]" checked={activo} disabled={bloqueado}
+      <input type="checkbox" className={`mt-0.5 h-4 w-4 shrink-0 ${submodulo ? CASILLA_ACCESO : CASILLA_FUNCION}`} checked={activo} disabled={bloqueado}
         onChange={() => onCambiar(permiso.clave)} />
       <span className="min-w-0">
         <span className="font-medium">{permiso.nombre}</span>
@@ -160,7 +165,7 @@ export function EditorPermisosPerfil({ modulos, seleccion, alcance, onCambiar }:
             <section key={modulo.id} aria-label={modulo.nombre} data-modulo={modulo.id}>
               <div className={`flex items-center gap-2 px-3 py-2 ${abierto ? 'bg-[#f4f9ff]' : 'bg-white'}`}>
                 {acceso ? (
-                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-[#052a79]" checked={accesoActivo} disabled={accesoBloqueado}
+                  <input type="checkbox" className={`h-4 w-4 shrink-0 ${CASILLA_ACCESO}`} checked={accesoActivo} disabled={accesoBloqueado}
                     aria-label={`Acceso al módulo ${modulo.nombre}`}
                     title={accesoBloqueado ? 'Fuera de su alcance de asignación' : acceso.ayudaAcceso || acceso.ayuda || `Habilita el módulo ${modulo.nombre}`}
                     onChange={() => onCambiar(acceso.clave)} />
@@ -187,7 +192,7 @@ export function EditorPermisosPerfil({ modulos, seleccion, alcance, onCambiar }:
                     <div className={`grid gap-x-3 ${seccion.tipo === 'submodulos' ? 'sm:grid-cols-2' : 'sm:grid-cols-2 xl:grid-cols-3'} ${seccion.tipo === 'sensibles' ? 'rounded-md bg-red-50/40 py-1' : ''}`}>
                       {seccion.opciones.map((permiso) => (
                         <FilaPermiso key={permiso.clave} permiso={permiso} marcados={marcados} alcance={alcance} nombres={nombres}
-                          onCambiar={onCambiar} sangria={seccion.tipo === 'submodulos' && Boolean(acceso)} />
+                          onCambiar={onCambiar} submodulo={seccion.tipo === 'submodulos'} sangria={seccion.tipo === 'submodulos' && Boolean(acceso)} />
                       ))}
                     </div>
                   </div>

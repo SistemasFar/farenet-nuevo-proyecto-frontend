@@ -19,6 +19,7 @@ const mensajeError = (error: unknown) => error instanceof Error ? error.message 
 export function DocumentosElectronicosPanel({ certificadoId, facturacion, integracionDisponible, soloLectura = false }: Props) {
   const [notas, setNotas] = useState<NotaElectronicaFaregas[]>([]);
   const [anulaciones, setAnulaciones] = useState<AnulacionElectronicaFaregas[]>([]);
+  const [reemplazo, setReemplazo] = useState<{ certificadoId: number; numero: string | null } | null>(null);
   const [cargando, setCargando] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [ahoraMs, setAhoraMs] = useState(Date.now);
@@ -34,6 +35,7 @@ export function DocumentosElectronicosPanel({ certificadoId, facturacion, integr
       const response = await faregasCertificadosApi.obtenerDocumentosElectronicos(certificadoId);
       setNotas(response.data?.notas || []);
       setAnulaciones(response.data?.anulaciones || []);
+      setReemplazo(response.data?.reemplazadoPorEsquela || null);
       setAhoraMs(Date.now());
     } catch (error: unknown) {
       await Swal.fire('Documentos electrónicos', mensajeError(error) || 'No se pudo cargar el historial.', 'error');
@@ -121,20 +123,22 @@ export function DocumentosElectronicosPanel({ certificadoId, facturacion, integr
         <div><h4 className="font-black text-slate-800">Documentos relacionados</h4><p className="text-sm text-slate-500">Consultas, notas de crédito/débito y anulaciones.</p></div>
         <div className="flex gap-2">
           <button type="button" disabled={soloLectura || procesando || !integracionDisponible} onClick={consultarComprobante} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-black disabled:opacity-40"><RefreshCw className="h-4 w-4" /> CONSULTAR</button>
-          {fechaFiscalEsAnteriorALima(facturacion.fechaDocumento, hoyLima) && <button type="button" title={!tienePermisoNC ? 'No tienes permiso para emitir Notas de Crédito' : facturacion.estado === 'ACEPTADO' ? 'Crear una nota vinculada al comprobante aceptado' : 'La nota requiere un comprobante aceptado por SUNAT'} disabled={soloLectura || procesando || !integracionDisponible || facturacion.estado !== 'ACEPTADO' || !tienePermisoNC} onClick={() => setMostrarNota(true)} className="flex items-center gap-2 rounded-lg bg-[#052a79] px-3 py-2 text-xs font-black text-white disabled:bg-slate-300"><FileMinus2 className="h-4 w-4" /> NUEVA NOTA</button>}
-          {fechaFiscalEsHoyLima(facturacion.fechaDocumento, hoyLima) && <button type="button" title={!tienePermisoAnular ? 'No tiene autorización para anular comprobantes electrónicos' : 'Anular comprobante electrónico'} disabled={soloLectura || procesando || !integracionDisponible || !tienePermisoAnular || facturacion.estado !== 'ACEPTADO'} onClick={() => anular('FACTURACION')} className="flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-black text-red-600 disabled:opacity-40"><RotateCcw className="h-4 w-4" /> ANULAR COMPROBANTE</button>}
+          {!cargando && !reemplazo && fechaFiscalEsAnteriorALima(facturacion.fechaDocumento, hoyLima) && <button type="button" title={!tienePermisoNC ? 'No tienes permiso para emitir Notas de Crédito' : facturacion.estado === 'ACEPTADO' ? 'Crear una nota vinculada al comprobante aceptado' : 'La nota requiere un comprobante aceptado por SUNAT'} disabled={soloLectura || procesando || !integracionDisponible || facturacion.estado !== 'ACEPTADO' || !tienePermisoNC} onClick={() => setMostrarNota(true)} className="flex items-center gap-2 rounded-lg bg-[#052a79] px-3 py-2 text-xs font-black text-white disabled:bg-slate-300"><FileMinus2 className="h-4 w-4" /> NUEVA NOTA</button>}
+          {!cargando && !reemplazo && fechaFiscalEsHoyLima(facturacion.fechaDocumento, hoyLima) && <button type="button" title={!tienePermisoAnular ? 'No tiene autorización para anular comprobantes electrónicos' : 'Anular comprobante electrónico'} disabled={soloLectura || procesando || !integracionDisponible || !tienePermisoAnular || facturacion.estado !== 'ACEPTADO'} onClick={() => anular('FACTURACION')} className="flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-black text-red-600 disabled:opacity-40"><RotateCcw className="h-4 w-4" /> ANULAR COMPROBANTE</button>}
         </div>
       </div>
 
+      {reemplazo && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Certificado reemplazado por esquela{reemplazo.numero ? ` (${reemplazo.numero})` : ''}: no admite nota de crédito ni anulación. Sus documentos e historial siguen disponibles.</p>}
+
       {cargando ? <div className="flex justify-center p-6"><Loader2 className="animate-spin" /></div> : <div className="overflow-x-auto rounded-xl border">
         <table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-3">DOCUMENTO</th><th className="p-3">MOTIVO</th><th className="p-3">IMPORTE</th><th className="p-3">ESTADO</th><th className="p-3">ACCIONES</th></tr></thead><tbody>
-          {notas.map(item => <tr key={`${item.tipo}-${item.id}`} className="border-t"><td className="p-3 font-bold">NOTA DE {item.tipo} · {item.nroComprobante}</td><td className="p-3">{item.sustento}</td><td className="p-3">S/ {item.importeTotal.toFixed(2)}</td><td className="p-3 font-bold">{item.estado}</td><td className="p-3"><div className="flex flex-wrap gap-2">{item.enlacePdf && <a href={item.enlacePdf} target="_blank" rel="noreferrer" className="text-blue-700 underline">PDF</a>}{item.enlaceXml && <a href={item.enlaceXml} target="_blank" rel="noreferrer" className="text-blue-700 underline">XML</a>}{item.enlaceCdr && <a href={item.enlaceCdr} target="_blank" rel="noreferrer" className="text-blue-700 underline">CDR</a>}{!soloLectura && ['PENDIENTE', 'ERROR'].includes(item.estado) && <button type="button" disabled={procesando} onClick={() => void consultarNota(item)} className="text-blue-700 underline disabled:opacity-40">Consultar</button>}{!soloLectura && tienePermisoAnular && item.estado === 'ACEPTADO' && item.anulacionEnPlazo === true && Number(item.anulacionHastaMs) > ahoraMs && <button type="button" onClick={() => anular(item.tipo, item.id)} className="text-red-600 underline">Anular comprobante</button>}</div></td></tr>)}
+          {notas.map(item => <tr key={`${item.tipo}-${item.id}`} className="border-t"><td className="p-3 font-bold">NOTA DE {item.tipo} · {item.nroComprobante}</td><td className="p-3">{item.sustento}</td><td className="p-3">S/ {item.importeTotal.toFixed(2)}</td><td className="p-3 font-bold">{item.estado}</td><td className="p-3"><div className="flex flex-wrap gap-2">{item.enlacePdf && <a href={item.enlacePdf} target="_blank" rel="noreferrer" className="text-blue-700 underline">PDF</a>}{item.enlaceXml && <a href={item.enlaceXml} target="_blank" rel="noreferrer" className="text-blue-700 underline">XML</a>}{item.enlaceCdr && <a href={item.enlaceCdr} target="_blank" rel="noreferrer" className="text-blue-700 underline">CDR</a>}{!soloLectura && ['PENDIENTE', 'ERROR'].includes(item.estado) && <button type="button" disabled={procesando} onClick={() => void consultarNota(item)} className="text-blue-700 underline disabled:opacity-40">Consultar</button>}{!soloLectura && !reemplazo && tienePermisoAnular && item.estado === 'ACEPTADO' && item.anulacionEnPlazo === true && Number(item.anulacionHastaMs) > ahoraMs && <button type="button" onClick={() => anular(item.tipo, item.id)} className="text-red-600 underline">Anular comprobante</button>}</div></td></tr>)}
           {anulaciones.map(item => <tr key={`A-${item.id}`} className="border-t bg-amber-50"><td className="p-3 font-bold">ANULACIÓN · {item.tipoDocumento}</td><td className="p-3">{item.motivo}</td><td className="p-3">—</td><td className="p-3 font-bold">{item.estado}</td><td className="p-3">{!soloLectura && item.estado === 'PENDIENTE' && <button type="button" onClick={() => consultarAnulacion(item.id)} className="text-blue-700 underline">Consultar</button>}</td></tr>)}
           {notas.length === 0 && anulaciones.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-slate-500">Todavía no hay notas ni anulaciones.</td></tr>}
         </tbody></table>
       </div>}
       <NotaCreditoModal
-        abierto={!soloLectura && mostrarNota}
+        abierto={!soloLectura && !reemplazo && mostrarNota}
         certificadoId={mostrarNota ? certificadoId : null}
         onCerrar={() => setMostrarNota(false)}
         onProcesada={cargar}
