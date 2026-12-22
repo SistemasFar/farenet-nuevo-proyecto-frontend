@@ -131,7 +131,7 @@ export function PrevisualizacionCertificadoStep({
             </h3>
             <p className="text-sm text-slate-500">
               {modoRectificacion
-                ? 'Revise la versión corregida. Conserva el número DG y la fecha de emisión originales.'
+                ? 'Revise la versión corregida. Se emitirá con un número nuevo y conserva la fecha de emisión original.'
                 : 'Revise el certificado completo antes de continuar con la facturación y emisión.'}
             </p>
           </div>

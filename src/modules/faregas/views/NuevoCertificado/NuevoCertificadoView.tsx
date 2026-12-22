@@ -1,8 +1,9 @@
+import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/set-state-in-effect */
 import React, { useState, useEffect } from 'react';
-import { maestrosApi, inspeccionesApi } from '@/services/api';
+import { maestrosApi } from '@/services/api';
 import { faregasCertificadosApi } from '../../services/faregas-certificados.api';
 import { faregasClientesApi } from '../../services/faregas-clientes.api';
 import { faregasPagosApi } from '../../services/faregas-pagos.api';
@@ -20,13 +21,17 @@ import type { FormularioFormatoDinamicoFaregas, ResumenComercialFaregas } from '
 import type { TitularState } from './components/NuevoCertificado/TitularesList';
 import { FacturacionEmisionStep } from './components/NuevoCertificado/FacturacionEmisionStep';
 import { PrevisualizacionCertificadoStep } from './components/NuevoCertificado/PrevisualizacionCertificadoStep';
+import { AvisoReemplazos } from '../components/AvisoReemplazos';
+import { puedeVerSolicitudes, tienePermisoRectificacion } from '../../utils/faregas-permisos-rectificacion';
 import { RectificacionConfirmacionStep } from './components/NuevoCertificado/RectificacionConfirmacionStep';
-import { construirPropuestaRectificacion } from './rectificacion-propuesta';
+import { construirPropuestaRectificacion, seleccionarCambiosRectificacion } from './rectificacion-propuesta';
 import { obtenerPasoWizard, validarCargaRectificacion } from './rectificacion-inicializacion';
 import {
+  CAUSA_REEMPLAZO,
   faregasRectificacionesApi,
   type ContextoRectificacion,
-  type PrevisualizacionRectificacion
+  type PrevisualizacionRectificacion,
+  type ReemplazoCertificado
 } from '../../services/faregas-rectificaciones.api';
 import type { TipoCertificadoFaregas } from '../../types/faregas';
 import type { FacturacionFaregas, PasoBorradorFaregas } from '../../types/faregas-api';
@@ -36,10 +41,13 @@ import { evaluarSpotWizard, resolverCuotasCredito, resolverTipoComprobantePorDoc
 import { useErroresPaso, PanelResumenErroresWizard, estructurarErroresPaso } from './faregas-wizard-errores';
 import { calcularMedioPago } from './faregas-facturacion.utils';
 import { indicePasoVisual, puedeRetrocederWizard } from './faregas-emision';
+import { DocumentosEsquelaCerrada, EsquelaDatosIniciales, EsquelaEmisionStep, ResumenComprobanteOriginal, SelectorTipoOperacion, campoWizardDeErrorEmision, describirErrorEmision, type TipoOperacionCertificado } from './EsquelaSteps';
+import { PERMISOS_ESQUELA, faregasEsquelaApi, type ResumenEsquela } from '../../services/faregas-esquela.api';
 import { manejarNavegacionFormulario, normalizarEnteroCertificado } from './faregas-formulario-operativo';
 import { descargarPdfFaregas, descargarPdfNubefact } from '../../services/faregas-comprobante-visor.service';
 import { normalizarCombustibleGnvAnual } from './faregas-certificado-campos';
 import { ControlAutosave, crearSnapshotAutosave } from './autosave-control';
+import { AvisoCupoCorrelativo } from './components/NuevoCertificado/AvisoCupoCorrelativo';
 import { esGlpInicial, normalizarCategoriaRecuperada, normalizarCombustibleRecuperado } from './normalizar-recuperacion-vehiculo';
 
 
@@ -211,7 +219,7 @@ const mapTitularBorrador = (titular: any): TitularState => ({
   titularId: titular.id ? Number(titular.id) : null,
   orden: Number(titular.orden),
   clienteId: titular.cliente_id ? Number(titular.cliente_id) : null,
-  tipoDocumento: textValue(titular.tipo_documento ?? titular.tipoDocumento) || 'DNI',
+  tipoDocumento: textValue(titular.tipo_documento ?? titular.tipoDocumento),
   nroDocumento: textValue(titular.nro_documento ?? titular.nroDocumento),
   nombreRazonSocial: textValue(titular.nombre_razon_social ?? titular.nombreRazonSocial),
   direccion: textValue(titular.direccion),
@@ -379,7 +387,7 @@ export function NuevoCertificadoView() {
 function NuevoCertificadoWizard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { plantaKey: plantaSeleccionada, plantaNombre } = useOutletContext<MainLayoutContext>();
+  const { plantaKey: plantaSeleccionada, plantaNombre, permisos = [] } = useOutletContext<MainLayoutContext>();
   const { id } = useParams<{ id?: string }>();
   const [certificadoId, setCertificadoId] = useState<number | undefined>(id ? parseInt(id, 10) : undefined);
 
@@ -399,14 +407,18 @@ function NuevoCertificadoWizard() {
   const [certificadoEstado, setCertificadoEstado] = useState(id ? 'CARGANDO' : 'BORRADOR');
   const [numeroCertificadoOficial, setNumeroCertificadoOficial] = useState<string | null>(null);
   const modoRectificacion = /\/rectificar\/?$/.test(location.pathname);
+  // Certificación por esquela: lo decide el backend por la relación persistida; aquí solo cambia los pasos.
+  const [tipoOperacion, setTipoOperacion] = useState<TipoOperacionCertificado>('NORMAL');
+  const [esquelaResumen, setEsquelaResumen] = useState<ResumenEsquela | null>(null);
+  const modoEsquela = !modoRectificacion && tipoOperacion === 'ESQUELA';
   const indicePaso = React.useCallback((paso?: string) => {
-    if (!modoRectificacion) return indicePasoVisual(paso);
+    if (!modoRectificacion) return modoEsquela ? Math.min(indicePasoVisual(paso), 3) : indicePasoVisual(paso);
     const pasoNormalizado = String(paso || '').trim().toUpperCase();
     if (pasoNormalizado === 'DATOS_INICIALES') return 0;
     if (pasoNormalizado === 'VEHICULO') return 1;
     if (pasoNormalizado === 'PREVISUALIZACION') return 2;
     return 3;
-  }, [modoRectificacion]);
+  }, [modoRectificacion, modoEsquela]);
   const soloLectura = !modoRectificacion
     && (new URLSearchParams(location.search).get('vista') === 'consulta' || certificadoEstado !== 'BORRADOR');
   const [contextoRectificacion, setContextoRectificacion] = useState<ContextoRectificacion | null>(null);
@@ -414,13 +426,25 @@ function NuevoCertificadoWizard() {
   const [motivoRectificacion, setMotivoRectificacion] = useState('');
   const [observacionesRectificacion, setObservacionesRectificacion] = useState('');
   const [enviandoRectificacion, setEnviandoRectificacion] = useState(false);
+  // Mismos permisos que exige el backend: solicitar requiere aprobación; aplicar directamente, su propio permiso.
+  const puedeSolicitarRectificacion = tienePermisoRectificacion(permisos, 'SOLICITAR');
+  const puedeRectificarDirectamente = tienePermisoRectificacion(permisos, 'DIRECTA');
+  const vieneDeSolicitudes = new URLSearchParams(location.search).get('desde') === 'solicitudes';
   const idempotenciaRectificacionRef = React.useRef<string | null>(null);
+  const propuestaInicialRectificacion = React.useRef<{
+    certificadoId: number;
+    datos: ReturnType<typeof construirPropuestaRectificacion>;
+  } | null>(null);
   const [isSavingStep, setIsSavingStep] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [saveError, setSaveError] = useState('');
   const autosaveQueueRef = React.useRef<Promise<void>>(Promise.resolve());
   const autosaveControlRef = React.useRef(new ControlAutosave());
   const sembrarAutosaveTrasCargaRef = React.useRef(Boolean(id));
+  // Secciones técnicas que no tienen fila en la base de datos al hidratar
+  // (por ejemplo, un borrador de esquela recién creado). No se siembran como
+  // persistidas: deben guardarse al avanzar aunque el usuario no las cambie.
+  const seccionesSinRegistroRef = React.useRef<Set<string>>(new Set());
   const [maestros, setMaestros] = useState<MaestrosCajaResponse['data'] | null>(null);
   const [maestrosVehiculo, setMaestrosVehiculo] = useState<MaestrosVehiculoResponse['data'] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -518,6 +542,7 @@ function NuevoCertificadoWizard() {
   const [titulares, setTitulares] = useState<TitularState[]>([]);
   const [catalogoVerificaciones, setCatalogoVerificaciones] = useState<any>({});
   const [isEmitido, setIsEmitido] = useState(false);
+  const [reemplazos, setReemplazos] = useState<ReemplazoCertificado[]>([]);
   const [vehiculoOrigen, setVehiculoOrigen] = useState<'FARENET' | 'FAREGAS' | 'MIXTO' | 'BORRADOR' | 'MANUAL'>('MANUAL');
   const [advertenciaRecuperacion, setAdvertenciaRecuperacion] = useState('');
   const [expedienteError, setExpedienteError] = useState('');
@@ -665,15 +690,18 @@ function NuevoCertificadoWizard() {
   };
 
   const sembrarSeccionesVehiculo = (estado: EstadoVehiculoPersistible) => {
+    const sinRegistro = seccionesSinRegistroRef.current;
     Object.entries(snapshotsSeccionesVehiculo(estado)).forEach(([bloque, snapshot]) => {
+      if (sinRegistro.has(bloque)) return;
       autosaveControlRef.current.sembrar(bloque, snapshot);
     });
+    seccionesSinRegistroRef.current = new Set();
   };
 
   useEffect(() => {
     if (!formFacturacion.usarTitularPrincipalFac || !titularPrincipal) return;
 
-    const tipoDocumentoFac = String(titularPrincipal.tipoDocumento || 'DNI').trim().toUpperCase();
+    const tipoDocumentoFac = titularPrincipal.nroDocumento ? String(titularPrincipal.tipoDocumento).trim().toUpperCase() : '';
 
     // El documento, nombre, dirección y comprobante compatible deben reflejarse
     // en el mismo clic. La consulta remota sólo completa contacto.
@@ -682,10 +710,10 @@ function NuevoCertificadoWizard() {
       const sincronizada = {
         ...prev,
         tipoDocFac,
-        tipoDocumentoFac,
-        nroDocFac: titularPrincipal.nroDocumento,
+        tipoDocumentoFac: tipoDocumentoFac || prev.tipoDocumentoFac,
+        nroDocFac: titularPrincipal.nroDocumento || prev.nroDocFac,
         razonSocialFac: titularPrincipal.nombreRazonSocial,
-        direccionFac: titularPrincipal.direccion,
+        direccionFac: titularPrincipal.direccion || prev.direccionFac,
         condicionPagoFac: tipoDocFac === 'BOLETA' ? 'CONTADO' as const : prev.condicionPagoFac,
         fechaVencimientoFac: tipoDocFac === 'BOLETA' ? '' : prev.fechaVencimientoFac,
         cuotasFac: tipoDocFac === 'BOLETA' ? [] : prev.cuotasFac,
@@ -781,6 +809,14 @@ function NuevoCertificadoWizard() {
         { id: 'rectificacion', label: 'Confirmar Rectificación', icon: CheckCircle2 }
       ];
     }
+    if (modoEsquela) {
+      return [
+        { id: 'datos_iniciales', label: 'Datos Iniciales y Esquela', icon: FileText },
+        { id: 'vehiculo', label: 'Vehículo y Datos Técnicos', icon: Search },
+        { id: 'previsualizacion', label: 'Previsualización', icon: Eye },
+        { id: 'emision_esquela', label: 'Emisión del Certificado', icon: CheckCircle2 }
+      ];
+    }
     return [
       { id: 'datos_iniciales', label: 'Datos Iniciales', icon: FileText },
       { id: 'vehiculo', label: formCaja.tipo_flujo === 'TALLER_INSPECCION' ? 'Datos del Taller' : 'Vehículo y Datos Técnicos', icon: Search },
@@ -788,7 +824,7 @@ function NuevoCertificadoWizard() {
       { id: 'pago', label: 'Pago', icon: CreditCard },
       { id: 'facturacion', label: 'Facturación y Emisión', icon: CheckCircle2 }
     ];
-  }, [formCaja.tipo_flujo, modoRectificacion]);
+  }, [formCaja.tipo_flujo, modoRectificacion, modoEsquela]);
   const pasoActual = obtenerPasoWizard(STEPS, currentStepIndex);
 
   useEffect(() => {
@@ -914,10 +950,17 @@ function NuevoCertificadoWizard() {
           if (errorInicializacion) throw new Error(errorInicializacion);
         }
         if (res?.data) {
+          seccionesSinRegistroRef.current = new Set();
           // Hidratar estado del borrador
+          const esEsquelaCargada = !modoRectificacion && res.data.tipoOperacion === 'CERTIFICACION_ESQUELA';
+          const modalidadHeredada = esEsquelaCargada ? res.data.esquela?.servicioOriginal?.modalidad : null;
+          const modalidadServicio = modalidadHeredada || res.data.servicio?.modalidad;
+          setTipoOperacion(esEsquelaCargada ? 'ESQUELA' : 'NORMAL');
+          setEsquelaResumen(esEsquelaCargada ? (res.data.esquela || null) : null);
           setCertificadoEstado(res.data.estado || 'BORRADOR');
           setNumeroCertificadoOficial(res.data.numeroCertificado || res.data.numero_certificado || null);
           setIsEmitido(res.data.estado === 'EMITIDO');
+          setReemplazos(res.data.reemplazos || []);
           if (res.data.tipo?.clave) {
             const categoriaRecuperada = normalizarCategoriaRecuperada(
               res.data.vehiculo?.categoria_key ?? res.data.vehiculo?.categoria,
@@ -925,7 +968,7 @@ function NuevoCertificadoWizard() {
             );
             const combustibleRecuperado = normalizarCombustibleRecuperado(
               res.data.vehiculo?.combustible,
-              esGlpInicial(res.data.tipo?.clave, res.data.servicio?.modalidad),
+              esGlpInicial(res.data.tipo?.clave, modalidadServicio),
             );
             setAdvertenciaRecuperacion([categoriaRecuperada.advertencia, combustibleRecuperado.advertencia].filter(Boolean).join(' '));
             setFormCaja(prev => ({
@@ -934,7 +977,7 @@ function NuevoCertificadoWizard() {
               tarifaCodigo: res.data.tarifaCodigo || prev.tarifaCodigo,
               servicioCodigo: res.data.servicio?.codigo || prev.servicioCodigo,
               concepto: res.data.servicio?.nombre || prev.concepto,
-              modalidadCertificado: res.data.servicio?.modalidad || prev.modalidadCertificado,
+              modalidadCertificado: modalidadServicio || prev.modalidadCertificado,
               tipo_flujo: res.data.servicio?.tipoFlujo || prev.tipo_flujo,
               tallerNombre: res.data.formatoDatosSnapshot?.taller?.nombre || prev.tallerNombre,
               categoria: categoriaRecuperada.valor || (categoriaRecuperada.valorOriginal ? '' : prev.categoria),
@@ -962,7 +1005,7 @@ function NuevoCertificadoWizard() {
           if (res.data.vehiculo) {
             const combustibleRecuperado = normalizarCombustibleRecuperado(
               res.data.vehiculo.combustible,
-              esGlpInicial(res.data.tipo?.clave, res.data.servicio?.modalidad),
+              esGlpInicial(res.data.tipo?.clave, modalidadServicio),
             );
             const categoriaRecuperada = normalizarCategoriaRecuperada(
               res.data.vehiculo.categoria_key ?? res.data.vehiculo.categoria,
@@ -972,7 +1015,7 @@ function NuevoCertificadoWizard() {
               [categoriaRecuperada.advertencia, combustibleRecuperado.advertencia].filter(Boolean).join(' '),
             );
             setFormVehiculo(prev => {
-              const datos = mapVehiculoBorrador(res.data.vehiculo, esGlpInicial(res.data.tipo?.clave, res.data.servicio?.modalidad));
+              const datos = mapVehiculoBorrador(res.data.vehiculo, esGlpInicial(res.data.tipo?.clave, modalidadServicio));
               return {
                 ...prev,
                 ...datos,
@@ -986,7 +1029,8 @@ function NuevoCertificadoWizard() {
             : [];
           if (res.data.titulares) setTitulares(titularesCargados);
 
-          const pagosDetalle = await faregasCertificadosApi.obtenerPagos(certificadoId);
+          // Una certificación por esquela no tiene pagos ni comprobante propios (el backend responde 409).
+          const pagosDetalle = esEsquelaCargada ? { data: null as any } : await faregasCertificadosApi.obtenerPagos(certificadoId);
           aplicarResumenComercial(pagosDetalle.data);
           setFormFacturacion((prev) => ({
             ...prev,
@@ -1002,7 +1046,7 @@ function NuevoCertificadoWizard() {
           ]);
 
           try {
-            const facturacionRes = await faregasCertificadosApi.obtenerFacturacion(certificadoId);
+            const facturacionRes = esEsquelaCargada ? { data: null as any } : await faregasCertificadosApi.obtenerFacturacion(certificadoId);
             const fac = facturacionRes.data?.facturacion;
             if (fac) {
               setFormFacturacion(prev => {
@@ -1038,13 +1082,21 @@ function NuevoCertificadoWizard() {
           if (res.data.tipo?.clave === 'GNV_ANUAL') {
             const detalle = await faregasCertificadosApi.obtenerGnv(certificadoId);
             const gnv = detalle.data?.gnv;
+            if (!gnv) {
+              seccionesSinRegistroRef.current.add('GNV_CABECERA');
+              setFormGnv((prev: any) => ({ ...prev, modalidad: modalidadServicio || prev.modalidad || '' }));
+            }
+            if (!(detalle.data?.componentes || []).length) seccionesSinRegistroRef.current.add('GNV_COMPONENTES');
+            if (!(detalle.data?.verificaciones || []).length) seccionesSinRegistroRef.current.add('GNV_VERIFICACIONES');
             if (gnv) {
-              setFormCaja(prev => ({ ...prev, modalidadCertificado: gnv.modalidad || '' }));
+              setFormCaja(prev => ({ ...prev, modalidadCertificado: modalidadHeredada || gnv.modalidad || prev.modalidadCertificado || '' }));
               setFormGnv((prev: any) => ({
                 ...prev,
                 tallerAutorizadoId: gnv.taller_autorizado_id || prev.tallerAutorizadoId,
-                fechaVigencia: prev.fechaVigencia || textValue(gnv.vigencia_hasta).slice(0, 10),
-                modalidad: gnv.modalidad || '',
+                fechaVigencia: modoRectificacion
+                  ? textValue(gnv.vigencia_hasta).slice(0, 10)
+                  : prev.fechaVigencia || textValue(gnv.vigencia_hasta).slice(0, 10),
+                modalidad: modalidadHeredada || gnv.modalidad || modalidadServicio || '',
                 numeroChip: gnv.numero_chip || '',
                 observaciones: gnv.observaciones || '',
                 // Características después de la conversión (sólo INICIAL).
@@ -1058,7 +1110,8 @@ function NuevoCertificadoWizard() {
                     componente: componente.componente,
                     marca: componente.marca || '',
                     modelo: componente.modelo || '',
-                    capacidadLitros: esNoAplica ? 'NO APLICA' : (enteroValue(componente.capacidad_litros, 5) || ''),
+                    capacidadLitros: esNoAplica ? 'NO APLICA'
+                      : modoRectificacion ? capRaw : (enteroValue(componente.capacidad_litros, 5) || ''),
                     modoCapacidad: esNoAplica ? 'NO_APLICA' : 'VALOR',
                     mesFabricacion: textValue(componente.mes_fabricacion),
                     anioFabricacion: enteroValue(componente.anio_fabricacion, 4),
@@ -1071,14 +1124,24 @@ function NuevoCertificadoWizard() {
           } else if (res.data.tipo?.clave === 'GLP_ANUAL') {
             const detalle = await faregasCertificadosApi.obtenerGlp(certificadoId);
             const glp = detalle.data?.glp;
+            if (!glp || !glp.modalidad) {
+              // Sin cabecera GLP (o creada sin modalidad por el guardado de
+              // componentes): se fuerza su guardado con la modalidad del servicio.
+              seccionesSinRegistroRef.current.add('GLP_CABECERA');
+              if (!glp) setFormGlp((prev: any) => ({ ...prev, modalidad: modalidadServicio || prev.modalidad || '' }));
+            }
+            if (!(detalle.data?.componentes || []).length) seccionesSinRegistroRef.current.add('GLP_COMPONENTES');
+            if (!(detalle.data?.verificaciones || []).length) seccionesSinRegistroRef.current.add('GLP_VERIFICACIONES');
             if (glp) {
-              setFormCaja(prev => ({ ...prev, modalidadCertificado: glp.modalidad || '' }));
+              setFormCaja(prev => ({ ...prev, modalidadCertificado: modalidadHeredada || glp.modalidad || prev.modalidadCertificado || '' }));
               setFormGlp((prev: any) => ({
                 ...prev,
                 tallerAutorizadoId: glp.taller_autorizado_id || prev.tallerAutorizadoId,
-                fechaVigencia: prev.fechaVigencia || textValue(glp.vigencia_hasta).slice(0, 10),
+                fechaVigencia: modoRectificacion
+                  ? textValue(glp.vigencia_hasta).slice(0, 10)
+                  : prev.fechaVigencia || textValue(glp.vigencia_hasta).slice(0, 10),
                 expedienteTecnico: glp.expediente_tecnico || prev.expedienteTecnico,
-                modalidad: glp.modalidad || '',
+                modalidad: modalidadHeredada || glp.modalidad || modalidadServicio || '',
                 combustiblePosterior: glp.combustible_posterior || '',
                 pesoNetoPosterior: enteroValue(glp.peso_neto_posterior, 6),
                 cargaUtilPosterior: enteroValue(glp.carga_util_posterior, 6),
@@ -1087,7 +1150,7 @@ function NuevoCertificadoWizard() {
                   componente: componente.componente,
                   marca: componente.marca || '',
                   modelo: componente.modelo || '',
-                  capacidadLitros: enteroValue(componente.capacidad_litros, 5),
+                  capacidadLitros: modoRectificacion ? textValue(componente.capacidad_litros) : enteroValue(componente.capacidad_litros, 5),
                   mesFabricacion: textValue(componente.mes_fabricacion),
                   anioFabricacion: enteroValue(componente.anio_fabricacion, 4),
                   numeroSerie: componente.numero_serie || '',
@@ -1110,14 +1173,15 @@ function NuevoCertificadoWizard() {
             }
           }
 
-          const pasoRecuperado = indicePaso(res.data.pasoActual);
+          const pasoRecuperado = esEsquelaCargada ? Math.min(indicePasoVisual(res.data.pasoActual), 3) : indicePaso(res.data.pasoActual);
           if (modoRectificacion) {
             // La rectificación siempre inicia en el resumen del certificado
             // original, aunque el registro esté emitido y tenga pasos guardados.
             setCurrentStepIndex(0);
             setFurthestStepIndex(0);
           } else {
-            setCurrentStepIndex(res.data.estado === 'BORRADOR' && new URLSearchParams(location.search).get('vista') !== 'consulta' ? pasoRecuperado : indicePaso('VERIFICACION_EMISION'));
+            setCurrentStepIndex(res.data.estado === 'BORRADOR' && new URLSearchParams(location.search).get('vista') !== 'consulta'
+              ? pasoRecuperado : (esEsquelaCargada ? 3 : indicePaso('VERIFICACION_EMISION')));
             setFurthestStepIndex(pasoRecuperado);
           }
           // Un borrador sigue siendo editable aunque haya llegado al último
@@ -1141,11 +1205,11 @@ function NuevoCertificadoWizard() {
   }, [certificadoId, location.search, modoRectificacion, indicePaso]);
 
   useEffect(() => {
-    if (!certificadoId || (!modoRectificacion && !isEmitido)) return;
+    if (!certificadoId || !modoRectificacion) return;
     let vigente = true;
-    setLoadingContextoRectificacion(modoRectificacion);
+    setLoadingContextoRectificacion(true);
     setErrorContextoRectificacion('');
-    if (modoRectificacion) setContextoRectificacion(null);
+    setContextoRectificacion(null);
     void faregasRectificacionesApi.obtenerContexto(certificadoId)
       .then((respuesta) => {
         if (!vigente) return;
@@ -1157,11 +1221,9 @@ function NuevoCertificadoWizard() {
       .catch((error: any) => {
         if (!vigente) return;
         setContextoRectificacion(null);
-        if (modoRectificacion) {
-          setErrorContextoRectificacion(
-            `No se pudieron verificar los datos y condiciones de rectificación. ${error?.message || 'Intente nuevamente.'}`
-          );
-        }
+        setErrorContextoRectificacion(
+          `No se pudieron verificar los datos y condiciones de rectificación. ${error?.message || 'Intente nuevamente.'}`
+        );
       })
       .finally(() => {
         if (vigente) setLoadingContextoRectificacion(false);
@@ -1169,7 +1231,7 @@ function NuevoCertificadoWizard() {
     return () => {
       vigente = false;
     };
-  }, [certificadoId, modoRectificacion, isEmitido]);
+  }, [certificadoId, modoRectificacion]);
 
   const cargarMaestros = async () => {
     try {
@@ -1237,12 +1299,12 @@ function NuevoCertificadoWizard() {
   useEffect(() => {
     if ((currentStepIndex === indicePaso('DATOS_INICIALES') || (currentStepIndex === indicePaso('VEHICULO') && formCaja.tipo_flujo !== 'TALLER_INSPECCION')) && !maestros) {
       cargarMaestros();
-    } else if (currentStepIndex === indicePaso('PAGO') && !maestrosPago) {
+    } else if (!modoEsquela && currentStepIndex === indicePaso('PAGO') && !maestrosPago) {
       cargarMaestrosPago();
     } else if (currentStepIndex === indicePaso('VEHICULO') && formCaja.tipo_flujo !== 'TALLER_INSPECCION' && !maestrosVehiculo) {
       cargarMaestrosVehiculo();
     }
-  }, [currentStepIndex, maestros, maestrosPago, maestrosVehiculo, formCaja.tipo_flujo, indicePaso]);
+  }, [currentStepIndex, maestros, maestrosPago, maestrosVehiculo, formCaja.tipo_flujo, indicePaso, modoEsquela]);
 
   useEffect(() => {
     if (currentStepIndex !== indicePaso('VEHICULO') || formCaja.tipo_flujo !== 'TALLER_INSPECCION' || !certificadoId || formatoFormulario) return;
@@ -1559,10 +1621,11 @@ function NuevoCertificadoWizard() {
     if (autosaveControlRef.current.estaPersistido('TITULARES', snapshotTitulares)) {
       return titularesFuente;
     }
+    const ordenPrincipal = Math.min(...titularesFuente.map(t => t.orden));
+    if (!titularesFuente.find(t => t.orden === ordenPrincipal)?.nombreRazonSocial.trim()) return titularesFuente;
     const titularesCompletos = titularesFuente.filter(t => (
-      t.tipoDocumento.trim()
-      && t.nroDocumento.trim()
-      && t.nombreRazonSocial.trim()
+      t.nombreRazonSocial.trim()
+      && (t.orden === ordenPrincipal || (t.tipoDocumento.trim() && t.nroDocumento.trim()))
     ));
     if (titularesCompletos.length === 0) {
       autosaveControlRef.current.sembrar('TITULARES', snapshotTitulares);
@@ -1572,12 +1635,12 @@ function NuevoCertificadoWizard() {
     let huboCambios = false;
     const guardados: TitularState[] = [];
 
-    for (const titular of titularesCompletos) {
+    for (const titular of [...titularesCompletos].sort((a, b) => a.orden - b.orden)) {
       const clienteId = await asegurarClienteFaregas(titular);
       const data = {
         clienteId,
         orden: titular.orden,
-        tipoDocumento: titular.tipoDocumento || null,
+        tipoDocumento: titular.nroDocumento ? titular.tipoDocumento || null : null,
         nroDocumento: titular.nroDocumento || null,
         nombreRazonSocial: titular.nombreRazonSocial.trim(),
         direccion: titular.direccion || null,
@@ -1599,7 +1662,8 @@ function NuevoCertificadoWizard() {
     }
 
     if (huboCambios) {
-      setTitulares(guardados);
+      const porOrden = new Map(guardados.map(t => [t._uuid, t]));
+      setTitulares(prev => prev.map(t => porOrden.get(t._uuid) ?? t));
     }
 
     // fg_certificado_titular guarda el snapshot de TODOS los dueños; el
@@ -1808,14 +1872,14 @@ function NuevoCertificadoWizard() {
       entidadFinancieraKey: textValue(pago.entidadFinancieraKey),
       fechaDeposito: textValue(pago.fechdeposito).slice(0, 10),
     }));
-  const guardarPasoPagos = async (idBorrador: number, confirmar = false) => {
+  const guardarPasoPagos = async (idBorrador: number, confirmar = false, lista = pagosAgregados, soloPreparacion = false, registrarSinCupo = false) => {
     const data = {
       importeTotal: precioTotal,
       tipoComprobante: formFacturacion.tipoDocFac,
       condicionPago: formFacturacion.condicionPagoFac,
       fechaInicioCredito: formFacturacion.condicionPagoFac === 'CREDITO' ? formFacturacion.fechaInicioCreditoFac : null,
       fechaVencimientoCredito: formFacturacion.condicionPagoFac === 'CREDITO' ? formFacturacion.fechaVencimientoFac : null,
-      pagos: pagosAgregados.map(pago => ({
+      pagos: lista.map(pago => ({
         tipo: pago.tipo,
         importe: pago.importe,
         tarjetaKey: pago.tarjetaKey || null,
@@ -1826,8 +1890,8 @@ function NuevoCertificadoWizard() {
         fechaDeposito: pago.fechaDeposito || null,
       })),
     };
-    const pagosPreparados = data.pagos.filter((_, i) => !pagosAgregados[i].id);
-    const pagosConfirmadosIds = pagosAgregados.flatMap(pago => pago.id ? [String(pago.id)] : []);
+    const pagosPreparados = data.pagos.filter((_, i) => !lista[i].id);
+    const pagosConfirmadosIds = lista.flatMap(pago => pago.id ? [String(pago.id)] : []);
     if (confirmar) {
       const huella = JSON.stringify([idBorrador, data, pagosConfirmadosIds]);
       if (solicitudCobroRef.current?.huella !== huella) {
@@ -1835,13 +1899,14 @@ function NuevoCertificadoWizard() {
       }
       const response = await faregasCertificadosApi.confirmarCobro(idBorrador, {
         ...data, recepcionConfirmada: true, idempotencia: solicitudCobroRef.current.id, pagosConfirmadosIds,
+        ...(registrarSinCupo ? { registrarSinCupo } : {}),
       });
       setPagosAgregados(mapearPagos(response.data?.pagos || []));
       aplicarResumenComercial(response.data);
       setLastSavedAt(new Date());
       return response.data;
     }
-    const response = await faregasCertificadosApi.guardarPagos(idBorrador, { ...data, pagosPreparados, pagosConfirmadosIds });
+    const response = await faregasCertificadosApi.guardarPagos(idBorrador, { ...data, pagosPreparados, pagosConfirmadosIds, soloPreparacion });
     aplicarResumenComercial(response.data);
     setLastSavedAt(new Date());
     return response.data;
@@ -1956,7 +2021,7 @@ function NuevoCertificadoWizard() {
   }, [certificadoId, loading, loadingRegistro, soloLectura, modoRectificacion, currentStepIndex, snapshotVehiculoAutosave, estadoVehiculoActual, formCaja.tipo_flujo, formatoFormulario]);
 
   useEffect(() => {
-    if (!certificadoId || loading || loadingRegistro || isSavingStep || soloLectura || modoRectificacion || currentStepIndex !== indicePaso('PAGO') || precioTotal <= 0) return;
+    if (!certificadoId || loading || loadingRegistro || isSavingStep || soloLectura || modoRectificacion || modoEsquela || currentStepIndex !== indicePaso('PAGO') || precioTotal <= 0) return;
     if (autosaveControlRef.current.estaPersistido('PAGO', snapshotPagoAutosave)) return;
     if (formFacturacion.condicionPagoFac === 'CREDITO' && Number(descuento) > 0) return;
     if (formFacturacion.condicionPagoFac === 'CREDITO') {
@@ -1986,7 +2051,7 @@ function NuevoCertificadoWizard() {
     }, 1200);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [certificadoId, loading, loadingRegistro, isSavingStep, soloLectura, modoRectificacion, currentStepIndex, snapshotPagoAutosave, snapshotFacturacionAutosave, precioTotal, descuento, formFacturacion.condicionPagoFac, formFacturacion.fechaInicioCreditoFac, formFacturacion.fechaVencimientoFac]);
+  }, [certificadoId, loading, loadingRegistro, isSavingStep, soloLectura, modoRectificacion, modoEsquela, currentStepIndex, snapshotPagoAutosave, snapshotFacturacionAutosave, precioTotal, descuento, formFacturacion.condicionPagoFac, formFacturacion.fechaInicioCreditoFac, formFacturacion.fechaVencimientoFac]);
 
   const eliminarTitularBorrador = async (titular: TitularState) => {
     if (!certificadoId || !titular.titularId) return;
@@ -2018,6 +2083,7 @@ function NuevoCertificadoWizard() {
       glp: formGlp,
       conformidad: formConformidad,
       facturacion: formFacturacion,
+      omitirFacturacion: modoEsquela,
     });
 
   const obtenerErroresDatosTecnicos = () => {
@@ -2095,7 +2161,7 @@ function NuevoCertificadoWizard() {
     return true;
   };
 
-  const propuestaRectificacion = React.useMemo(() => {
+  const propuestaFormularioRectificacion = React.useMemo(() => {
     if (!modoRectificacion) return null;
     return construirPropuestaRectificacion({
       tipoCertificado: formCaja.tipoCertificado,
@@ -2118,6 +2184,11 @@ function NuevoCertificadoWizard() {
     formConformidad,
     formatoValores
   ]);
+  const datosInicialesRectificacion = propuestaInicialRectificacion.current;
+  const propuestaRectificacion = propuestaFormularioRectificacion && datosInicialesRectificacion
+    && datosInicialesRectificacion.certificadoId === certificadoId
+    ? seleccionarCambiosRectificacion(propuestaFormularioRectificacion, datosInicialesRectificacion.datos)
+    : null;
 
   const verHistorialRectificacion = async () => {
     if (!certificadoId) return;
@@ -2130,15 +2201,21 @@ function NuevoCertificadoWizard() {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+      const fechaHora = (valor?: string | null) => valor && !Number.isNaN(Date.parse(valor))
+        ? new Date(valor).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' })
+        : valor || '—';
       const versionesHtml = (historial?.versiones || []).map((version: any) => `
         <tr style="border-bottom:1px solid #e2e8f0">
           <td style="padding:7px 6px;font-weight:800">v${escapar(version.numeroVersion)}</td>
-          <td style="padding:7px 6px">${escapar(version.estadoVersion)}${version.esVigente ? ' · VIGENTE' : ''}</td>
-          <td style="padding:7px 6px;text-align:left">${escapar(version.fechaAplicacionOficial || version.fechaVersion || '—')}</td>
+          <td style="padding:7px 6px;text-align:left;font-weight:800;white-space:nowrap">${escapar(version.numeroCertificado || '—')}</td>
+          <td style="padding:7px 6px;text-align:left">${version.esVigente ? 'VIGENTE' : version.reemplazadoPor
+            ? `<span style="color:#b91c1c;font-weight:700">Anulado por ${escapar(CAUSA_REEMPLAZO[version.reemplazadoPor.tipo as ReemplazoCertificado['tipo']])}. Lo reemplaza el ${escapar(version.reemplazadoPor.numero)}</span>`
+            : escapar(version.estadoVersion)}</td>
+          <td style="padding:7px 6px;text-align:left">${escapar(fechaHora(version.fechaAplicacionOficial || version.fechaVersion))}</td>
           <td style="padding:7px 6px;text-align:left">${escapar(version.usuarioCreacion || '—')}</td>
           <td style="padding:7px 6px">
             ${version.enlacePdfVersion || version.enlacePdfOriginal
-          ? `<button type="button" data-version-pdf="${version.id}" data-version-numero="${version.numeroVersion}" style="border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:7px;padding:4px 8px;font-weight:700;cursor:pointer">PDF</button>`
+          ? `<button type="button" data-version-pdf="${version.id}" data-version-archivo="CERTIFICADO-${escapar(version.numeroCertificado || certificadoId)}-v${escapar(version.numeroVersion)}${version.esVigente ? '' : '-NO-VIGENTE'}.pdf" style="border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:7px;padding:4px 8px;font-weight:700;cursor:pointer">PDF</button>`
           : '—'}
           </td>
         </tr>
@@ -2148,22 +2225,22 @@ function NuevoCertificadoWizard() {
           <td style="padding:7px 6px;font-weight:800">#${escapar(solicitud.id)}</td>
           <td style="padding:7px 6px">${escapar(solicitud.estado)}</td>
           <td style="padding:7px 6px;text-align:left">${escapar(solicitud.usuarioSolicitante)}</td>
-          <td style="padding:7px 6px;text-align:left">${escapar(solicitud.fechaSolicitud || '—')}</td>
+          <td style="padding:7px 6px;text-align:left">${escapar(fechaHora(solicitud.fechaSolicitud))}</td>
           <td style="padding:7px 6px;text-align:left">${Array.isArray(solicitud.resultadoTecnico?.diferencias) ? `${solicitud.resultadoTecnico.diferencias.length} cambio(s)` : '—'}</td>
         </tr>
       `).join('');
 
       await Swal.fire({
-        title: 'Historial de rectificaciones',
+        title: 'Historial de rectificaciones y duplicados',
         width: 860,
         html: `
           <div style="text-align:left;font-size:12px;color:#334155">
-            <p style="font-weight:800;margin:0 0 6px">Certificado ${escapar(historial?.certificadoId || certificadoId)}</p>
-            <p style="margin:0 0 10px;color:#64748b">El número DG y la fecha original no cambian. La fecha de aplicación de cada versión sólo se registra en este historial.</p>
+            <p style="font-weight:800;margin:0 0 6px">Certificado vigente: ${escapar(historial?.numeroVigente || certificadoId)}</p>
+            <p style="margin:0 0 10px;color:#64748b">Cada rectificación o duplicado recibe un número nuevo y anula el anterior. La fecha de emisión original no cambia. El PDF de un certificado reemplazado se descarga marcado como anulado.</p>
             <p style="font-weight:900;margin:12px 0 5px">Versiones</p>
             <table style="width:100%;border-collapse:collapse;font-size:11px">
-              <thead><tr style="background:#f1f5f9"><th style="padding:6px;text-align:left">Versión</th><th style="padding:6px;text-align:left">Estado</th><th style="padding:6px;text-align:left">Fecha aplicación</th><th style="padding:6px;text-align:left">Usuario</th><th style="padding:6px">PDF</th></tr></thead>
-              <tbody>${versionesHtml || '<tr><td colspan="5" style="padding:10px;text-align:center;color:#94a3b8">Sin versiones registradas.</td></tr>'}</tbody>
+              <thead><tr style="background:#f1f5f9"><th style="padding:6px;text-align:left">Versión</th><th style="padding:6px;text-align:left">Número</th><th style="padding:6px;text-align:left">Estado</th><th style="padding:6px;text-align:left">Fecha aplicación</th><th style="padding:6px;text-align:left">Usuario</th><th style="padding:6px">PDF</th></tr></thead>
+              <tbody>${versionesHtml || '<tr><td colspan="6" style="padding:10px;text-align:center;color:#94a3b8">Sin versiones registradas.</td></tr>'}</tbody>
             </table>
             <p style="font-weight:900;margin:16px 0 5px">Operaciones registradas</p>
             <table style="width:100%;border-collapse:collapse;font-size:11px">
@@ -2178,11 +2255,10 @@ function NuevoCertificadoWizard() {
           Swal.getPopup()?.querySelectorAll<HTMLButtonElement>('[data-version-pdf]').forEach((boton) => {
             boton.addEventListener('click', () => {
               const versionId = Number(boton.dataset.versionPdf);
-              const numeroVersion = Number(boton.dataset.versionNumero || versionId);
               void faregasRectificacionesApi.descargarPdfVersion(
                 certificadoId,
                 versionId,
-                `CERTIFICADO-${contextoRectificacion?.certificado.numeroCertificado || certificadoId}-v${numeroVersion}.pdf`
+                boton.dataset.versionArchivo
               ).catch((error: any) => {
                 void Swal.fire('No se pudo descargar', error?.message || 'El PDF histórico no está disponible.', 'error');
               });
@@ -2195,7 +2271,7 @@ function NuevoCertificadoWizard() {
     }
   };
 
-  const guardarRectificacionDirecta = async () => {
+  const guardarRectificacion = async (modo: 'SOLICITUD' | 'DIRECTA') => {
     if (!certificadoId || !propuestaRectificacion || enviandoRectificacion) return;
     if (!contextoRectificacion?.permiteRectificar) {
       await Swal.fire(
@@ -2228,9 +2304,45 @@ function NuevoCertificadoWizard() {
         });
     }
 
+    if (modo === 'SOLICITUD') {
+      const envio = await Swal.fire({
+        title: '¿Enviar solicitud de rectificación?',
+        text: `El ${contextoRectificacion.certificado.numeroCertificado} no cambia hasta que la solicitud sea aprobada y ejecutada.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'SÍ, ENVIAR SOLICITUD',
+        cancelButtonText: 'CANCELAR',
+        confirmButtonColor: '#052a79'
+      });
+      if (!envio.isConfirmed) return;
+      setEnviandoRectificacion(true);
+      try {
+        const respuesta = await faregasRectificacionesApi.crearSolicitud(certificadoId, {
+          motivo: motivoRectificacion.trim(),
+          observaciones: observacionesRectificacion.trim() || null,
+          datosPropuestos: propuestaRectificacion,
+          idempotenciaClave: idempotenciaRectificacionRef.current
+        });
+        const solicitudId = respuesta?.data?.solicitud?.id;
+        await Swal.fire({
+          title: 'Solicitud registrada',
+          text: `La solicitud${solicitudId ? ` #${solicitudId}` : ''} quedó pendiente de aprobación. El certificado sigue vigente sin cambios.`,
+          icon: 'success',
+          confirmButtonColor: '#052a79'
+        });
+        navigate(puedeVerSolicitudes(permisos) ? '/faregas/auditoria/solicitudes'
+          : `/faregas/certificados/${certificadoId}/continuar?vista=consulta`, { replace: true });
+      } catch (error: any) {
+        await Swal.fire('No se pudo enviar la solicitud', error?.message || 'Intente nuevamente.', 'error');
+      } finally {
+        setEnviandoRectificacion(false);
+      }
+      return;
+    }
+
     const confirmacion = await Swal.fire({
       title: '¿Guardar rectificación y emitir certificado?',
-      text: 'Se actualizarán únicamente los datos técnicos del certificado. El DG, la fecha original, el comprobante y los pagos no cambiarán.',
+      text: `Se emitirá un certificado con número nuevo${previewRectificacion.numeroNuevo?.numeroPrevisto ? ` (${previewRectificacion.numeroNuevo.numeroPrevisto})` : ''} y el ${contextoRectificacion.certificado.numeroCertificado} quedará anulado por reemplazo. Se descuenta un correlativo y la hoja configurada. La fecha original, el comprobante y los pagos no cambian.`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'SÍ, GUARDAR Y EMITIR',
@@ -2245,7 +2357,7 @@ function NuevoCertificadoWizard() {
         (ultima, version) => Math.max(ultima, Number(version.numeroVersion || 0)),
         1
       );
-      await faregasRectificacionesApi.ejecutarDirecta(certificadoId, {
+      const respuesta = await faregasRectificacionesApi.ejecutarDirecta(certificadoId, {
         motivo: motivoRectificacion.trim(),
         observaciones: observacionesRectificacion.trim() || null,
         datosPropuestos: propuestaRectificacion,
@@ -2254,7 +2366,9 @@ function NuevoCertificadoWizard() {
       });
       await Swal.fire({
         title: 'Certificado rectificado',
-        text: 'Se guardó la nueva versión. El número DG, la fecha original y el comprobante electrónico se conservaron.',
+        text: respuesta?.data?.resultado?.numeroCertificado
+          ? `Se emitió el ${respuesta.data.resultado.numeroCertificado}. El ${contextoRectificacion.certificado.numeroCertificado} quedó anulado por reemplazo. La fecha original y el comprobante electrónico se conservan.`
+          : 'Se emitió el certificado con su número nuevo. La fecha original y el comprobante electrónico se conservan.',
         icon: 'success',
         confirmButtonColor: '#052a79'
       });
@@ -2279,6 +2393,11 @@ function NuevoCertificadoWizard() {
         return;
       }
       if (currentStepIndex === 0) {
+        if (!certificadoId || !propuestaFormularioRectificacion) return;
+        if (propuestaInicialRectificacion.current?.certificadoId !== certificadoId) {
+          propuestaInicialRectificacion.current = { certificadoId, datos: propuestaFormularioRectificacion };
+          idempotenciaRectificacionRef.current = null;
+        }
         const siguiente = 1;
         setFurthestStepIndex((actual) => Math.max(actual, siguiente));
         setCurrentStepIndex(siguiente);
@@ -2290,6 +2409,10 @@ function NuevoCertificadoWizard() {
           return;
         }
         if (exigirDatosTecnicosCompletos()) return;
+        if (!propuestaRectificacion || Object.keys(propuestaRectificacion).length === 0) {
+          mostrarErroresPaso(['Modifique al menos un dato técnico para rectificar el certificado.']);
+          return;
+        }
         const siguiente = 2;
         setFurthestStepIndex((actual) => Math.max(actual, siguiente));
         setCurrentStepIndex(siguiente);
@@ -2312,6 +2435,27 @@ function NuevoCertificadoWizard() {
         setFurthestStepIndex((actual) => Math.max(actual, siguiente));
         setCurrentStepIndex(siguiente);
         return;
+      }
+      return;
+    }
+    if (modoEsquela && currentStepIndex === 0) {
+      if (!certificadoId) {
+        Swal.fire('Registro requerido', 'Busque la operación original y registre la certificación por esquela.', 'info');
+        return;
+      }
+      if (!esquelaResumen?.documento) {
+        mostrarErroresPaso(['Adjunte el documento de esquela antes de continuar.']);
+        return;
+      }
+      setIsSavingStep(true);
+      try {
+        await persistirPaso(certificadoId, 'VEHICULO');
+        setFurthestStepIndex((prev) => Math.max(prev, 1));
+        setCurrentStepIndex(1);
+      } catch (e: any) {
+        Swal.fire('Error', mensajeErrorConEstadoHttp(e, 'No se pudo continuar con la certificación por esquela.'), 'error');
+      } finally {
+        setIsSavingStep(false);
       }
       return;
     }
@@ -2381,7 +2525,8 @@ function NuevoCertificadoWizard() {
           return;
         }
         try {
-          const chipResponse = await faregasCertificadosApi.obtenerChipBorrador(certificadoId);
+          // La esquela conserva el chip de la operación original: no se selecciona otro.
+          const chipResponse = modoEsquela ? { data: null as any } : await faregasCertificadosApi.obtenerChipBorrador(certificadoId);
           if (chipResponse.data?.requiereChip && !chipResponse.data?.seleccionado) {
             mostrarErroresPaso(['Escanee o escriba y valide el chip requerido antes de continuar.']);
             return;
@@ -2630,33 +2775,9 @@ function NuevoCertificadoWizard() {
     : (esCreditoFac && evaluacionSpotActual.aplica ? evaluacionSpotActual.netoCobrar : precioTotal);
   const montoPendiente = Math.max(0, totalExigibleCaja - pagosAgregados.reduce((sum, p) => sum + parseFloat(p.importe || '0'), 0));
 
-  // Efecto para inyectar automticamente el pago de Cuponidad
-  useEffect(() => {
-    if (formCaja.descuentoObj?.isCuponidad) {
-      const uuid = formCaja.descuentoObj.documentoBusqueda || formCaja.descuentoObj.uuid;
-      const cuponidadTarjeta = maestrosPago?.tarjetas?.find((tarjeta) => tarjeta.nombre.toUpperCase().includes('CUPONIDAD'));
-
-      if (cuponidadTarjeta) {
-        const pagoExiste = pagosAgregados.some((pago) => pago.nroOperacion === uuid);
-        if (!pagoExiste) {
-          const nuevoPago: PagoAgregado = {
-            tipo: 'TARJETA',
-            tarjetaKey: cuponidadTarjeta.key,
-            nroOperacion: uuid,
-            importe: precioTotal.toFixed(2),
-            entidadFinancieraKey: '',
-            cuentaCorrienteKey: '',
-            fechaDeposito: '',
-          };
-          setPagosAgregados([nuevoPago]);
-        }
-      }
-    }
-  }, [formCaja.descuentoObj, precioTotal, maestrosPago, pagosAgregados]);
-
   // Efecto para auto-llenar pagos de Cortesía u otros que dejan el total en 0
   useEffect(() => {
-    if (currentStepIndex !== indicePaso('PAGO') || !maestrosPago || !formCaja.descuentoObj || montoPendiente !== 0) {
+    if (modoEsquela || currentStepIndex !== indicePaso('PAGO') || !maestrosPago || !formCaja.descuentoObj || montoPendiente !== 0) {
       return;
     }
 
@@ -2665,7 +2786,7 @@ function NuevoCertificadoWizard() {
     if (precioTotal === 0 && pagosAgregados.length > 0) {
       setPagosAgregados([]);
     }
-  }, [currentStepIndex, formCaja.descuentoObj, maestrosPago, precioTotal, montoPendiente, pagosAgregados.length, indicePaso]);
+  }, [currentStepIndex, formCaja.descuentoObj, maestrosPago, precioTotal, montoPendiente, pagosAgregados.length, indicePaso, modoEsquela]);
 
   const handleAgregarPago = async () => {
     if (!formPago.importe || isNaN(parseFloat(formPago.importe)) || parseFloat(formPago.importe) <= 0) {
@@ -2683,9 +2804,8 @@ function NuevoCertificadoWizard() {
     } else if (pagoTab === 'TARJETA') {
       const selected = maestrosPago?.tarjetas?.find(t => t.key === formPago.tarjetaKey);
       const nameUpper = selected ? selected.nombre.toUpperCase() : '';
-      const isCuponidad = nameUpper.includes('CUPONIDAD');
       const isYapePlin = nameUpper.includes('YAPE') || nameUpper.includes('PLIN');
-      const requiereModalidad = Boolean(selected) && !isCuponidad && !isYapePlin;
+      const requiereModalidad = Boolean(selected) && !isYapePlin;
 
       if (!formPago.tarjetaKey || !formPago.nroOperacion) {
         alert('Complete los campos obligatorios de la tarjeta.');
@@ -2695,19 +2815,6 @@ function NuevoCertificadoWizard() {
         alert('Seleccione si la operación fue con tarjeta de débito o crédito.');
         return;
       }
-      if (isCuponidad) {
-        if (formPago.nroOperacion.trim().length !== 10) {
-          alert('El Nro de Cuponidad ingresado no es correcto. Debe tener exactamente 10 caracteres.');
-          return;
-        }
-        try {
-          await inspeccionesApi.validarCuponidad(formPago.nroOperacion.trim());
-        } catch (err: any) {
-          alert(err.message || 'El código de Cuponidad ya fue usado o es inválido.');
-          return;
-        }
-      }
-
       if (isYapePlin) {
         const len = formPago.nroOperacion.trim().length;
         if (len < 4 || len > 10) {
@@ -2755,10 +2862,59 @@ function NuevoCertificadoWizard() {
     });
   };
 
-  const eliminarPago = (index: number) => {
+  const eliminarPago = async (index: number) => {
+    if (!pagosAgregados[index] || pagosAgregados[index].id || isSavingStep || reversionEnCurso.current) return;
     const nuevosPagos = [...pagosAgregados];
     nuevosPagos.splice(index, 1);
-    setPagosAgregados(nuevosPagos);
+    if (!certificadoId) {
+      setPagosAgregados(nuevosPagos);
+      return;
+    }
+    reversionEnCurso.current = true;
+    setIsSavingStep(true);
+    try {
+      await autosaveQueueRef.current;
+      await guardarPasoPagos(certificadoId, false, nuevosPagos, true);
+      setPagosAgregados(nuevosPagos);
+    } catch (error) {
+      await Swal.fire('No se pudo quitar el pago preparado', error instanceof Error ? error.message : 'Recarga el borrador antes de reintentar.', 'warning');
+    } finally {
+      reversionEnCurso.current = false;
+      setIsSavingStep(false);
+    }
+  };
+
+  const reversionEnCurso = React.useRef(false);
+  const revertirPagoBorrador = async (index: number) => {
+    const pago = pagosAgregados[index];
+    if (!pago?.id || !certificadoId || certificadoEstado !== 'BORRADOR' || reversionEnCurso.current || isSavingStep) return;
+    reversionEnCurso.current = true;
+    try {
+      const confirmacion = await Swal.fire<string>({
+        title: 'Corregir cobro confirmado',
+        text: 'Indica por qué el cobro se registró por error. Esta corrección no devuelve dinero ni revierte una operación bancaria.',
+        icon: 'warning',
+        input: 'textarea',
+        inputLabel: 'Motivo obligatorio',
+        inputAttributes: { maxlength: '500' },
+        inputValidator: valor => !valor.trim() ? 'Ingresa el motivo de la corrección.' : undefined,
+        showCancelButton: true,
+        confirmButtonText: 'Confirmar corrección',
+        cancelButtonText: 'Cancelar'
+      });
+      if (!confirmacion.isConfirmed || !confirmacion.value) return;
+      setIsSavingStep(true);
+      await autosaveQueueRef.current;
+      const result = await faregasCertificadosApi.revertirCobroBorrador(certificadoId, String(pago.id), confirmacion.value.trim());
+      setPagosAgregados(prev => [...mapearPagos(result.data.pagos), ...prev.filter(item => !item.id)]);
+      aplicarResumenComercial(result.data);
+      setLastSavedAt(new Date());
+    } catch (error) {
+      await Swal.fire('No se pudo corregir el cobro', error instanceof Error ? error.message : 'Recarga el borrador y comprueba los pagos antes de reintentar.', 'warning');
+    } finally {
+      reversionEnCurso.current = false;
+      setIsSavingStep(false);
+    }
   };
 
   const salirAlInicio = async () => {
@@ -2767,7 +2923,7 @@ function NuevoCertificadoWizard() {
       return;
     }
     if (modoRectificacion) {
-      navigate(`/faregas/certificados/${certificadoId}/continuar?vista=consulta`);
+      navigate(vieneDeSolicitudes ? '/faregas/auditoria/solicitudes' : `/faregas/certificados/${certificadoId}/continuar?vista=consulta`);
       return;
     }
     setIsSavingStep(true);
@@ -2902,7 +3058,7 @@ function NuevoCertificadoWizard() {
   const errorInicializacion = error || errorContextoRectificacion;
   if (modoRectificacion && errorInicializacion) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-red-200 bg-red-50 p-8 text-center shadow-sm">
+      <div className="w-full rounded-xl border border-red-200 bg-red-50 p-8 text-center shadow-sm">
         <h2 className="text-lg font-black text-red-800">No se pudo iniciar la rectificación</h2>
         <p className="mt-3 text-sm font-semibold text-red-700">{errorInicializacion}</p>
         <div className="mt-6 flex justify-center gap-3">
@@ -2915,7 +3071,7 @@ function NuevoCertificadoWizard() {
           </button>
           <button
             type="button"
-            onClick={() => navigate(certificadoId ? `/faregas/certificados/${certificadoId}/continuar?vista=consulta` : '/faregas/inicio')}
+            onClick={() => navigate(vieneDeSolicitudes ? '/faregas/auditoria/solicitudes' : certificadoId ? `/faregas/certificados/${certificadoId}/continuar?vista=consulta` : '/faregas/inicio')}
             className="rounded-lg bg-[#052a79] px-5 py-2 text-xs font-black text-white"
           >
             VOLVER SIN GUARDAR
@@ -2937,6 +3093,8 @@ function NuevoCertificadoWizard() {
     return <div className="p-8 text-center text-slate-500">Inicializando el paso de rectificación…</div>;
   }
 
+  const rectificacionIncompleta = enviandoRectificacion || !contextoRectificacion?.permiteRectificar || !motivoRectificacion.trim()
+    || !previewRectificacion || previewRectificacion.diferencias.length === 0;
   const pasoPosteriorADatosTecnicos = currentStepIndex >= indicePaso('PREVISUALIZACION');
   const datosTecnicosIncompletos = !soloLectura
     && pasoPosteriorADatosTecnicos
@@ -2949,19 +3107,12 @@ function NuevoCertificadoWizard() {
     exigirDatosTecnicosCompletos(true);
   };
 
-  const puedeMostrarBotonRectificar = Boolean(
-    certificadoId
-    && certificadoEstado === 'EMITIDO'
-    && !modoRectificacion
-    && !facturacion?.tieneNotaCredito
-  );
-
   return (
-    <div className="faregas-certificate-wizard w-full bg-white rounded-2xl shadow-xl border-t-[4px] border-solid border-t-[#f59e0b] overflow-hidden flex flex-col" style={{ borderImage: "linear-gradient(to right, #fde047 0%, #f59e0b 50%, #b45309 100%) 1" }}>
+    <div className="faregas-certificate-wizard w-full bg-white rounded-xl shadow-sm border-t-[4px] border-solid border-t-[#f59e0b] overflow-hidden flex flex-col" style={{ borderImage: "linear-gradient(to right, #fde047 0%, #f59e0b 50%, #b45309 100%) 1" }}>
 
       {/* Header / Stepper */}
       <div className="bg-[#f4f9ff] border-b border-[#052a79]/10 p-4 sm:px-6">
-        <div className="flex items-center gap-3 mb-3">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={salirAlInicio}
@@ -2970,9 +3121,9 @@ function NuevoCertificadoWizard() {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h2 className="text-lg font-black text-slate-800 capitalize tracking-tight">
+          <FaregasTitle as="h2" className="text-slate-800 capitalize">
             {modoRectificacion ? 'Rectificar Certificado' : soloLectura ? 'Consulta de Certificado' : 'Nuevo Certificado'}
-          </h2>
+          </FaregasTitle>
           {certificadoId && (
             <div className="ml-auto flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 shadow-sm">
               {modoRectificacion ? <PencilLine className="h-3.5 w-3.5 text-red-600" /> : soloLectura ? <Eye className="h-3.5 w-3.5 text-[#052a79]" /> : isSavingStep ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[#052a79]" /> : <Save className={`h-3.5 w-3.5 ${saveError ? 'text-red-600' : 'text-green-600'}`} />}
@@ -2983,8 +3134,8 @@ function NuevoCertificadoWizard() {
           )}
         </div>
 
-        <div className="flex items-center justify-between relative">
-          <div className="absolute left-0 top-1/2 w-full h-1 bg-slate-200 -z-10 -translate-y-1/2">
+        <div className="relative grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-between">
+          <div className="absolute left-0 top-1/2 -z-10 hidden h-1 w-full -translate-y-1/2 bg-slate-200 sm:block">
             <div
               className="h-full bg-gold-3d transition-all duration-500"
               style={{ width: `${(currentStepIndex / (STEPS.length - 1)) * 100}%` }}
@@ -3002,7 +3153,7 @@ function NuevoCertificadoWizard() {
                 type="button"
                 onClick={() => soloLectura ? setCurrentStepIndex(index) : irAtrasOStep(index)}
                 disabled={!soloLectura && (index >= currentStepIndex || index < minimumEditableStepIndex || isSavingStep || (currentStepIndex === indicePaso('FACTURACION') && index < currentStepIndex && retrocesoBloqueadoPorEmision))}
-                className={`flex flex-col items-center gap-2 bg-[#f4f9ff] px-2 ${soloLectura || (index < currentStepIndex && index >= minimumEditableStepIndex && !isSavingStep && !retrocesoBloqueadoPorEmision) ? 'cursor-pointer' : 'cursor-default'}`}
+                className={`flex min-w-0 flex-col items-center gap-2 bg-[#f4f9ff] px-2 ${soloLectura || (index < currentStepIndex && index >= minimumEditableStepIndex && !isSavingStep && !retrocesoBloqueadoPorEmision) ? 'cursor-pointer' : 'cursor-default'}`}
                 title={soloLectura ? `Consultar ${step.label}` : retrocesoBloqueadoPorEmision && currentStepIndex === indicePaso('FACTURACION') && index < currentStepIndex ? 'El comprobante o certificado ya inició su emisión' : index < minimumEditableStepIndex ? 'Este paso no es editable' : index < currentStepIndex ? `Volver a ${step.label}` : index === currentStepIndex ? 'Paso actual' : 'Complete el paso anterior'}
               >
                 <div
@@ -3013,7 +3164,7 @@ function NuevoCertificadoWizard() {
                 >
                   {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : <StepIcon className="w-4 h-4" />}
                 </div>
-                <span className={`text-xs font-bold capitalize tracking-wider mt-1 ${isActive ? 'text-[#052a79]' : isCompleted ? 'text-gold-3d drop-shadow-sm' : 'text-slate-400'}`}>
+                <span className={`mt-1 break-words text-center ${isActive ? 'text-[#052a79]' : isCompleted ? 'text-amber-800' : 'text-slate-500'}`}>
                   {step.label}
                 </span>
               </button>
@@ -3029,8 +3180,10 @@ function NuevoCertificadoWizard() {
           <div className="mb-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
             <PencilLine className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
             <p>
-              Modo rectificación directa. Los cambios se aplicarán únicamente al confirmar. No se emitirá ningún comprobante,
-              no se registrarán pagos y no se consumirá un correlativo DG.
+              {puedeRectificarDirectamente
+                ? 'Los cambios se aplicarán únicamente al confirmar.'
+                : 'Los cambios se enviarán como solicitud y solo se aplicarán cuando sea aprobada y ejecutada.'} No se emitirá ningún comprobante,
+              no se registrarán pagos y el certificado rectificado recibirá un número DG nuevo.
             </p>
           </div>
         )}
@@ -3039,6 +3192,7 @@ function NuevoCertificadoWizard() {
             {advertenciaRecuperacion}
           </div>
         )}
+        {reemplazos.length > 0 && <div className="mb-4"><AvisoReemplazos reemplazos={reemplazos} /></div>}
         <PanelResumenErroresWizard
           errores={estructurarErroresPaso(errores)}
           onEnfocarCampo={enfocarCampo}
@@ -3072,13 +3226,15 @@ function NuevoCertificadoWizard() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-slate-200 bg-white p-4">
                   <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Fecha de emisión original</p>
-                  <p className="mt-1 text-lg font-black text-slate-900">{contextoRectificacion?.certificado.fechaEmision || '—'}</p>
+                  <p className="mt-1 text-lg font-black text-slate-900">{String(contextoRectificacion?.certificado.fechaEmision || '—').replace(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/, '$3/$2/$1')}</p>
                   <p className="mt-1 text-xs font-semibold text-emerald-700">Se conserva sin cambios</p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-4">
                   <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Número DG</p>
                   <p className="mt-1 text-lg font-black text-slate-900">{contextoRectificacion?.certificado.numeroCertificado || '—'}</p>
-                  <p className="mt-1 text-xs font-semibold text-emerald-700">No se consume correlativo</p>
+                  <p className="mt-1 text-xs font-semibold text-amber-700">
+                    {contextoRectificacion?.numeroNuevo?.numeroPrevisto ? `Se reemplazará por el ${contextoRectificacion.numeroNuevo.numeroPrevisto}` : 'Recibirá un número nuevo'}
+                  </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white p-4">
                   <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Comprobante asociado</p>
@@ -3113,18 +3269,38 @@ function NuevoCertificadoWizard() {
                   de pago y el comprobante electrónico no forman parte de esta rectificación.
                 </p>
                 <p className="mt-2 text-xs font-semibold text-blue-800">
-                  La corrección se aplicará sobre la misma certificación. Si el dato ya fue comunicado a una entidad externa
+                  La corrección se emite como un certificado nuevo que reemplaza al actual. Si el dato ya fue comunicado a una entidad externa
                   (por ejemplo MTC o SUNARP), deberá tramitarse también por el canal oficial correspondiente.
                 </p>
               </div>
 
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-900">
                 <p className="font-black">Flujo obligatorio</p>
-                <p className="mt-1">Edición → previsualización → confirmación directa. La fecha real de rectificación se registra sólo en el historial; el PDF corregido conserva la fecha y el número originales.</p>
+                <p className="mt-1">Edición → previsualización → confirmación directa. La fecha real de rectificación se registra sólo en el historial; el PDF corregido conserva la fecha original, lleva un número nuevo e indica a cuál reemplaza.</p>
               </div>
             </div>
           )}
-          {!modoRectificacion && pasoActual.id === 'datos_iniciales' && (
+          {!modoRectificacion && pasoActual.id === 'datos_iniciales' && !certificadoId && (
+            <SelectorTipoOperacion
+              valor={tipoOperacion}
+              onCambiar={setTipoOperacion}
+              puedeEsquela={permisos.includes(PERMISOS_ESQUELA.REGISTRAR)}
+              bloqueado={isSavingStep}
+            />
+          )}
+          {modoEsquela && pasoActual.id === 'datos_iniciales' && (
+            <EsquelaDatosIniciales
+              certificadoId={certificadoId ?? null}
+              resumen={esquelaResumen}
+              soloLectura={soloLectura}
+              onCreado={(nuevoId) => {
+                setCertificadoId(nuevoId);
+                navigate(`/faregas/certificados/${nuevoId}/continuar`, { replace: true });
+              }}
+              onResumen={setEsquelaResumen}
+            />
+          )}
+          {!modoRectificacion && !modoEsquela && pasoActual.id === 'datos_iniciales' && (
             <CajaStep
               key={plantaSeleccionada}
               plantaSeleccionada={plantaSeleccionada}
@@ -3145,8 +3321,18 @@ function NuevoCertificadoWizard() {
               }}
             />
           )}
-          {!modoRectificacion && pasoActual.id === 'vehiculo' && (
-            <CertificateChipSection certificadoId={certificadoId} />
+          {modoEsquela && pasoActual.id === 'vehiculo' && (
+            <p className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              Chip: se conserva el de la operación original ({esquelaResumen?.chip?.numeroChip || 'sin chip'}). No se consume otro chip.
+            </p>
+          )}
+          {modoEsquela && pasoActual.id === 'vehiculo' && esquelaResumen?.comprobante && (
+            <div className="mb-4">
+              <ResumenComprobanteOriginal comprobante={esquelaResumen.comprobante} titulo="Comprobante original (solo lectura): no se emite comprobante ni cobro nuevo" />
+            </div>
+          )}
+          {!modoRectificacion && !modoEsquela && pasoActual.id === 'vehiculo' && (
+            <CertificateChipSection key={`${certificadoId}:${formCaja.tarifaCodigo}`} certificadoId={certificadoId} />
           )}
           {pasoActual.id === 'vehiculo' && (formCaja.tipo_flujo === 'CERTIFICACION' || formCaja.tipo_flujo === 'VEHICULAR_EXISTENTE') && (
             <>
@@ -3194,6 +3380,7 @@ function NuevoCertificadoWizard() {
                 erroresCampo={errores}
                 onCorregirCampo={limpiarErrorCampo}
                 soloLectura={modoRectificacion}
+                ocultarFacturacion={modoEsquela}
                 onCategoriaVehicularChange={(categoria) => {
                   limpiarErrorCampo('categoria');
                   setFormCaja((prev) => ({ ...prev, categoria }));
@@ -3225,6 +3412,9 @@ function NuevoCertificadoWizard() {
               soloLectura={modoRectificacion}
             />
           )}
+          {pasoActual.id === 'pago' && certificadoId && !modoRectificacion && (
+            <AvisoCupoCorrelativo certificadoId={certificadoId} version={pagosAgregados.filter(pago => pago.id).length} />
+          )}
           {pasoActual.id === 'pago' && certificadoId && !modoRectificacion && pagosAgregados.some(pago => !pago.id) && (
             <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
               <span>Los pagos preparados todavía no ingresaron a caja.</span>
@@ -3240,7 +3430,19 @@ function NuevoCertificadoWizard() {
                   setIsSavingStep(true);
                   try {
                     await autosaveQueueRef.current.catch(() => undefined);
-                    await guardarPasoPagos(certificadoId, true);
+                    try {
+                      await guardarPasoPagos(certificadoId, true);
+                    } catch (error) {
+                      const { codigo, detalles, message } = error as { codigo?: string; detalles?: { permiteRegistrarSinCupo?: boolean }; message?: string };
+                      if (codigo !== 'CUPO_NO_DISPONIBLE' || !detalles?.permiteRegistrarSinCupo) throw error;
+                      const sinCupo = await Swal.fire({
+                        title: 'No hay correlativos disponibles', icon: 'warning',
+                        text: (message || '') + ' Si el cliente ya pagó con tarjeta, billetera o depósito, registra el cobro: el certificado quedará pendiente hasta que la sede reciba más correlativos.',
+                        showCancelButton: true, confirmButtonText: 'El dinero ya se recibió, registrar', cancelButtonText: 'No registrar', reverseButtons: true, focusCancel: true,
+                      });
+                      if (!sinCupo.isConfirmed) return;
+                      await guardarPasoPagos(certificadoId, true, pagosAgregados, false, true);
+                    }
                   } catch (error) {
                     await Swal.fire('No se confirmó el cobro', error instanceof Error ? error.message : 'Vuelve a intentar con los mismos datos.', 'error');
                   } finally {
@@ -3260,6 +3462,7 @@ function NuevoCertificadoWizard() {
               pagosAgregados={pagosAgregados}
               handleAgregarPago={handleAgregarPago}
               eliminarPago={eliminarPago}
+              revertirPago={certificadoEstado === 'BORRADOR' && !soloLectura ? revertirPagoBorrador : undefined}
               totalPagar={precioTotal}
               tarifaOriginal={precioSubtotal}
               descuento={descuento}
@@ -3484,7 +3687,7 @@ function NuevoCertificadoWizard() {
             <p className="rounded-lg border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700">Este registro no tiene un certificado emitido para previsualizar.</p>
           )}
           {pasoActual.id === 'previsualizacion' && datosTecnicosIncompletos && (
-            <div role="alert" className="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 p-6 text-center shadow-sm">
+            <div role="alert" className="w-full rounded-xl border border-amber-300 bg-amber-50 p-6 text-center shadow-sm">
               <h3 className="text-lg font-black text-amber-900">Faltan datos del vehículo o del expediente técnico</h3>
               <p className="mt-2 text-sm text-amber-800">
                 No se puede mostrar una previsualización válida ni continuar a facturación hasta completar todos los campos obligatorios.
@@ -3502,6 +3705,37 @@ function NuevoCertificadoWizard() {
               onPreviewResult={modoRectificacion ? setPreviewRectificacion : undefined}
             />
           )}
+          {modoEsquela && pasoActual.id === 'emision_esquela' && (
+            <EsquelaEmisionStep
+              certificadoId={certificadoId ?? null}
+              resumen={esquelaResumen}
+              certificadoEstado={certificadoEstado}
+              numeroCertificado={numeroCertificadoOficial}
+              puedeEmitir={permisos.includes(PERMISOS_ESQUELA.EMITIR)}
+              puedeDescargar={permisos.includes(PERMISOS_ESQUELA.DOCUMENTOS)}
+              onEmitido={(numero) => {
+                setCertificadoEstado('EMITIDO');
+                setIsEmitido(true);
+                setNumeroCertificadoOficial(numero);
+                if (certificadoId) {
+                  faregasEsquelaApi.resumen(certificadoId).then((r) => setEsquelaResumen(r.esquela)).catch(() => undefined);
+                }
+              }}
+              onDesaprobado={() => navigate('/faregas/inicio')}
+              onIrDatosTecnicos={(erroresTecnicos) => {
+                setCurrentStepIndex(1);
+                if (erroresTecnicos?.length) {
+                  // Marca el campo exacto que rechazó el servidor y lleva el foco a él.
+                  const campos: Record<string, string> = {};
+                  erroresTecnicos.forEach((item) => {
+                    campos[campoWizardDeErrorEmision(item)] = describirErrorEmision(item).mensaje;
+                  });
+                  registrarErrores(campos);
+                  window.setTimeout(() => enfocarCampo(Object.keys(campos)[0]), 400);
+                }
+              }}
+            />
+          )}
           {modoRectificacion && pasoActual.id === 'rectificacion' && (
             <RectificacionConfirmacionStep
               contexto={contextoRectificacion}
@@ -3510,14 +3744,27 @@ function NuevoCertificadoWizard() {
               setMotivo={setMotivoRectificacion}
               observaciones={observacionesRectificacion}
               setObservaciones={setObservacionesRectificacion}
+              puedeSolicitar={puedeSolicitarRectificacion}
+              puedeDirecta={puedeRectificarDirectamente}
             />
           )}
         </fieldset>
+        {modoEsquela && pasoActual.id === 'emision_esquela' && (
+          <div className="mt-4">
+            <DocumentosEsquelaCerrada
+              certificadoId={certificadoId ?? null}
+              resumen={esquelaResumen}
+              numeroCertificado={numeroCertificadoOficial}
+              emitido={certificadoEstado === 'EMITIDO'}
+              puedeDescargar={permisos.includes(PERMISOS_ESQUELA.DOCUMENTOS)}
+            />
+          </div>
+        )}
         {pasoActual.id === 'facturacion' && soloLectura && certificadoEstado !== 'EMITIDO' && (
           <p className="rounded-lg border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700">Este registro no llegó a emitirse.</p>
         )}
         {pasoActual.id === 'facturacion' && datosTecnicosIncompletos && (
-          <div role="alert" className="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 p-6 text-center shadow-sm">
+          <div role="alert" className="w-full rounded-xl border border-amber-300 bg-amber-50 p-6 text-center shadow-sm">
             <h3 className="text-lg font-black text-amber-900">La emisión está bloqueada por datos incompletos</h3>
             <p className="mt-2 text-sm text-amber-800">
               Complete primero Vehículo y Datos Técnicos. Ningún certificado puede facturarse o emitirse con campos obligatorios vacíos.
@@ -3559,7 +3806,7 @@ function NuevoCertificadoWizard() {
       {/* FOOTER ACTIONS */}
       <div className="bg-slate-50 border-t border-slate-200 p-4 flex justify-between items-center">
         <div className="flex items-center gap-2">
-          {currentStepIndex > 0 && (modoRectificacion || (currentStepIndex !== STEPS.length - 1 && !isEmitido && !soloLectura)) && (
+          {currentStepIndex > 0 && (modoRectificacion || ((currentStepIndex !== STEPS.length - 1 || modoEsquela) && !isEmitido && !soloLectura)) && (
             <button
               type="button"
               onClick={irPasoAnterior}
@@ -3594,41 +3841,33 @@ function NuevoCertificadoWizard() {
                   {currentStepIndex === 0 ? 'REVISAR DATOS A RECTIFICAR' : currentStepIndex === 1 ? 'VER PREVISUALIZACIÓN CORREGIDA' : 'CONTINUAR A CONFIRMACIÓN'}
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => void guardarRectificacionDirecta()}
-                  disabled={enviandoRectificacion || !contextoRectificacion?.permiteRectificar || !motivoRectificacion.trim() || !previewRectificacion || previewRectificacion.diferencias.length === 0}
-                  className={`inline-flex items-center gap-2 rounded-lg px-6 py-2.5 text-xs font-black transition shadow-sm ${enviandoRectificacion || !contextoRectificacion?.permiteRectificar || !motivoRectificacion.trim() || !previewRectificacion || previewRectificacion.diferencias.length === 0
-                      ? 'cursor-not-allowed bg-slate-200 text-slate-500 shadow-none'
-                      : 'bg-red-600 text-white hover:-translate-y-0.5 hover:bg-red-700'
-                    }`}
-                >
-                  {enviandoRectificacion ? <><Loader2 className="h-4 w-4 animate-spin" /> GUARDANDO…</> : <><Send className="h-4 w-4" /> GUARDAR RECTIFICACIÓN Y EMITIR CERTIFICADO</>}
-                </button>
+                <>
+                  {puedeRectificarDirectamente && (
+                    <button
+                      type="button"
+                      onClick={() => void guardarRectificacion('DIRECTA')}
+                      disabled={rectificacionIncompleta}
+                      className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-6 py-2.5 text-xs font-black text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-500"
+                    >
+                      GUARDAR RECTIFICACIÓN Y EMITIR CERTIFICADO
+                    </button>
+                  )}
+                  {puedeSolicitarRectificacion && (
+                    <button
+                      type="button"
+                      onClick={() => void guardarRectificacion('SOLICITUD')}
+                      disabled={rectificacionIncompleta || Boolean(contextoRectificacion?.rectificacionActiva)}
+                      title={contextoRectificacion?.rectificacionActiva ? 'Ya existe una solicitud de rectificación en curso' : undefined}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#052a79] px-6 py-2.5 text-xs font-black text-white transition shadow-sm hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
+                    >
+                      {enviandoRectificacion ? <><Loader2 className="h-4 w-4 animate-spin" /> ENVIANDO…</> : <><Send className="h-4 w-4" /> ENVIAR SOLICITUD DE RECTIFICACIÓN</>}
+                    </button>
+                  )}
+                </>
               )}
             </div>
           ) : soloLectura ? (
             <div className="flex items-center gap-3">
-              {certificadoEstado === 'EMITIDO' && currentStepIndex === STEPS.length - 1 && puedeMostrarBotonRectificar && (
-                <button
-                  type="button"
-                  onClick={() => navigate(`/faregas/certificados/${certificadoId}/rectificar`)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-red-600 px-5 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-red-700"
-                  title="Rectificar directamente el certificado sin reemitir el comprobante"
-                >
-                  <PencilLine className="h-4 w-4" /> RECTIFICAR CERTIFICADO
-                </button>
-              )}
-              {certificadoEstado === 'EMITIDO' && currentStepIndex === STEPS.length - 1 && !puedeMostrarBotonRectificar && facturacion?.tieneNotaCredito && (
-                <button
-                  type="button"
-                  disabled
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-100 px-5 py-2.5 text-xs font-black text-slate-400 shadow-sm cursor-not-allowed"
-                  title="No se puede rectificar este certificado porque su comprobante ya tiene una nota de crédito emitida."
-                >
-                  <PencilLine className="h-4 w-4" /> RECTIFICAR CERTIFICADO
-                </button>
-              )}
               {certificadoEstado === 'EMITIDO' && currentStepIndex === STEPS.length - 1 && facturacion?.enlacePdf && (
                 <button type="button" onClick={() => void descargarComprobanteOficial()} className="rounded-lg border border-blue-200 bg-white px-5 py-2.5 text-xs font-black text-blue-800 hover:bg-blue-50" title="Descargar PDF oficial de NubeFact">
                   PDF FISCAL NUBEFACT
@@ -3663,6 +3902,8 @@ function NuevoCertificadoWizard() {
                 )}
               </div>
             ) : null
+          ) : modoEsquela && currentStepIndex === 0 && !certificadoId ? (
+            <span className="text-xs font-semibold text-slate-500">Busque la operación original y registre la esquela.</span>
           ) : currentStepIndex === indicePaso('DATOS_INICIALES') && !isConsultado && formCaja.tipo_flujo !== 'TALLER_INSPECCION' ? (
             <span className="text-xs font-semibold text-slate-500">Complete los datos y presione Consultar.</span>
           ) : (

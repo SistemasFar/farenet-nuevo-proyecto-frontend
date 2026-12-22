@@ -184,7 +184,7 @@ export default function TabSeries() {
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>
       )}
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="fg-filtros flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
           <label className="mb-1 block text-xs font-bold text-slate-600">Buscar serie, nombre DMS o local</label>
           <div className="relative">
@@ -279,7 +279,7 @@ export default function TabSeries() {
         </label>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="fg-encabezado flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-sm font-bold text-slate-600">
           <span className="flex items-center gap-1">
             <ListOrdered size={16} className="text-[#052A79]" />
@@ -303,7 +303,7 @@ export default function TabSeries() {
             title="Exportar el filtro completo con las 14 columnas del Excel DMS"
             className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {exportando ? 'Exportando...' : 'EXPORTAR EXCEL DMS'}
+            {exportando ? 'Exportando...' : 'Exportar Excel DMS'}
           </button>
           <button
             type="button"
@@ -312,7 +312,7 @@ export default function TabSeries() {
             onClick={() => setModal({ modo: 'CREAR_NUBEFACT' })}
             className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#043a63] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            + NUEVA SERIE NUBEFACT
+            + Nueva serie Nubefact
           </button>
         </div>
       </div>
@@ -548,18 +548,13 @@ function SerieNubefactModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-      <div className="my-8 w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl">
-        <h3 className="text-xl font-bold text-[#052A79]">
-          {editando ? `Editar serie ${serie?.serie}` : 'Nueva Serie Nubefact'}
-        </h3>
-        <p className="mb-5 mt-1 text-sm text-slate-500">
-          Serie exclusiva de Nubefact; nunca se comparte con DMS Fact ni FARENET.
-        </p>
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--relleno max-w-2xl">
+        <div className="fg-modal-cabecera"><div><h3>{editando ? `Editar serie ${serie?.serie}` : 'Nueva Serie Nubefact'}</h3><p>Serie exclusiva de Nubefact; nunca se comparte con DMS Fact ni FARENET.</p></div></div>
         <form onSubmit={guardar} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Sede</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Sede</label>
               <input
                 readOnly
                 value={sedes.find((s) => s.key === plantaKey)?.nombre ?? plantaKey}
@@ -568,7 +563,7 @@ function SerieNubefactModal({
             </div>
             {!editando && (
               <div>
-                <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Ambiente Nubefact</label>
+                <label className="mb-1 block text-xs font-bold text-slate-500">Ambiente Nubefact</label>
                 <select
                   value={entornoEmision}
                   onChange={(e) => setEntornoEmision(e.target.value as 'DEMO' | 'PRODUCCION')}
@@ -580,7 +575,7 @@ function SerieNubefactModal({
               </div>
             )}
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Tipo comprobante</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Tipo comprobante</label>
               <select
                 disabled={editando}
                 value={tipoComprobante}
@@ -593,7 +588,7 @@ function SerieNubefactModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Serie</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Serie</label>
               <input
                 required
                 maxLength={4}
@@ -606,7 +601,7 @@ function SerieNubefactModal({
           </div>
           {!editando && (
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Último número</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Último número</label>
               <input
                 required
                 type="number"
@@ -646,7 +641,7 @@ function SerieNubefactModal({
             )}
           </div>
           {error && <div className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
-          <div className="flex justify-end gap-3 border-t pt-4">
+          <div className="fg-modal-pie">
             <button type="button" disabled={saving} onClick={onClose} className="rounded-lg px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">
               Cancelar
             </button>
@@ -717,42 +712,39 @@ function DetalleDmsModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-      <div className="my-8 w-full max-w-3xl rounded-xl bg-white p-6 shadow-2xl">
-        <h3 className="text-xl font-bold text-[#052A79]">Detalle de serie DMS</h3>
-        <p className="mb-5 mt-1 text-sm text-slate-500">
-          {serie.origen === 'DMS/LEGACY'
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--amplia fg-modal-panel--relleno max-w-3xl">
+        <div className="fg-modal-cabecera"><div><h3>Detalle de serie DMS</h3><p>{serie.origen === 'DMS/LEGACY'
             ? 'Datos importados del Excel maestro DMS. Esta serie no se convierte en Nubefact.'
-            : 'Serie interna sin metadato DMS: sólo lectura.'}
-        </p>
+            : 'Serie interna sin metadato DMS: sólo lectura.'}</p></div></div>
         <form onSubmit={guardar} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Serie interna</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Serie interna</label>
               {soloLectura(serie.serie)}
               <p className="mt-1 text-xs text-slate-500">Identidad de la fila. No editable.</p>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Tipo comprobante</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Tipo comprobante</label>
               {soloLectura(etiquetaTipo(serie.tipo_comprobante))}
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Origen</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Origen</label>
               {soloLectura(serie.origen)}
               <p className="mt-1 text-xs text-slate-500">No se convierte automáticamente.</p>
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Nombre</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Nombre</label>
               <input readOnly value={serie.nombre_dms ?? ''} className="w-full rounded-lg border border-slate-200 bg-slate-100 p-2.5 font-mono text-sm" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Número</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Número</label>
               <input readOnly value={serie.numero_dms ?? ''} className="w-full rounded-lg border border-slate-200 bg-slate-100 p-2.5 font-mono text-sm" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Código del local</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Código del local</label>
               <input
                 readOnly={!editable}
                 value={codigoLocal}
@@ -761,7 +753,7 @@ function DetalleDmsModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Nombre del local</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Nombre del local</label>
               <input
                 readOnly={!editable}
                 value={nombreLocal}
@@ -770,7 +762,7 @@ function DetalleDmsModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Teléfono del local</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Teléfono del local</label>
               <input
                 readOnly={!editable}
                 value={telefono}
@@ -779,7 +771,7 @@ function DetalleDmsModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Correo del local</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Correo del local</label>
               <input
                 readOnly={!editable}
                 value={correo}
@@ -788,7 +780,7 @@ function DetalleDmsModal({
               />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Dirección comercial</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Dirección comercial</label>
               <input
                 readOnly={!editable}
                 value={direccion}
@@ -797,7 +789,7 @@ function DetalleDmsModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Tipo de documento de referencia</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Tipo de documento de referencia</label>
               <input
                 maxLength={2}
                 readOnly={!editable}
@@ -808,7 +800,7 @@ function DetalleDmsModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold capitalize text-slate-500">Último número generado</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Último número generado</label>
               {soloLectura(Number(serie.ultimo_numero || 0).toLocaleString('es-PE'))}
               <p className="mt-1 text-xs text-slate-500">Avanzado sólo por reserva atómica.</p>
             </div>
@@ -832,7 +824,7 @@ function DetalleDmsModal({
             </div>
           </div>
           {error && <div className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
-          <div className="flex justify-end gap-3 border-t pt-4">
+          <div className="fg-modal-pie">
             <button type="button" disabled={saving} onClick={onClose} className="rounded-lg px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">
               Cerrar
             </button>
@@ -886,17 +878,14 @@ function ConfirmarSerieModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl">
-        <h3 className="text-xl font-black text-[#052a79]">
-          {revocar ? 'Revocar confirmación productiva' : 'Confirmar serie para producción'}
-        </h3>
-        <p className="mt-1 text-sm text-slate-500">{serie.tipo_comprobante} · {serie.serie}</p>
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--relleno max-w-lg">
+        <div className="fg-modal-cabecera"><div><h3>{revocar ? 'Revocar confirmación productiva' : 'Confirmar serie para producción'}</h3><p>{serie.tipo_comprobante} · {serie.serie}</p></div></div>
         <div className="my-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           Esta acción no activa Nubefact, pero registra el número de corte. Debe basarse en información verificada de DMS Fact.
         </div>
         <form onSubmit={guardar} className="space-y-4">
-          <label className="block text-xs font-bold capitalize text-slate-500">
+          <label className="block text-xs font-bold text-slate-500">
             Último número confirmado
             <input
               type="number"
@@ -908,16 +897,16 @@ function ConfirmarSerieModal({
               className="mt-1 w-full rounded-lg border p-2.5 disabled:bg-slate-100"
             />
           </label>
-          <label className="block text-xs font-bold capitalize text-slate-500">
+          <label className="block text-xs font-bold text-slate-500">
             Sistema origen
             <input value={origen} disabled={revocar} onChange={(event) => setOrigen(event.target.value)} className="mt-1 w-full rounded-lg border p-2.5 disabled:bg-slate-100" />
           </label>
-          <label className="block text-xs font-bold capitalize text-slate-500">
+          <label className="block text-xs font-bold text-slate-500">
             Fecha y hora de corte
             <input type="datetime-local" value={fechaCorte} disabled={revocar} onChange={(event) => setFechaCorte(event.target.value)} className="mt-1 w-full rounded-lg border p-2.5 disabled:bg-slate-100" />
           </label>
           {error && <div className="rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">{error}</div>}
-          <div className="flex justify-end gap-3 border-t pt-4">
+          <div className="fg-modal-pie">
             <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 font-bold text-slate-600">Cancelar</button>
             <button
               type="submit"
@@ -926,7 +915,7 @@ function ConfirmarSerieModal({
                 revocar ? 'bg-amber-700' : 'bg-green-700'
               }`}
             >
-              {saving ? 'Guardando...' : revocar ? 'REVOCAR CONFIRMACIÓN' : 'CONFIRMAR SERIE'}
+              {saving ? 'Guardando...' : revocar ? 'Revocar confirmación' : 'Confirmar serie'}
             </button>
           </div>
         </form>

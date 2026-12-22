@@ -1,0 +1,523 @@
+/* Unificación visual y uso táctil de los módulos de FAREGAS.
+   Alcance: todo el contenido operativo y las ventanas emergentes. El Dashboard
+   (data-vista="dashboard") conserva su identidad gráfica, y los certificados y
+   comprobantes se dibujan en marcos aislados que estas reglas no alcanzan. */
+:root {
+  --fg-primario: #052a79;
+  --fg-primario-activo: #031c54;
+  --fg-exito: #047857;
+  --fg-exito-activo: #065f46;
+  --fg-peligro: #b91c1c;
+  --fg-peligro-activo: #991b1b;
+  --fg-fondo-suave: #f8fafc;
+  --fg-texto-fuerte: #0f172a;
+  --fg-texto-secundario: #64748b;
+}
+
+.fg-modal {
+  --fg-superficie: #fff;
+  --fg-borde: #e2e8f0;
+  --fg-borde-campo: #cbd5e1;
+  --fg-foco: #174f91;
+  --fg-radio-cuadro: 0.75rem;
+  --fg-radio-control: 0.5rem;
+  --fg-control-alto: 2.25rem;
+  --fg-control-horizontal: 0.75rem;
+}
+
+/* ---------- Jerarquía de textos ---------- */
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(.font-black, .font-extrabold) {
+  font-weight: var(--fg-negrita);
+}
+
+#contenido-faregas:not([data-vista="dashboard"]) .faregas-titulo {
+  color: var(--fg-texto-fuerte);
+}
+
+#contenido-faregas:not([data-vista="dashboard"]) .faregas-titulo + p {
+  margin-top: 0.125rem;
+  color: var(--fg-texto-secundario);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(label, legend, th, thead, button).capitalize,
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(thead, thead tr, th):is(.uppercase, .capitalize) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Dato principal a 14 px y dato secundario a 12 px dentro de las tablas. */
+.faregas-shell :where(td) :is(.text-xs, [class~="text-[10px]"], [class~="text-[11px]"]),
+.faregas-shell :where(td) .rounded-full:not(button) {
+  font-size: var(--fg-etiqueta);
+  line-height: var(--fg-etiqueta-linea);
+}
+
+/* Dentro de una ventana, los apartados quedan un nivel por debajo del título. */
+.faregas-shell .fg-modal-panel :is(h2, h3, h4):not(.fg-modal-cabecera *) {
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+/* En laptop y tableta las tablas van un poco más compactas, todas por igual, para que entren más columnas. */
+@media (min-width: 768px) and (max-width: 1535px) {
+  :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :is(th, td) {
+    padding-inline: 0.625rem;
+  }
+
+  :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) {
+    --fg-texto-tabla: 0.8125rem;
+  }
+
+  :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :is(tbody, td) {
+    font-size: var(--fg-texto-tabla);
+  }
+}
+
+/* ---------- Bordes suaves ---------- */
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal)
+  :is(.border-gray-100, .border-gray-200, .border-gray-300, .border-slate-100, .border-slate-200, .border-slate-300):not(input, select, textarea, :focus, [class*="border-l-"], [class*="border-t-"], [class*="border-r-"], [class*="border-b-"]) {
+  border-color: var(--fg-borde);
+}
+
+.fg-modal :is(.border, .border-t, .border-b, .border-l, .border-r):not([class*="border-"], input, select, textarea) {
+  border-color: var(--fg-borde);
+}
+
+.fg-modal :where(table, tbody, thead, tr, th, td, section, header, footer) {
+  border-color: var(--fg-borde);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal)
+  :is(.border-2):is(.border-slate-200, .border-blue-100, .border-blue-200, input, select, textarea):not(.rounded-full) {
+  border-width: 1px;
+}
+
+/* ---------- Cuadros ---------- */
+#contenido-faregas:not([data-vista="dashboard"])
+  :where(div, section, article, form).bg-white:is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.shadow, .shadow-md, .shadow-lg, .shadow-xl):not(.absolute, .fixed, .fg-modal-panel) {
+  border-radius: var(--fg-radio-cuadro);
+  box-shadow: var(--fg-sombra-cuadro);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(.bg-gray-50, .bg-slate-50):not(input, select, textarea, button) {
+  background-color: var(--fg-fondo-suave);
+}
+
+/* ---------- Campos ---------- */
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal)
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]), select:not([multiple])) {
+  height: var(--fg-control-alto);
+  min-height: var(--fg-control-alto);
+  padding-block: 0.25rem;
+  border-radius: var(--fg-radio-control);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(input:not([type="checkbox"], [type="radio"]), select, textarea).border:not(:focus, [class*="border-red"], [class*="border-amber"], [aria-invalid="true"]) {
+  border-color: var(--fg-borde-campo);
+}
+
+.fg-modal :where(textarea) {
+  min-height: 4.5rem;
+  border-radius: var(--fg-radio-control);
+}
+
+.fg-modal :where(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fg-modal :where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--fg-foco);
+  outline-offset: 1px;
+}
+
+/* ---------- Botones: misma altura y forma; el color sigue su función ---------- */
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal)
+  :where(button, a, label)[class*="px-"][class*="py-"]:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl):not(.text-left, .inline-flex.rounded-full, .flex-col) {
+  min-height: var(--fg-control-alto);
+  padding-block: 0.375rem;
+  padding-inline: var(--fg-control-horizontal);
+  border-radius: var(--fg-radio-control);
+  font-size: var(--fg-texto);
+  font-weight: var(--fg-destacado);
+  line-height: var(--fg-texto-linea);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) a[class*="px-"][class*="py-"]:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl):not(.text-left, .flex-col, .hidden) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) button.text-white:is(.bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-blue-900):not(:disabled) {
+  background-color: var(--fg-primario);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) button.text-white:is(.bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-blue-900):hover:not(:disabled) {
+  background-color: var(--fg-primario-activo);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(button, a).text-white:is(.bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-green-700):not(:disabled) {
+  background-color: var(--fg-exito);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(button, a).text-white:is(.bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-green-700):hover:not(:disabled) {
+  background-color: var(--fg-exito-activo);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) button.text-white:is(.bg-red-600, .bg-red-700, .bg-red-800):not(:disabled) {
+  background-color: var(--fg-peligro);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) button.text-white:is(.bg-red-600, .bg-red-700, .bg-red-800):hover:not(:disabled) {
+  background-color: var(--fg-peligro-activo);
+}
+
+/* ---------- Tablas ---------- */
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) thead {
+  background-color: var(--fg-fondo-suave);
+  color: #475569;
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(thead th) {
+  color: #475569;
+  font-weight: var(--fg-negrita);
+}
+
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(.overflow-auto, .overflow-x-auto) > table > thead.sticky {
+  z-index: 1;
+  background-color: var(--fg-fondo-suave);
+}
+
+/* ---------- Pestañas ---------- */
+.fg-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+}
+
+.fg-pestanas--ajustadas {
+  width: auto;
+}
+
+.fg-pestanas > .fg-pestana.fg-pestana {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--fg-control-alto, 2.25rem);
+  padding: 0.375rem 0.875rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background-color: transparent;
+  color: #475569;
+  font-size: var(--fg-etiqueta);
+  font-weight: var(--fg-negrita);
+  letter-spacing: 0.02em;
+  line-height: var(--fg-etiqueta-linea);
+  text-align: center;
+  text-transform: uppercase;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.fg-pestanas > .fg-pestana.fg-pestana:hover:not(:disabled) {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.fg-pestanas > .fg-pestana.fg-pestana[data-activa="true"] {
+  background-color: #052a79;
+  color: #fff;
+}
+
+/* ---------- Menú lateral, barra superior y paneles desplegables ---------- */
+.faregas-shell {
+  overscroll-behavior: none;
+}
+
+.faregas-shell > div > header {
+  padding-top: var(--fg-seguro-arriba);
+  padding-right: var(--fg-seguro-derecha);
+}
+
+.faregas-shell #contenido-faregas {
+  padding-bottom: max(1rem, var(--fg-seguro-abajo));
+  -webkit-overflow-scrolling: touch;
+}
+
+:root[data-fg-teclado] .faregas-shell {
+  top: var(--fg-desfase-visible, 0px);
+  bottom: auto;
+  height: var(--fg-alto-visible, 100dvh);
+}
+
+.faregas-shell .faregas-header-popover {
+  max-height: min(34rem, calc(var(--fg-alto-visible, 100dvh) - 6.5rem));
+  margin-top: 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Notificaciones: la lista es el único contenedor con desplazamiento. */
+.faregas-shell .fg-notificaciones {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.fg-notificaciones-lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767px), (max-height: 500px) {
+  .faregas-shell .faregas-header-popover {
+    position: fixed;
+    top: calc(4.5rem + var(--fg-desfase-visible, 0px) + var(--fg-seguro-arriba));
+    right: max(0.75rem, var(--fg-seguro-derecha));
+    left: auto;
+    width: min(24rem, calc(100vw - 1.5rem));
+    max-height: calc(var(--fg-alto-visible, 100dvh) - 5.25rem - var(--fg-seguro-arriba) - var(--fg-seguro-abajo));
+    margin-top: 0;
+  }
+
+  /* Los listados largos crecen con la página: un solo desplazamiento vertical. */
+  #contenido-faregas:not([data-vista="dashboard"]) :is([class*="max-h-["][class*="vh]"]):not(.fg-modal *, .fg-modal, .fg-modal-panel) {
+    max-height: none;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 500px) {
+  .faregas-shell .faregas-header-popover {
+    top: calc(5rem + var(--fg-desfase-visible, 0px) + var(--fg-seguro-arriba));
+    max-height: calc(var(--fg-alto-visible, 100dvh) - 5.75rem - var(--fg-seguro-arriba) - var(--fg-seguro-abajo));
+  }
+}
+
+@media (max-width: 479px) {
+  /* Dashboard: en pantallas muy angostas el rótulo se parte antes de salirse de su tarjeta. */
+  .fg-dashboard-emitidas .grid-cols-2 > article,
+  .fg-dashboard-emitidas .grid-cols-2 > article * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .faregas-shell .faregas-header-popover {
+    width: calc(100vw - 1.5rem);
+  }
+}
+
+/* ---------- Listas desplegables ----------
+   Misma flecha en todos los navegadores; sin ella, Safari recorta el texto. */
+.faregas-shell :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal, .faregas-header-popover) select:not([multiple], [size]) {
+  padding-right: 2rem;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #475569 50%),
+    linear-gradient(135deg, #475569 50%, transparent 50%);
+  background-position: right 0.95rem center, right 0.65rem center;
+  background-repeat: no-repeat;
+  background-size: 0.32rem 0.32rem;
+  text-overflow: ellipsis;
+}
+
+#contenido-faregas[data-vista="dashboard"] :is(select, input[type="date"]) {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.faregas-shell select:disabled {
+  opacity: 1;
+}
+
+/* Dashboard en escritorio: los selectores internos de los gráficos conservan su tamaño. */
+@media (min-width: 768px) and (pointer: fine) {
+  #contenido-faregas[data-vista="dashboard"] :is(article, section) button:not(.size-7) {
+    min-height: 0;
+  }
+
+  #contenido-faregas[data-vista="dashboard"] :is(article, section) button.text-xs {
+    font-size: var(--fg-etiqueta);
+    line-height: var(--fg-etiqueta-linea);
+  }
+}
+
+/* ---------- Uso táctil ---------- */
+@media (max-width: 767px), (pointer: coarse) {
+  :where(.faregas-shell #contenido-faregas),
+  .fg-modal,
+  .faregas-shell .faregas-header-popover {
+    --fg-control-alto: 2.75rem;
+  }
+
+  /* 16 px evita que iOS amplíe la página al enfocar un campo. */
+  .faregas-shell :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea),
+  body:has(.faregas-shell) .swal2-popup :where(input, select, textarea) {
+    font-size: 1rem;
+  }
+
+  body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-styled.swal2-styled,
+  body:has(.faregas-shell) .swal2-popup :is(input:not([type="checkbox"], [type="radio"]), select) {
+    min-height: 2.75rem;
+  }
+
+  .faregas-shell :is(#contenido-faregas, .fg-modal) :is(input[type="checkbox"], input[type="radio"]) + label {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .faregas-shell :is(#contenido-faregas, .fg-modal) :where(button:not([role="switch"], [role="checkbox"], .rounded-full, .size-4, .size-5, .h-4, .h-5)) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .faregas-shell header button {
+    min-width: 2.75rem;
+  }
+
+  .faregas-shell :is(header, aside) a[aria-label],
+  #contenido-faregas a.inline-flex:not(td a) {
+    min-height: 2.75rem;
+  }
+
+  #contenido-faregas .fg-dashboard-emitidas > header > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  /* Dashboard: el icono de ayuda conserva su tamaño y solo crece la zona que responde al dedo. */
+  #contenido-faregas .fg-dashboard-emitidas button.size-7 {
+    position: relative;
+    min-width: 1.75rem;
+    min-height: 0;
+  }
+
+  #contenido-faregas .fg-dashboard-emitidas span:has(> button.size-7) {
+    flex-shrink: 0;
+  }
+
+  #contenido-faregas .fg-dashboard-emitidas button.size-7::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.375rem -0.5rem -0.625rem;
+  }
+
+  .faregas-shell :is(#contenido-faregas, .fg-modal) :where(button).rounded-full:has(> svg:only-child) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .faregas-shell :is(#contenido-faregas, .fg-modal) :where(td, th) :where(button, a):has(> svg:only-child) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .faregas-shell :is(#contenido-faregas, .fg-modal) :where(input[type="checkbox"], input[type="radio"]) {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .faregas-shell :is(#contenido-faregas, .fg-modal) label:has(> :is(input[type="checkbox"], input[type="radio"])) {
+    min-height: 2.75rem;
+  }
+
+  .faregas-shell :is(#contenido-faregas, .fg-modal) label.flex:has(> :is(input[type="checkbox"], input[type="radio"])):not(.items-start) {
+    align-items: center;
+  }
+
+  .faregas-shell > div > header button {
+    min-height: 2.75rem;
+  }
+
+  .faregas-shell > div > header button:has(> svg:only-child),
+  .faregas-shell > div > header > div > div > button {
+    min-width: 2.75rem;
+  }
+
+  .faregas-shell aside nav a {
+    min-height: 2.75rem;
+  }
+}
+
+/* ---------- Teléfono: filtros y formularios en columna ---------- */
+@media (max-width: 639px) {
+  #contenido-faregas .fg-encabezado {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #contenido-faregas .fg-encabezado > :not(:first-child, svg, p),
+  #contenido-faregas .fg-encabezado > div:last-child {
+    justify-content: stretch;
+  }
+
+  #contenido-faregas .fg-encabezado button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Los formularios en dos o tres columnas pasan a una sola. */
+  :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :is(.grid-cols-2, .grid-cols-3):has(> :is(div, label) > :is(input:not([type="checkbox"], [type="radio"]), select, textarea)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :is(.grid-cols-2, .grid-cols-3):has(> :is(div, label) > :is(input:not([type="checkbox"], [type="radio"]), select, textarea)) > .col-span-2 {
+    grid-column: auto;
+  }
+
+  /* Las tablas con muchas columnas se leen deslizando dentro de la propia tabla. */
+  #contenido-faregas:not([data-vista="dashboard"]) table:has(> thead th:nth-child(6)) {
+    min-width: 52rem;
+  }
+
+  #contenido-faregas .fg-filtros > button {
+    width: auto;
+    flex: 1 1 8rem;
+  }
+
+  #contenido-faregas .fg-filtros > :is(div, label) > :is(input:not([type="checkbox"]), select) {
+    width: 100%;
+  }
+
+  #contenido-faregas:not([data-vista="dashboard"]) .fg-filtros > * {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .fg-pestanas > .fg-pestana.fg-pestana {
+    padding-inline: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faregas-shell :where(aside, main, button, a) {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* Los textos ocultos para lectores de pantalla se posicionan dentro del área que se desplaza. */
+#contenido-faregas {
+  position: relative;
+}

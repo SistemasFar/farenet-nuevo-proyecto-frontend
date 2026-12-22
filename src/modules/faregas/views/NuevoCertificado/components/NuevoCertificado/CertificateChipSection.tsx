@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Cpu, Loader2, ScanBarcode } from 'lucide-react';
 import { faregasCertificadosApi } from '../../../../services/faregas-certificados.api';
+import { limpiarNumeroChip } from '../../../Chips/chips-ingreso-masivo';
 
 interface ChipSeleccion {
   requiereChip: boolean;
@@ -13,8 +14,6 @@ interface ChipSeleccion {
     productoNombre: string;
   } | null;
 }
-
-const normalizar = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
 
 export function CertificateChipSection({ certificadoId }: { certificadoId?: number }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -48,7 +47,7 @@ export function CertificateChipSection({ certificadoId }: { certificadoId?: numb
   if (!seleccion?.requiereChip) return null;
 
   const guardar = async () => {
-    const limpio = normalizar(numero);
+    const limpio = limpiarNumeroChip(numero);
     if (!limpio) {
       setError('Escanee o escriba el código del chip.');
       return;
@@ -79,7 +78,7 @@ export function CertificateChipSection({ certificadoId }: { certificadoId?: numb
           <input
             ref={inputRef}
             value={numero}
-            onChange={(event) => { setNumero(normalizar(event.target.value)); setError(''); }}
+            onChange={(event) => { setNumero(limpiarNumeroChip(event.target.value)); setError(''); }}
             onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void guardar(); } }}
             disabled={seleccion.chip?.estado === 'VENDIDO'}
             className="h-11 w-full rounded-xl border-2 border-blue-200 bg-white pl-10 pr-3 font-mono font-bold capitalize outline-none focus:border-[#052a79] disabled:bg-slate-100"

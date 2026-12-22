@@ -1,3 +1,4 @@
+import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import type { MainLayoutContext } from './MainLayout';
@@ -91,10 +92,10 @@ export const ReportesFinancierosView: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-8">
+    <div className="w-full min-w-0 space-y-4 pb-8">
       <header className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
         <button type="button" onClick={() => navigate('/faregas/dashboard')} className="mb-3 text-sm font-semibold text-blue-700 hover:text-blue-900">← Volver al Dashboard</button>
-        <h1 className="text-2xl font-bold text-slate-900">Reportes financieros</h1>
+        <FaregasTitle className="text-slate-900">Reportes financieros</FaregasTitle>
         <p className="mt-1 text-sm text-slate-500">Selecciona el rango de fechas (máximo 30 días calendario), la sede y el reporte que necesitas.</p>
       </header>
 
@@ -132,7 +133,7 @@ export const ReportesFinancierosView: React.FC = () => {
           </button>
           {reporteSeleccionado && !reporteSeleccionado.disponible && <span className="text-sm font-medium text-amber-700">Próximamente</span>}
           {reporteSeleccionado?.disponible && !puedeExportar && <span className="text-sm text-slate-500">No tienes permiso para exportar este reporte.</span>}
-          {reporteSeleccionado?.disponible && puedeExportar && <span className="text-sm text-slate-500">{reporte === 'documentos' ? 'Reporte unificado: incluye todo el detalle de Documentos emitidos — Extendido (65 columnas fiscales/comerciales) + Auditoría financiera (consolidado: sede, cliente, certificado, chip, pagos, saldos, estados y totales). Sin pérdida de información de ninguno de los dos reportes. Para NC la fecha de emisión queda vacía; el período se filtra por fecha de aceptación y se muestra aparte.' : reporte === 'resumen' ? 'Efectividad = aceptados SUNAT en producción / documentos del período. DEMO y estados adicionales no se clasifican como aceptados; NC se filtran por aceptación, sin sustituir su fecha de emisión. Si el rango es parcial (no mes completo), se muestra como período personalizado.' : 'Incluye el Resumen Ejecutivo y el Detalle Operativo del Dashboard, con los mismos criterios de ventas emitidas.'}</span>}
+          {reporteSeleccionado?.disponible && puedeExportar && <span className="text-sm text-slate-500">{reporte === 'documentos' ? 'Reporte unificado: incluye todo el detalle de Documentos emitidos — Extendido (65 columnas fiscales/comerciales, más 10 de certificación por esquela al final) + Auditoría financiera (consolidado: sede, cliente, certificado, chip, pagos, saldos, estados y totales). Sin pérdida de información de ninguno de los dos reportes. Para NC la fecha de emisión queda vacía; el período se filtra por fecha de aceptación y se muestra aparte.' : reporte === 'resumen' ? 'Efectividad = aceptados SUNAT en producción / documentos del período. DEMO y estados adicionales no se clasifican como aceptados; NC se filtran por aceptación, sin sustituir su fecha de emisión. Si el rango es parcial (no mes completo), se muestra como período personalizado.' : 'Incluye el Resumen Ejecutivo y el Detalle Operativo del Dashboard, con los mismos criterios de ventas emitidas.'}</span>}
         </div>
       </section>
     </div>

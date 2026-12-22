@@ -82,9 +82,9 @@ export function ModalDetalleVentaChips({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-4xl">
+        <div className="fg-modal-cabecera">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Detalle de venta de productos</h2>
             <p className="text-xs text-slate-500">Operación #{operacionId} · Solo lectura</p>
@@ -94,7 +94,7 @@ export function ModalDetalleVentaChips({
           </button>
         </div>
 
-        <div className="overflow-y-auto p-5">
+        <div className="fg-modal-cuerpo">
           {loading && <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin" /> Cargando detalle...</div>}
           {!loading && error && <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {error}</div>}
 
@@ -210,7 +210,7 @@ export function ModalDetalleVentaChips({
                           className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-white transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <RefreshCw className={`h-4 w-4 ${reintentandoFacturacion ? 'animate-spin' : ''}`} />
-                          {reintentandoFacturacion ? 'REINTENTANDO...' : 'REINTENTAR COMPROBANTE'}
+                          {reintentandoFacturacion ? 'Reintentando...' : 'Reintentar comprobante'}
                         </button>
                         <p className="mt-1 text-xs text-slate-500">Reintenta el mismo comprobante reservado. No genera otra venta ni otro numero.</p>
                       </div>
@@ -223,9 +223,9 @@ export function ModalDetalleVentaChips({
         </div>
 
         {!loading && !error && detalle && (
-          <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+          <div className="fg-modal-pie">
             {detalle.facturacion?.enlacePdf && <a href={detalle.facturacion.enlacePdf} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"><FileText className="h-4 w-4" /> VER COMPROBANTE</a>}
-            <button type="button" onClick={onClose} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-bold text-white">CERRAR</button>
+            <button type="button" onClick={onClose} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-bold text-white">Cerrar</button>
           </div>
         )}
       </div>

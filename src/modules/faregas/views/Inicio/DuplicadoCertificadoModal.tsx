@@ -265,7 +265,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
     const tieneDuplicadosPrevios = Number(candidato.duplicadosEmitidosCount || 0) > 0;
     const confirmacion = await Swal.fire({
       title: '¿Confirmar solicitud?',
-      text: `¿Deseas solicitar un ${tieneDuplicadosPrevios ? 'nuevo ' : ''}duplicado del certificado ${candidato.numeroCertificado} por S/ 50.00? Se generará una nueva operación y su correspondiente comprobante de pago.`,
+      text: `¿Deseas solicitar un ${tieneDuplicadosPrevios ? 'nuevo ' : ''}duplicado del certificado ${candidato.numeroCertificado} por S/ 50.00? Se generará una nueva operación y su correspondiente comprobante de pago. El duplicado se emitirá con un número nuevo y el ${candidato.numeroCertificado} quedará anulado por reemplazo.`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#052a79',
@@ -644,9 +644,9 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
   const listaErroresCampos = Object.values(erroresCampos);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3" role="dialog" aria-modal="true" aria-label="Duplicado de certificado">
-      <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 bg-[#052a79] px-5 py-4 text-white">
+    <div className="fg-modal fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Duplicado de certificado">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-5xl">
+        <div className="fg-modal-cabecera">
           <div className="flex items-center gap-3">
             <Copy className="h-6 w-6" />
             <div>
@@ -657,7 +657,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
           <button type="button" onClick={onClose} className="rounded-lg p-2 hover:bg-white/10" aria-label="Cerrar"><X /></button>
         </div>
 
-        <div className="overflow-y-auto p-5">
+        <div className="fg-modal-cuerpo">
           {error && (
             <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
               {error}
@@ -689,11 +689,11 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
               </div>
               <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-600">PLACA</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-600">Placa</label>
                   <input value={placa} maxLength={10} onChange={(event) => setPlaca(event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))} onKeyDown={(event) => { if (event.key === 'Enter') void buscar(); }} placeholder="Ej. ABC123" className="w-full rounded-lg border border-slate-300 p-2.5 font-bold uppercase" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-600">TIPO DE CERTIFICADO</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-600">Tipo de certificado</label>
                   <select value={tipo} onChange={(event) => setTipo(event.target.value)} className="w-full rounded-lg border border-slate-300 p-2.5">
                     <option value="TODOS">Todos los tipos</option>
                     {tipos.map((item) => <option key={item.valor} value={item.valor}>{item.nombre}</option>)}
@@ -748,10 +748,10 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                 </div>
 
                 <div className="grid gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                  <label className="text-xs font-bold text-slate-600">DESDE
+                  <label className="text-xs font-bold text-slate-600">Desde
                     <input type="date" value={historialDesde} max={historialHasta || fechaHoy()} onChange={(event) => setHistorialDesde(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
                   </label>
-                  <label className="text-xs font-bold text-slate-600">HASTA
+                  <label className="text-xs font-bold text-slate-600">Hasta
                     <input type="date" value={historialHasta} min={historialDesde || undefined} max={fechaHoy()} onChange={(event) => setHistorialHasta(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
                   </label>
                   <button type="button" disabled={cargandoHistorial} onClick={() => void cargarPaginaHistorial(1)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#052a79] px-4 py-2 text-sm font-black text-white disabled:opacity-40">
@@ -783,7 +783,11 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                           <tr key={item.id} className="bg-white hover:bg-blue-50/40">
                             <td className="whitespace-nowrap px-4 py-3 text-slate-600">{textoFechaHora(item.fechaDisponible)}</td>
                             <td className="px-4 py-3 font-black text-slate-800">{item.placa}</td>
-                            <td className="px-4 py-3 font-bold text-[#052a79]">{item.numeroCertificado}</td>
+                            <td className="px-4 py-3 font-bold text-[#052a79]">
+                              {item.numeroCertificado}
+                              {item.numeroAnterior && <span className="block text-xs font-normal text-slate-500">Reemplaza al {item.numeroAnterior}</span>}
+                              {item.reemplazadoPor && <span className="block text-xs font-semibold text-red-700">Anulado, lo reemplaza el {item.reemplazadoPor}</span>}
+                            </td>
                             <td className="px-4 py-3 text-center">
                               <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-black text-[#052a79]">
                                 #{item.numeroDuplicado || 1}
@@ -834,7 +838,12 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                     )}
                   </div>
                   <p className="text-sm text-slate-600">Placa {solicitud.placa} · Fecha original {textoFecha(solicitud.fechaEmision)}</p>
-                  <p className="text-xs font-semibold text-slate-500">La fecha, número y contenido del certificado original no cambian.</p>
+                  <p className="text-xs font-semibold text-slate-500">
+                    {solicitud.estado !== 'DISPONIBLE'
+                      ? 'Al confirmar, el duplicado recibe un número nuevo y este queda anulado por reemplazo. La fecha y el contenido no cambian.'
+                      : solicitud.numeroAnterior ? `Reemplaza al ${solicitud.numeroAnterior}, anulado por emisión de duplicado. La fecha y el contenido no cambian.`
+                        : 'La fecha, número y contenido del certificado original no cambian.'}
+                  </p>
                 </div>
                 <div className="text-right"><p className="text-xs font-bold text-slate-500">PRECIO FIJO</p><p className="text-2xl font-black text-[#052a79]">S/ 50.00</p></div>
               </div>
@@ -855,7 +864,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                     )}
                     <fieldset disabled={procesando || facturacionIniciada} className="mt-3 grid gap-3 md:grid-cols-2">
                       <div>
-                        <label className="text-xs font-bold text-slate-600 block mb-1">COMPROBANTE</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1">Comprobante</label>
                         <select
                           id="duplicado-tipo-comprobante"
                           value={tipoComprobante}
@@ -894,7 +903,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-600 block mb-1">TIPO DE DOCUMENTO</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1">Tipo de documento</label>
                         <select
                           id="duplicado-tipo-documento"
                           value={tipoDocumento}
@@ -916,7 +925,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-600 block mb-1">NÚMERO DE DOCUMENTO</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1">Número de documento</label>
                         <input
                           id="duplicado-documento"
                           value={documento}
@@ -934,7 +943,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-600 block mb-1">NOMBRE / RAZÓN SOCIAL</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1">Nombre / razón social</label>
                         <input
                           id="duplicado-nombre"
                           value={nombre}
@@ -952,7 +961,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                       </div>
 
                       <div className="md:col-span-2">
-                        <label className="text-xs font-bold text-slate-600 block mb-1">DIRECCIÓN FISCAL</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1">Dirección fiscal</label>
                         <input
                           id="duplicado-direccion"
                           value={direccion}
@@ -970,7 +979,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-600 block mb-1">CORREO</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1">Correo</label>
                         <input
                           id="duplicado-email"
                           type="email"
@@ -988,7 +997,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-600 block mb-1">TELÉFONO</label>
+                        <label className="text-xs font-bold text-slate-600 block mb-1">Teléfono</label>
                         <input
                           id="duplicado-telefono"
                           value={telefono}
@@ -1009,7 +1018,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
 
                   {tipoComprobante === 'FACTURA' && (
                     <section className="space-y-2 rounded-xl border border-slate-200 p-4">
-                      <label className="block text-xs font-bold text-slate-600" htmlFor="duplicado-condicion">CONDICIÓN DE PAGO</label>
+                      <label className="block text-xs font-bold text-slate-600" htmlFor="duplicado-condicion">Condición de pago</label>
                       <select
                         id="duplicado-condicion"
                         value={condicionPago}
@@ -1341,7 +1350,9 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                 </>
               )}
 
-              {solicitud.estado === 'DISPONIBLE' && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="font-black text-emerald-800">Duplicado disponible</p><p className="text-sm text-emerald-700">El PDF conserva exactamente el certificado original, sin marcas de agua.</p></div>}
+              {solicitud.estado === 'DISPONIBLE' && (solicitud.reemplazadoPor
+                ? <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4"><p className="font-black text-red-800">Este duplicado ya no es válido</p><p className="text-sm text-red-700">Lo reemplazó el certificado {solicitud.reemplazadoPor}. El documento se muestra marcado como anulado.</p></div>
+                : <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="font-black text-emerald-800">Duplicado disponible</p><p className="text-sm text-emerald-700">{solicitud.numeroAnterior ? 'El PDF conserva el contenido del certificado, con su número nuevo y la referencia al anterior.' : 'El PDF conserva exactamente el certificado original, sin marcas de agua.'}</p></div>)}
 
               {solicitud.estado === 'DISPONIBLE' && (
                 <section className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
@@ -1364,7 +1375,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                 </section>
               )}
 
-              <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+              <div className="fg-modal-pie">
                 <button type="button" onClick={volverBusqueda} disabled={procesando} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-600">{solicitud.estado === 'DISPONIBLE' ? 'Volver al historial' : 'Volver'}</button>
                 {solicitud.estado !== 'DISPONIBLE' && (
                   <button

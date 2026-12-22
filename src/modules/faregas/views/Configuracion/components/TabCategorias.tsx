@@ -316,9 +316,9 @@ export default function TabCategorias() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl">
-            <h3 className="mb-4 text-xl font-bold text-[#052A79]">{mode === 'CREATE' ? 'Nuevo Tipo de Certificado' : 'Editar Tipo de Certificado'}</h3>
+        <div className="fg-modal fixed inset-0 z-50">
+          <div className="fg-modal-panel fg-modal-panel--relleno max-w-lg">
+            <div className="fg-modal-cabecera"><div><h3>{mode === 'CREATE' ? 'Nuevo Tipo de Certificado' : 'Editar Tipo de Certificado'}</h3></div></div>
             <form onSubmit={guardar} className="space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-semibold text-slate-700">Código</label>
@@ -338,7 +338,7 @@ export default function TabCategorias() {
                   onChange={(event) => setActual({ ...actual, descripcion: event.target.value })}
                   className="w-full rounded-lg border p-2" />
               </div>
-              <div className="flex justify-end gap-3 border-t pt-4">
+              <div className="fg-modal-pie">
                 <button type="button" disabled={saving} onClick={() => setShowModal(false)} className="rounded px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
                 <button type="submit" disabled={saving} className="rounded bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button>
               </div>

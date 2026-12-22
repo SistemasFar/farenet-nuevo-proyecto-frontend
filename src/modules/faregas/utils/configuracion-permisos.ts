@@ -9,7 +9,6 @@ const PERMISOS_IMPLICITOS: Record<string, readonly string[]> = {
   MENU_CONFIGURACION_SEDES: ['CONFIGURACION_SEDES'],
   MENU_CONFIGURACION_CATALOGO: ['CONFIGURACION_CATEGORIAS', 'CONFIGURACION_PRODUCTOS', 'CONFIGURACION_SERVICIOS'],
   MENU_CONFIGURACION_TARIFAS: ['CONFIGURACION_TARIFAS'],
-  MENU_CONFIGURACION_CORRELATIVOS: ['CONFIGURACION_SERIES'],
   MENU_CONFIGURACION_EMPRESAS: ['CONFIGURACION_EMPRESAS'],
 };
 
@@ -26,8 +25,8 @@ export const resolverPermisosConfiguracionFaregas = (permisos: readonly string[]
   const hasCategorias = tiene('CONFIGURACION_CATEGORIAS');
   const hasProductos = tiene('CONFIGURACION_PRODUCTOS');
   const hasTarifas = tiene('CONFIGURACION_TARIFAS');
-  // La API de series conserva el permiso propio de Facturación > Series.
-  const hasSeries = tiene('CONFIGURACION_SERIES') || tiene('MENU_FACTURACION_SERIES') || tiene('MENU_CONFIGURACION_CORRELATIVOS');
+  // Solo su propia casilla. Facturación > Series y el permiso antiguo CONFIGURACION_SERIES son independientes.
+  const hasCorrelativos = permisos.includes('MENU_CONFIGURACION_CORRELATIVOS');
   const hasEmpresas = tiene('CONFIGURACION_EMPRESAS');
   const hasCatalogo = hasCategorias || hasServicios || hasProductos;
   const tabs: ConfiguracionTabAutorizada[] = [];
@@ -35,7 +34,7 @@ export const resolverPermisosConfiguracionFaregas = (permisos: readonly string[]
   if (hasSedes) tabs.push({ id: 'SEDES', label: 'SEDES / CATEGORÍAS DMS' });
   if (hasCatalogo) tabs.push({ id: 'CATALOGO', label: 'CATÁLOGO' });
   if (hasTarifas) tabs.push({ id: 'TARIFAS', label: 'TARIFAS' });
-  if (hasSeries) tabs.push({ id: 'CORRELATIVOS', label: 'CORRELATIVOS' });
+  if (hasCorrelativos) tabs.push({ id: 'CORRELATIVOS', label: 'CORRELATIVOS' });
   if (hasEmpresas) tabs.push({ id: 'EMPRESAS', label: 'EMPRESAS' });
 
   return {
@@ -44,10 +43,9 @@ export const resolverPermisosConfiguracionFaregas = (permisos: readonly string[]
     hasCategorias,
     hasProductos,
     hasTarifas,
-    hasSeries,
     hasEmpresas,
     hasCatalogo,
-    hasCorrelativos: hasSeries,
+    hasCorrelativos,
     hasAnySubmodule: tabs.length > 0,
     tabs,
   };

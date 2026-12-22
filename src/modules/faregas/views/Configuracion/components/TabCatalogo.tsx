@@ -25,7 +25,7 @@ export default function TabCatalogo({ hasCategorias, hasServicios, hasProductos,
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-2 rounded-xl bg-slate-100 p-1 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="fg-pestanas">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
@@ -33,7 +33,7 @@ export default function TabCatalogo({ hasCategorias, hasServicios, hasProductos,
               key={tab.id} 
               type="button" 
               onClick={() => setActiveTab(tab.id)} 
-              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-3 text-xs font-bold transition ${activeTab === tab.id ? 'bg-[#052A79] text-white shadow' : 'text-slate-600 hover:bg-white'}`}
+              className="fg-pestana" data-activa={activeTab === tab.id}
             >
               <Icon size={17} /> {tab.label}
             </button>

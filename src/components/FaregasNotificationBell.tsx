@@ -14,6 +14,7 @@ import Swal from 'sweetalert2';
 import { io } from 'socket.io-client';
 import { HistorialNotificacionesModal } from './HistorialNotificacionesModal';
 import { faregasFetch } from '../modules/faregas/services/faregas-http-client';
+import { resolverPermisosConfiguracionFaregas } from '../modules/faregas/utils/configuracion-permisos';
 
 export interface NotificacionFaregas {
   id: number;
@@ -64,12 +65,30 @@ const SOCKET_URL = SOCKET_URL_RESUELTA || window.location.origin;
  * Se valida estrictamente el destino_navegacion recibido del backend.
  */
 const RUTAS_PERMITIDAS = ['/faregas/solicitudes-operacion', '/faregas/certificados'];
+/** Avisos de stock: abren Configuración > Correlativos en la sede y el tipo del aviso. */
+const RUTA_CONFIGURACION = '/faregas/configuracion';
+
+const esDestinoCorrelativos = (destino: string | null): boolean =>
+  destino === RUTA_CONFIGURACION || Boolean(destino?.startsWith(`${RUTA_CONFIGURACION}?tab=correlativos`));
+
+/** El backend lo vuelve a comprobar; aquí solo se evita llevar al usuario a una pantalla que no puede usar. */
+const puedeAbrirCorrelativos = (): boolean => {
+  try {
+    return resolverPermisosConfiguracionFaregas(JSON.parse(sessionStorage.getItem('faregasUser') || '{}')?.permisos || []).hasCorrelativos;
+  } catch {
+    return false;
+  }
+};
 
 const esRutaPermitida = (destino: string | null): boolean => {
   if (!destino || typeof destino !== 'string') return false;
   if (!destino.startsWith('/')) return false;
+  if (esDestinoCorrelativos(destino)) return true;
   return RUTAS_PERMITIDAS.some((prefijo) => destino === prefijo || destino.startsWith(`${prefijo}/`));
 };
+
+const rutaDestino = (destino: string): string =>
+  destino === RUTA_CONFIGURACION ? `${destino}?tab=correlativos` : destino;
 
 const formatearFechaHora = (valor: string): string => {
   try {
@@ -272,6 +291,16 @@ export function FaregasNotificationBell({
 
   const navigate = useNavigate();
 
+  const sinAccesoACorrelativos = useCallback((destino: string | null) => {
+    if (!esDestinoCorrelativos(destino) || puedeAbrirCorrelativos()) return false;
+    void Swal.fire({
+      icon: 'info',
+      title: 'Sin acceso a Correlativos',
+      text: 'Tu perfil recibe este aviso, pero no tiene habilitado Configuración, Correlativos.',
+    });
+    return true;
+  }, []);
+
   const manejarIr = useCallback(
     (notificacion: NotificacionFaregas) => {
       const destino = notificacion.destino_navegacion;
@@ -285,11 +314,12 @@ export function FaregasNotificationBell({
         });
         return;
       }
-      navigate(destino as string);
+      if (sinAccesoACorrelativos(destino)) return;
+      navigate(rutaDestino(destino as string));
       void marcarLeida(notificacion.id);
       setPanelOpen(false);
     },
-    [navigate, marcarLeida, setPanelOpen]
+    [navigate, marcarLeida, setPanelOpen, sinAccesoACorrelativos]
   );
 
   useEffect(() => {
@@ -344,30 +374,30 @@ export function FaregasNotificationBell({
       <button
         type="button"
         onClick={() => setPanelOpen((p) => !p)}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 text-white transition hover:bg-white/10"
+        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 text-white transition hover:bg-white/10"
         aria-label={`Notificaciones${sinLeer > 0 ? `, ${sinLeer} sin leer` : ''}`}
         aria-expanded={panelOpen}
       >
         <Bell className="h-5 w-5" />
         {sinLeer > 0 && (
-          <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 border-2 border-[#0033a0]" />
+          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
         )}
-        {sinLeer > 0 && sinLeer <= 9 && (
-          <span className="absolute top-0 right-0 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
-            {sinLeer}
+        {sinLeer > 0 && (
+          <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#0033a0] bg-red-600 px-1 text-[10px] font-bold leading-none text-white">
+            {sinLeer > 99 ? '99+' : sinLeer}
           </span>
         )}
       </button>
 
       {panelOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-xl text-slate-800">
-          <div className="flex items-center justify-between mb-3">
+        <div role="region" aria-label="Panel de notificaciones" className="faregas-header-popover fg-notificaciones absolute right-0 z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-xl text-slate-800">
+          <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-3">
             <h3 className="text-sm font-black">Notificaciones</h3>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-4">
               <button
                 type="button"
                 onClick={() => { setPanelOpen(false); setHistorialOpen(true); }}
-                className="text-xs text-slate-500 hover:text-slate-700 underline"
+                className="min-h-9 text-xs text-slate-600 underline hover:text-slate-800"
               >
                 Ver historial
               </button>
@@ -375,7 +405,7 @@ export function FaregasNotificationBell({
                 <button
                   type="button"
                   onClick={marcarTodasLeidas}
-                  className="text-xs text-blue-600 hover:text-blue-700 underline"
+                  className="min-h-9 text-xs text-blue-700 underline hover:text-blue-800"
                 >
                   Marcar todas como leídas
                 </button>
@@ -390,7 +420,7 @@ export function FaregasNotificationBell({
           ) : (
             <>
               {error && (
-                <div className="mb-2 rounded-lg border border-amber-100 bg-amber-50 p-2 text-xs text-amber-800">
+                <div className="mb-2 shrink-0 rounded-lg border border-amber-100 bg-amber-50 p-2 text-xs text-amber-800">
                   {error}
                   <button
                     type="button"
@@ -407,28 +437,36 @@ export function FaregasNotificationBell({
                   No tienes notificaciones
                 </p>
               ) : (
-                <div className="max-h-[320px] overflow-y-auto pr-1 space-y-2">
+                <div className="fg-notificaciones-lista space-y-2 pr-1" tabIndex={0} role="group" aria-label="Lista de notificaciones">
                   {notificaciones.map((n) => (
                     <div
                       key={n.id}
                       className={`rounded-lg border p-2 text-sm cursor-pointer hover:bg-slate-50 transition ${
                         !n.leida ? 'border-blue-100 bg-blue-50' : 'border-slate-200 bg-white'
                       }`}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => manejarIr(n)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          manejarIr(n);
+                        }
+                      }}
                     >
-                      <div className="flex justify-between mb-1">
+                      <div className="mb-1 flex items-start justify-between gap-2">
                         <span
                           className={`font-bold text-slate-800 ${!n.leida ? 'text-blue-700' : ''}`}
                         >
                           {n.titulo}
                         </span>
                         <span
-                          className={`text-[10px] font-bold rounded-full px-2 py-0.5 ${claseEstado(n.leida)}`}
+                          className={`shrink-0 text-[10px] font-bold rounded-full px-2 py-0.5 ${claseEstado(n.leida)}`}
                         >
                           {textoEstado(n.leida)}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-600 mb-1 line-clamp-2">
+                      <p className="faregas-notificacion-texto text-slate-600 mb-1 line-clamp-2">
                         {n.mensaje}
                       </p>
                       {(n.solicitante_nombre || n.certificado_numero || n.comprobante_numero) && (
@@ -440,7 +478,7 @@ export function FaregasNotificationBell({
                           {n.solicitud_tipo_operacion && <span>Op: {n.solicitud_tipo_operacion}</span>}
                         </div>
                       )}
-                      <div className="flex justify-between text-[10px] text-slate-400 mt-1">
+                      <div className="flex justify-between text-[10px] text-slate-500 mt-1">
                         <span>{n.planta_key || '-'}</span>
                         <span>{formatearFechaHora(n.fecha_creacion)}</span>
                       </div>
@@ -457,8 +495,8 @@ export function FaregasNotificationBell({
       abierto={historialOpen}
       onCerrar={() => setHistorialOpen(false)}
       onIr={(destino, id) => {
-        if (destino) {
-          navigate(destino);
+        if (destino && !sinAccesoACorrelativos(destino)) {
+          navigate(rutaDestino(destino));
           void marcarLeida(id);
         }
         setHistorialOpen(false);

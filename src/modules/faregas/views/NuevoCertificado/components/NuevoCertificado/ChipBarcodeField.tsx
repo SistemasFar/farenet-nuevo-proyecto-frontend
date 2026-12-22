@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, ScanBarcode } from 'lucide-react';
 import { faregasChipsApi } from '../../../../services/faregas-chips.api';
+import { limpiarNumeroChip, numeroChipValido } from '../../../Chips/chips-ingreso-masivo';
 
 interface ChipBarcodeFieldProps {
   value: string;
@@ -12,11 +13,6 @@ type Validacion = {
   tipo: 'neutral' | 'cargando' | 'correcto' | 'error';
   mensaje: string;
 };
-
-const limpiarNumero = (value: string) => value
-  .toUpperCase()
-  .replace(/[^A-Z0-9]/g, '')
-  .slice(0, 15);
 
 const mensajeNoDisponible = (codigo: string, plantaNombre?: string, estado?: string) => {
   if (codigo === 'CHIP_NO_ENCONTRADO') return 'El código no está registrado en el inventario.';
@@ -48,13 +44,13 @@ export function ChipBarcodeField({ value, certificadoId, onChange }: ChipBarcode
   }, [value]);
 
   const validar = async () => {
-    const numero = limpiarNumero(value);
+    const numero = limpiarNumeroChip(value);
     if (!numero) {
       setValidacion({ tipo: 'error', mensaje: 'Escanee o escriba el número del chip.' });
       return;
     }
-    if (!/^[A-Z0-9]{1,15}$/.test(numero)) {
-      setValidacion({ tipo: 'error', mensaje: 'El número debe ser alfanumérico y tener máximo 15 caracteres.' });
+    if (!numeroChipValido(numero)) {
+      setValidacion({ tipo: 'error', mensaje: 'El código del chip admite hasta 120 letras, números, puntos, guiones o barras.' });
       return;
     }
 
@@ -90,7 +86,7 @@ export function ChipBarcodeField({ value, certificadoId, onChange }: ChipBarcode
     <div>
       <label className="mb-1 block text-xs font-bold text-slate-500">
         N° CHIP <span className="text-red-500">*</span>{' '}
-        <span className="font-normal text-slate-400">(código de barras, máx. 15)</span>
+        <span className="font-normal text-slate-400">(código de barras)</span>
       </label>
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
@@ -99,14 +95,13 @@ export function ChipBarcodeField({ value, certificadoId, onChange }: ChipBarcode
             ref={inputRef}
             name="numeroChip"
             value={value}
-            onChange={(event) => onChange(limpiarNumero(event.target.value))}
+            onChange={(event) => onChange(limpiarNumeroChip(event.target.value))}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
                 void validar();
               }
             }}
-            maxLength={15}
             autoComplete="off"
             className={`w-full rounded-lg border-2 py-2 pl-10 pr-3 font-mono font-bold capitalize text-slate-800 outline-none transition-colors ${color}`}
             placeholder="ESCANEE EL CHIP"

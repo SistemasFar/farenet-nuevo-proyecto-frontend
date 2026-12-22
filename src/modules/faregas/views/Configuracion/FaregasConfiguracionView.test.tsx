@@ -63,11 +63,11 @@ describe('FaregasConfiguracionView', () => {
     expect(host.textContent).toContain('CONTENIDO CORRELATIVOS');
   });
 
-  it('muestra Correlativos a CONTADOR cuando tiene MENU_FACTURACION_SERIES, permiso aceptado por la API', async () => {
+  it('no abre Correlativos con MENU_FACTURACION_SERIES: hace falta la casilla Correlativos del perfil', async () => {
     await renderWithPermissions(['MENU_CONFIGURACION', 'MENU_FACTURACION_SERIES']);
 
-    expect(labels()).toEqual(['CORRELATIVOS']);
-    expect(host.textContent).toContain('CONTENIDO CORRELATIVOS');
+    expect(labels()).not.toContain('CORRELATIVOS');
+    expect(host.textContent).not.toContain('CONTENIDO CORRELATIVOS');
   });
 
   it('muestra todas las secciones de SISTEMAS que tienen permiso operativo', async () => {
@@ -82,7 +82,7 @@ describe('FaregasConfiguracionView', () => {
       'CONFIGURACION_TARIFAS',
     ]);
 
-    expect(labels()).toEqual(['SEDES / CATEGORÍAS DMS', 'CATÁLOGO', 'TARIFAS', 'CORRELATIVOS', 'EMPRESAS']);
+    expect(labels()).toEqual(['SEDES / CATEGORÍAS DMS', 'CATÁLOGO', 'TARIFAS', 'EMPRESAS']);
   });
 
   it('Sedes no abre la pestaña Empresas', async () => {

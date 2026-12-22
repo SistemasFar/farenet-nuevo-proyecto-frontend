@@ -13,14 +13,24 @@ import {
 
 describe('FAREGAS — MEJORAS WIZARD NUEVO CERTIFICADO', () => {
   describe('Titular obligatorio antes de facturar', () => {
-    it('bloquea un titular GLP con nombre pero sin número de documento', () => {
+    it('acepta al titular principal GLP con nombre y sin documento', () => {
       const errores = validarTitulares([{
         tipoDocumento: 'DNI',
         nroDocumento: '',
         nombreRazonSocial: 'HYDRANSA E.I.R.L.',
       }], 'GLP_ANUAL');
 
-      expect(errores['titular.0.nroDocumento']).toContain('número de documento');
+      expect(errores).toEqual({});
+    });
+
+    it('exige nombre al titular principal y conserva el documento obligatorio del secundario', () => {
+      const errores = validarTitulares([
+        { nombreRazonSocial: '' },
+        { nombreRazonSocial: 'Otro titular', tipoDocumento: 'DNI', nroDocumento: '' },
+      ], 'CONFORMIDAD');
+      expect(errores['titular.0.nombreRazonSocial']).toBeDefined();
+      expect(errores['titular.0.nroDocumento']).toBeUndefined();
+      expect(errores['titular.1.nroDocumento']).toBeDefined();
     });
 
     it('acepta el titular GLP cuando tipo, documento y razón social están completos', () => {

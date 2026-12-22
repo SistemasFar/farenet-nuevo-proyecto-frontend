@@ -143,11 +143,9 @@ export default function TabFormatos() {
       </div>
 
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
-            <h3 className="mb-4 text-xl font-bold text-[#052A79]">
-              {formatoPadreParaCrear ? 'Nueva Variante de Formato' : 'Nuevo Formato'}
-            </h3>
+        <div className="fg-modal fixed inset-0 z-50">
+          <div className="fg-modal-panel fg-modal-panel--relleno max-w-md">
+            <div className="fg-modal-cabecera"><div><h3>{formatoPadreParaCrear ? 'Nueva Variante de Formato' : 'Nuevo Formato'}</h3></div></div>
             {formatoPadreParaCrear && (
               <div className="mb-4 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-800">
                 <span className="font-semibold">Basado en:</span> {formatoPadreParaCrear.nombre} ({formatoPadreParaCrear.codigo})<br />
@@ -169,7 +167,7 @@ export default function TabFormatos() {
                   placeholder="Ej: Inspección de Taller"
                   className="w-full rounded-lg border p-2" />
               </div>
-              <div className="flex justify-end gap-3 border-t pt-4">
+              <div className="fg-modal-pie">
                 <button type="button" disabled={saving} onClick={() => { setShowCreateModal(false); setFormatoPadreParaCrear(null); }} className="rounded px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
                 <button type="submit" disabled={saving} className="rounded bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button>
               </div>

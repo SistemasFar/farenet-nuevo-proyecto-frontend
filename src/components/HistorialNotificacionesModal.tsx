@@ -209,9 +209,9 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-3" role="dialog" aria-modal="true" aria-labelledby="historial-notificaciones-titulo">
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <header className="flex items-start justify-between gap-4 bg-[#052A79] px-5 py-4 text-white">
+    <div className="fg-modal fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-labelledby="historial-notificaciones-titulo">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-4xl">
+        <header className="fg-modal-cabecera">
           <div>
             <h2 id="historial-notificaciones-titulo" className="font-black">HISTORIAL DE NOTIFICACIONES</h2>
             <p className="text-xs text-blue-100">Todas las notificaciones del usuario, incluidas las ya atendidas y leídas.</p>
@@ -222,7 +222,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
         </header>
 
         <div className="border-b bg-slate-50 p-4">
-          <div className="flex flex-wrap gap-3">
+          <div className="fg-filtros flex flex-wrap gap-3">
             <div className="flex-1 min-w-[200px]">
               <label className="mb-1 block text-xs font-bold text-slate-500">
                 BUSCAR POR NOMBRE, USUARIO, CERTIFICADO, COMPROBANTE O SEDE
@@ -258,7 +258,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
                 className="w-full rounded-lg border border-slate-300 bg-white py-2 px-3 text-sm text-slate-900 [color-scheme:light]"
               />
             </div>
-            <div className="flex items-end gap-2">
+            <div className="flex flex-wrap items-end gap-2">
               <button
                 type="button"
                 onClick={buscar}
@@ -297,7 +297,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="fg-modal-cuerpo">
           {cargando && notificaciones.length === 0 ? (
             <div className="flex items-center justify-center h-32 text-sm text-slate-500">
               <Loader2 className="h-5 w-5 animate-spin mr-2" /> Cargando historial…

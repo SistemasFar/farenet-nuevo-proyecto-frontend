@@ -11,12 +11,58 @@ interface RectificacionConfirmacionStepProps {
   setMotivo: (valor: string) => void;
   observaciones: string;
   setObservaciones: (valor: string) => void;
+  puedeSolicitar: boolean;
+  puedeDirecta: boolean;
 }
 
-const formatearValor = (valor: unknown) => {
+const etiquetas: Record<string, string> = {
+  combustible: 'Combustible',
+  numero_ruedas: 'Número de ruedas',
+  vigencia_hasta: 'Vigencia hasta',
+  componentes: 'Componentes',
+  componente: 'Componente',
+  capacidad_litros: 'Capacidad (L)',
+  mes_fabricacion: 'Mes de fabricación',
+  anio_fabricacion: 'Año de fabricación',
+  numero_serie: 'Número de serie'
+};
+
+const etiqueta = (campo: string) => etiquetas[campo] || campo.replace(/^./, letra => letra.toUpperCase()).replace(/_/g, ' ');
+
+const formatearFecha = (valor: string) => valor.replace(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/, '$3/$2/$1');
+
+const formatearValor = (valor: unknown): string => {
   if (valor === null || valor === undefined || valor === '') return '—';
-  if (typeof valor === 'object') return JSON.stringify(valor);
-  return String(valor);
+  if (valor === true || valor === false) return valor ? 'Sí' : 'No';
+  if (Array.isArray(valor)) return valor.map(formatearValor).join(' · ') || '—';
+  if (typeof valor === 'object') {
+    return Object.entries(valor).map(([campo, contenido]) => `${etiqueta(campo)}: ${formatearValor(contenido)}`).join(' · ') || '—';
+  }
+  return formatearFecha(String(valor));
+};
+
+type Componente = Record<string, unknown>;
+const porOrden = (valor: unknown) => new Map(
+  (Array.isArray(valor) ? valor : [])
+    .filter((fila): fila is Componente => Boolean(fila) && typeof fila === 'object')
+    .map((fila, indice) => [String(fila.orden ?? indice + 1), fila])
+);
+
+const desglosarComponentes = (original: unknown, propuesto: unknown) => {
+  const anteriores = porOrden(original);
+  const nuevos = porOrden(propuesto);
+  return [...new Set([...anteriores.keys(), ...nuevos.keys()])].flatMap(orden => {
+    const anterior = anteriores.get(orden) ?? {};
+    const nuevo = nuevos.get(orden) ?? {};
+    const nombre = nuevo.componente || anterior.componente || 'Componente';
+    return [...new Set([...Object.keys(anterior), ...Object.keys(nuevo)])]
+      .filter(campo => campo !== 'orden' && formatearValor(anterior[campo]) !== formatearValor(nuevo[campo]))
+      .map(campo => ({
+        campo: `Componentes · ${orden}. ${nombre} · ${etiqueta(campo)}`,
+        valorOriginal: anterior[campo],
+        valorPropuesto: nuevo[campo]
+      }));
+  });
 };
 
 export function RectificacionConfirmacionStep({
@@ -25,10 +71,21 @@ export function RectificacionConfirmacionStep({
   motivo,
   setMotivo,
   observaciones,
-  setObservaciones
+  setObservaciones,
+  puedeSolicitar,
+  puedeDirecta
 }: RectificacionConfirmacionStepProps) {
+  const numeroNuevo = preview?.numeroNuevo?.numeroPrevisto || contexto?.numeroNuevo?.numeroPrevisto;
   const diferencias = preview?.diferencias || [];
   const advertencias = preview?.advertencias || [];
+  const flujo = puedeDirecta && puedeSolicitar
+    ? ['Solicitud o aplicación directa', 'Envíe la solicitud para aprobación o, con su permiso, aplíquela al confirmar.']
+    : puedeDirecta ? ['Aplicación directa', 'Se guardará y emitirá el PDF corregido al confirmar.']
+      : puedeSolicitar ? ['Solicitud con aprobación', 'Quedará pendiente. El certificado no cambia hasta que se apruebe y ejecute.']
+        : ['Sin permiso', 'Su perfil no puede solicitar ni aplicar rectificaciones.'];
+  const filas = diferencias.flatMap(diferencia => diferencia.campo === 'componentes'
+    ? desglosarComponentes(diferencia.valorOriginal, diferencia.valorPropuesto)
+    : [{ ...diferencia, campo: etiqueta(diferencia.campo) }]);
 
   return (
     <div className="space-y-5 animate-in fade-in slide-in-from-bottom-4">
@@ -37,8 +94,12 @@ export function RectificacionConfirmacionStep({
         <div>
           <h3 className="text-xl font-black text-red-900">Confirmar rectificación del certificado</h3>
           <p className="mt-1 text-sm font-semibold text-red-800">
-            Se conservarán el número DG <strong>{contexto?.certificado.numeroCertificado || '—'}</strong>, la fecha de emisión
-            <strong> {contexto?.certificado.fechaEmision || '—'}</strong>, el tipo de certificado y el comprobante electrónico asociado.
+            {puedeDirecta ? 'El certificado' : 'Al ejecutarse la solicitud, el certificado'} <strong>{contexto?.certificado.numeroCertificado || '—'}</strong> quedará anulado por reemplazo y se emitirá
+            {numeroNuevo ? <> el <strong>{numeroNuevo}</strong></> : ' uno nuevo'}. Si otro usuario emite antes, se asignará el número siguiente.
+          </p>
+          <p className="mt-1 text-sm font-semibold text-red-800">
+            Se conservan la fecha de emisión <strong>{formatearValor(contexto?.certificado.fechaEmision)}</strong>, el tipo de certificado y el
+            comprobante electrónico asociado.
           </p>
         </div>
       </div>
@@ -46,18 +107,18 @@ export function RectificacionConfirmacionStep({
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Flujo</p>
-            <p className="mt-1 text-sm font-bold text-emerald-700">Aplicación directa</p>
-            <p className="mt-1 text-xs text-slate-500">Se guardará y emitirá el PDF corregido al confirmar.</p>
+            <p className="mt-1 text-sm font-bold text-emerald-700">{flujo[0]}</p>
+            <p className="mt-1 text-xs text-slate-500">{flujo[1]}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Efecto fiscal</p>
           <p className="mt-1 text-sm font-bold text-emerald-700">Ninguno</p>
-          <p className="mt-1 text-xs text-slate-500">No genera comprobantes, notas, pagos ni consumo de correlativos.</p>
+          <p className="mt-1 text-xs text-slate-500">No genera comprobantes, notas ni pagos.</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Versiones</p>
-          <p className="mt-1 text-sm font-bold text-slate-800">Historial inmutable</p>
-          <p className="mt-1 text-xs text-slate-500">El PDF anterior se conserva y se genera un PDF corregido.</p>
+          <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Correlativos y hojas</p>
+          <p className="mt-1 text-sm font-bold text-slate-800">Consume uno nuevo</p>
+          <p className="mt-1 text-xs text-slate-500">Se usa un correlativo y una hoja nuevos. El PDF anterior se conserva en el historial.</p>
         </div>
       </div>
 
@@ -78,7 +139,7 @@ export function RectificacionConfirmacionStep({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
-              {diferencias.map((diferencia, indice) => (
+              {filas.map((diferencia, indice) => (
                 <tr key={`${diferencia.campo}-${indice}`}>
                   <td className="px-4 py-2 font-bold text-slate-700">{diferencia.campo}</td>
                   <td className="max-w-[220px] break-words px-4 py-2 text-slate-500">{formatearValor(diferencia.valorOriginal)}</td>
@@ -96,6 +157,13 @@ export function RectificacionConfirmacionStep({
           </table>
         </div>
       </div>
+
+      {puedeSolicitar && contexto?.rectificacionActiva && (
+        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+          Ya existe la solicitud de rectificación #{contexto.rectificacionActiva.id} en curso, registrada por {contexto.rectificacionActiva.usuarioSolicitante}.
+          No se puede enviar otra hasta que se resuelva.
+        </div>
+      )}
 
       {advertencias.length > 0 && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
@@ -149,7 +217,7 @@ export function RectificacionConfirmacionStep({
       </div>
 
       <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-        <Clock3 className="h-4 w-4" /> Los cambios se aplicarán al confirmar y quedarán registrados con usuario, fecha, motivo y versión.
+        <Clock3 className="h-4 w-4" /> {puedeDirecta ? 'Los cambios quedarán registrados' : 'La solicitud y su decisión quedarán registradas'} con usuario, fecha, motivo y versión.
       </div>
     </div>
   );

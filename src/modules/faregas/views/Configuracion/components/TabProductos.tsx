@@ -446,7 +446,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
           </div>}
       </div>
 
-      {modal && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"><div className="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-white p-6 shadow-2xl"><h3 className="mb-2 text-xl font-bold text-[#052A79]">{mode === 'CREATE' ? 'Nuevo producto fiscal' : 'Editar producto fiscal'}</h3><p className="mb-4 text-sm text-slate-600">Maestro comercial/fiscal. La sede o Categoría DMS se obtiene de Operación y Formatos; aquí no se crea una relación paralela.</p><form onSubmit={guardar} className="space-y-5">
+      {modal && <div className="fg-modal fixed inset-0 z-50"><div className="fg-modal-panel fg-modal-panel--amplia fg-modal-panel--relleno max-w-5xl"><div className="fg-modal-cabecera"><div><h3>{mode === 'CREATE' ? 'Nuevo producto fiscal' : 'Editar producto fiscal'}</h3><p>Maestro comercial/fiscal. La sede o Categoría DMS se obtiene de Operación y Formatos; aquí no se crea una relación paralela.</p></div></div><form onSubmit={guardar} className="space-y-5">
         <section className="rounded-xl border border-slate-200 p-4">
           <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#052A79]">Identificación</h4>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -559,7 +559,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
               </label>
             </div>
           )}<p className="mt-2 text-xs text-slate-500">El precio del chip se resuelve desde la configuración del tipo de chip; no se duplica aquí.</p></div>
-        <div className="flex justify-end gap-3 border-t pt-4"><button type="button" disabled={saving} onClick={() => setModal(false)} className="rounded px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button><button type="submit" disabled={saving} className="rounded bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button></div>
+        <div className="fg-modal-pie"><button type="button" disabled={saving} onClick={() => setModal(false)} className="rounded px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button><button type="submit" disabled={saving} className="rounded bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button></div>
       </form></div></div>}
     </div>
   );

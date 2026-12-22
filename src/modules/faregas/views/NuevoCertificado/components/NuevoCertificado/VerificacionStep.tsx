@@ -413,7 +413,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
           <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl shadow-green-200">
             <FileCheck2 className="w-10 h-10 text-white" />
           </div>
-          <h2 className="text-3xl font-black text-green-800 capitalize tracking-tight mb-2">
+          <h2 className="text-3xl font-black text-green-800 tracking-tight mb-2">
             Certificado Emitido
           </h2>
           <p className="text-green-600 font-medium mb-8">
@@ -423,16 +423,16 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
           <div className="bg-white rounded-xl border border-green-100 p-6 inline-block min-w-[300px] shadow-sm">
             <div className="space-y-4 text-left">
               <div>
-                <div className="text-xs font-bold text-slate-400 capitalize tracking-wider mb-1">Número de Certificado</div>
+                <div className="text-xs font-bold text-slate-400 tracking-wider mb-1">Número de Certificado</div>
                 <div className="text-2xl font-black text-[#052a79]">{resultadoVisible?.numero_certificado || 'CERTIFICADO EMITIDO'}</div>
               </div>
               <div className="grid grid-cols-2 gap-6 pt-4 border-t border-slate-100">
                 <div>
-                  <div className="text-xs font-bold text-slate-400 capitalize tracking-wider mb-1">Estado</div>
+                  <div className="text-xs font-bold text-slate-400 tracking-wider mb-1">Estado</div>
                   <div className="text-sm font-bold text-green-600 bg-green-50 px-2 py-1 rounded inline-block">{resultadoVisible?.estado || 'EMITIDO'}</div>
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-400 capitalize tracking-wider mb-1">Fecha Emisión</div>
+                  <div className="text-xs font-bold text-slate-400 tracking-wider mb-1">Fecha Emisión</div>
                   <div className="text-sm font-bold text-slate-700">{resultadoVisible?.fecha_emision ? new Date(resultadoVisible.fecha_emision).toLocaleDateString() : '—'}</div>
                 </div>
               </div>
@@ -653,7 +653,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
         {/* RESUMEN GENERAL Y VEHÍCULO */}
         <div className="space-y-6">
           <div className="bg-white border-2 border-slate-200 rounded-2xl p-6">
-            <h4 className="text-sm font-bold text-slate-700 capitalize tracking-wider mb-4 pb-2 border-b">1. Resumen General</h4>
+            <h4 className="text-sm font-bold text-slate-700 tracking-wider mb-4 pb-2 border-b">1. Resumen General</h4>
             <div className="grid grid-cols-2 gap-y-3 text-sm">
               <div className="text-slate-500 font-semibold">Tipo:</div>
               <div className="font-bold text-slate-800 capitalize">{tipoCertificado}</div>
@@ -668,12 +668,12 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
               <div className="text-slate-500 font-semibold">Categoría:</div>
               <div className="font-bold text-slate-800 capitalize">{formCaja.categoria}</div>
               <div className="text-slate-500 font-semibold">Estado:</div>
-              <div className="font-bold text-slate-500 capitalize bg-slate-100 px-2 py-0.5 rounded inline-block w-max">BORRADOR</div>
+              <div className="font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded inline-block w-max">BORRADOR</div>
             </div>
           </div>
 
           <div className="bg-white border-2 border-slate-200 rounded-2xl p-6">
-            <h4 className="text-sm font-bold text-slate-700 capitalize tracking-wider mb-4 pb-2 border-b">2. Datos Básicos del Vehículo</h4>
+            <h4 className="text-sm font-bold text-slate-700 tracking-wider mb-4 pb-2 border-b">2. Datos Básicos del Vehículo</h4>
             <div className="grid grid-cols-2 gap-y-3 text-sm">
               <div className="text-slate-500 font-semibold">Marca:</div>
               <div className="font-bold text-slate-800 capitalize">{formVehiculo.marca || '-'}</div>
@@ -690,7 +690,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
 
           {/* DATOS ESPECÍFICOS SEGÚN TIPO */}
           <div className="bg-blue-50 border-2 border-blue-100 rounded-2xl p-6">
-            <h4 className="text-sm font-bold text-[#052a79] capitalize tracking-wider mb-4 pb-2 border-b border-blue-200">
+            <h4 className="text-sm font-bold text-[#052a79] tracking-wider mb-4 pb-2 border-b border-blue-200">
               3. Especificaciones {tipoCertificado}
             </h4>
             
@@ -742,7 +742,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
         {/* FACTURACIÓN Y PAGOS */}
         <div className="space-y-6">
           <div className="bg-white border-2 border-slate-200 rounded-2xl p-6">
-            <h4 className="text-sm font-bold text-slate-700 capitalize tracking-wider mb-4 pb-2 border-b">4. Facturación</h4>
+            <h4 className="text-sm font-bold text-slate-700 tracking-wider mb-4 pb-2 border-b">4. Facturación</h4>
             <div className="grid grid-cols-2 gap-y-3 text-sm">
               <div className="text-slate-500 font-semibold">Comprobante:</div>
               <div className="font-bold text-slate-800 capitalize">{facturacion?.nroComprobante || formFacturacion.tipoDocFac || '-'}</div>
@@ -760,7 +760,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
           </div>
 
           <div className="bg-white border-2 border-slate-200 rounded-2xl p-6">
-            <h4 className="text-sm font-bold text-slate-700 capitalize tracking-wider mb-4 pb-2 border-b">5. Pago Registrado</h4>
+            <h4 className="text-sm font-bold text-slate-700 tracking-wider mb-4 pb-2 border-b">5. Pago Registrado</h4>
             {pagosAgregados.length === 0 ? (
               <div className="flex items-center gap-2 text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-200">
                 <AlertCircle className="w-5 h-5" />
@@ -777,7 +777,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
                   ))}
                 </div>
                 <div className="flex justify-between items-center pt-2 border-t">
-                  <span className="font-bold text-slate-700 capitalize">Total Pagado:</span>
+                  <span className="font-bold text-slate-700">Total Pagado:</span>
                   <span className="font-black text-[#052a79] text-lg">S/ {totalPagado.toFixed(2)}</span>
                 </div>
               </div>

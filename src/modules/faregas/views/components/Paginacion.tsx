@@ -80,7 +80,7 @@ export function Paginacion({
           disabled={!hayAnterior || deshabilitado}
           className={claseBoton}
         >
-          ANTERIOR
+          Anterior
         </button>
         <span className="text-xs font-bold text-slate-700">
           Página {totalPages === 0 ? 0 : page} de {totalPages}
@@ -91,7 +91,7 @@ export function Paginacion({
           disabled={!haySiguiente || deshabilitado}
           className={claseBoton}
         >
-          SIGUIENTE
+          Siguiente
         </button>
       </div>
     </div>

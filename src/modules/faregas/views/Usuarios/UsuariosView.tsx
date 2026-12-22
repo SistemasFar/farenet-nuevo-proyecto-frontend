@@ -1,10 +1,21 @@
+import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useState, useEffect, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, Download, Edit, Eye, EyeOff, FileSpreadsheet, Key, Loader2, Lock, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react';
 import { faregasUsuariosApi } from '../../services/faregas-usuarios.api';
 import type { MaestroUsuario } from '../../types/faregas-api';
+import { EditorPermisosPerfil, EditorSedesPerfil, type ModuloPermisos, type OpcionPermiso, type SedePerfil } from './EditorAsignacionesPerfil';
+import {
+  AYUDAS_FUNCIONALES, INCLUIDOS_POR_SUBMODULO, MODULOS_PERMISOS, MODULO_OTROS, NOMBRES_FUNCIONALES, moduloPorPrefijo,
+} from './estructuraPermisosPerfil';
 import {
   diferenciasPermisosPerfil,
   esPermisoSensible,
+  AVISOS_CORRELATIVOS,
+  MENU_CORRELATIVOS,
+  OPERACIONES_CORRELATIVOS,
+  REQUISITO_CENTRAL,
+  dependientesCentral,
+  PERMISOS_ESQUELA_PERFIL,
   filtrarPermisosDelCatalogo,
   filtrarPermisosVigentes,
 } from './permisosSensibles';
@@ -44,7 +55,7 @@ export function UsuariosView() {
   const [activeTab, setActiveTab] = useState<'usuarios' | 'perfiles'>('usuarios');
   const [usuarios, setUsuarios] = useState<any[]>([]);
   const [perfiles, setPerfiles] = useState<any[]>([]);
-  const [plantas, setPlantas] = useState<any[]>([]);
+  const [plantas, setPlantas] = useState<SedePerfil[]>([]);
   const [permisos, setPermisos] = useState<PermisoPerfil[]>([]);
   const permisosInicialesPerfil = useRef<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -655,12 +666,6 @@ ${separador}
     'MENU_CHIPS_VENTAS'
   ] as const;
   const PERMISO_CHIPS = 'MENU_CHIPS';
-  const NOMBRES_MENU_INVENTARIO: Record<string, string> = {
-    MENU_CHIPS: 'Inventario',
-    MENU_CHIPS_INVENTARIO: 'Inventario',
-    MENU_CHIPS_TIPOS: 'Tipos de producto',
-    MENU_CHIPS_VENTAS: 'Ventas'
-  };
 
   const SUBMODULOS_FACTURACION = [
     'MENU_FACTURACION_SERIES',
@@ -731,7 +736,28 @@ ${separador}
   ];
 
   const togglePermiso = (clave: string) => {
-    const current = formData.permisos || [];
+    const asignados: string[] = formData.permisos || [];
+    // Retirar la consulta, el submódulo o el módulo retira también los permisos del Almacén central que dependen de él.
+    const centrales = asignados.includes(clave) ? dependientesCentral(clave).filter((c) => asignados.includes(c)) : [];
+    const current = asignados.filter((p) => !centrales.includes(p));
+    const dependientes = MODULOS_CON_SUBMODULOS.find((m) => m.padre === clave)?.hijos || [];
+    const operaciones = clave === MENU_CORRELATIVOS || clave === PERMISO_CONFIGURACION
+      ? Object.keys(OPERACIONES_CORRELATIVOS) : [];
+    if (current.includes(clave) && (centrales.length || current.some((p) => dependientes.includes(p) || operaciones.includes(p)))
+      && !window.confirm('Al retirar este acceso también se retirarán sus permisos dependientes. ¿Continuar?')) return;
+
+    // Las operaciones de Correlativos dependen del submódulo: al marcarlas se habilita el acceso y al
+    // quitar el acceso (o todo Configuración) se quitan con él.
+    if (clave in OPERACIONES_CORRELATIVOS && !current.includes(clave)) {
+      const necesarios = [PERMISO_CONFIGURACION, MENU_CORRELATIVOS].filter((c) => permisos.some((p) => p.clave === c));
+      setFormData({ ...formData, permisos: [...new Set([...current, ...necesarios, clave])] });
+      return;
+    }
+    if ((clave === MENU_CORRELATIVOS || clave === PERMISO_CONFIGURACION) && current.includes(clave)) {
+      const retirados = [clave, ...Object.keys(OPERACIONES_CORRELATIVOS), ...(clave === PERMISO_CONFIGURACION ? SUBMODULOS_CONFIGURACION : [])];
+      setFormData({ ...formData, permisos: current.filter((p: string) => !retirados.includes(p)) });
+      return;
+    }
     const modulo = MODULOS_CON_SUBMODULOS.find((m) => m.padre === clave);
 
     // Desmarcar un módulo padre desmarca también sus submódulos, incluidos los
@@ -825,21 +851,21 @@ ${separador}
       {/* Header */}
       <div className="flex justify-between items-start sm:items-center flex-col sm:flex-row gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-800">Administración de Usuarios Faregas</h1>
+          <FaregasTitle className="text-gray-800">Administración de Usuarios Faregas</FaregasTitle>
           <p className="text-sm text-gray-500">
             Administración de cuentas, perfiles y asignaciones de planta.
           </p>
         </div>
-        <div className="flex gap-2 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
+        <div className="fg-pestanas fg-pestanas--ajustadas">
           <button
             onClick={() => { setActiveTab('usuarios'); setPage(1); setSearchQuery(''); }}
-            className={`rounded-md px-4 py-2 text-sm font-semibold transition-colors ${activeTab === 'usuarios' ? 'bg-[#052A79] text-white' : 'text-gray-500 hover:bg-gray-50'}`}
+            className="fg-pestana" data-activa={activeTab === 'usuarios'}
           >
             Usuarios
           </button>
           <button
             onClick={() => { setActiveTab('perfiles'); setPage(1); setSearchQuery(''); }}
-            className={`rounded-md px-4 py-2 text-sm font-semibold transition-colors ${activeTab === 'perfiles' ? 'bg-[#052A79] text-white' : 'text-gray-500 hover:bg-gray-50'}`}
+            className="fg-pestana" data-activa={activeTab === 'perfiles'}
           >
             Perfiles
           </button>
@@ -861,15 +887,15 @@ ${separador}
 
       {/* Search Bar */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
           <input
             type="text"
             placeholder={activeTab === 'usuarios' ? "Buscar por usuario, nombre o documento..." : "Buscar por clave o nombre..."}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79] md:col-span-2"
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79] lg:col-span-2"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
           />
-          <div className="flex gap-2 md:col-span-1">
+          <div className="flex flex-wrap gap-2 lg:col-span-1">
             <select
               value={estadoFiltro}
               disabled={activeTab !== 'usuarios'}
@@ -882,7 +908,7 @@ ${separador}
               <option value="TODOS">Todos</option>
             </select>
           </div>
-          <div className="flex gap-2 md:col-span-1">
+          <div className="flex flex-wrap gap-2 lg:col-span-1">
             <button className="rounded-lg bg-[#052A79] px-6 py-2 text-sm font-semibold text-white">
               Buscar
             </button>
@@ -916,7 +942,7 @@ ${separador}
 
       {/* Table Section */}
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm flex flex-col">
-        <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+        <div className="fg-encabezado flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
           <span className="font-semibold text-gray-700">
             {activeTab === 'usuarios' ? 'Usuarios registrados' : 'Perfiles registrados'}
           </span>
@@ -930,7 +956,7 @@ ${separador}
                   title="Descargar el inventario XLSX de credenciales renovadas"
                   className="inline-flex items-center gap-2 rounded-lg border border-emerald-600 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
                 >
-                  <FileSpreadsheet size={16} /> {descargandoInventario ? 'DESCARGANDO...' : 'INVENTARIO DE CREDENCIALES'}
+                  <FileSpreadsheet size={16} /> {descargandoInventario ? 'Descargando...' : 'Inventario de credenciales'}
                 </button>
               )}
               <button onClick={() => handleOpenUsuario()} className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white">
@@ -1102,7 +1128,7 @@ ${separador}
         </div>
 
         {/* Footer Pagination */}
-        <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm text-gray-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 px-4 py-3 text-sm text-gray-500">
           <span>Mostrando {mostrandoInicio} a {mostrandoFin} de {totalRegistros} registros.</span>
           <div className="flex items-center gap-2">
             <button
@@ -1110,7 +1136,7 @@ ${separador}
               onClick={() => setPage(p => Math.max(1, p - 1))}
               className="rounded-lg border border-gray-300 px-3 py-1 font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
             >Anterior</button>
-            <span className="font-medium text-gray-600">Página {page} de {totalPages}</span>
+            <span className="text-center font-medium text-gray-600">Página {page} de {totalPages}</span>
             <button
               disabled={page === totalPages}
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
@@ -1123,17 +1149,17 @@ ${separador}
       {/* Modals */}
       {detalleSedes && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/25 p-4"
+          className="fg-modal fixed inset-0 z-50"
           role="dialog"
           aria-modal="true"
           aria-labelledby="detalle-sedes-titulo"
           onClick={() => setDetalleSedes(null)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-4 shadow-2xl"
+            className="fg-modal-panel fg-modal-panel--relleno max-w-sm"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="fg-modal-cabecera">
               <div>
                 <h2 id="detalle-sedes-titulo" className="text-sm font-bold text-[#052A79]">Sedes adicionales</h2>
                 <p className="mt-0.5 text-xs text-slate-500">Usuario: {detalleSedes.usuario}</p>
@@ -1147,7 +1173,7 @@ ${separador}
                 Cerrar
               </button>
             </div>
-            <div className="mt-4 flex max-h-52 flex-wrap gap-1.5 overflow-y-auto">
+            <div className="flex flex-wrap gap-1.5">
               {detalleSedes.sedes.map((sede) => (
                 <span key={sede.key} className="rounded border border-gray-200 bg-gray-50 px-2 py-1 text-[11px] text-gray-700">
                   {sede.nombre}
@@ -1159,14 +1185,14 @@ ${separador}
       )}
 
       {modalCredencialConsultada && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+        <div className="fg-modal fixed inset-0 z-[60]">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-credencial-consultada"
-            className="w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl"
+            className="fg-modal-panel fg-modal-panel--relleno max-w-lg"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+            <div className="fg-modal-cabecera">
               <div className="flex items-center gap-2">
                 <Key className="text-[#052A79]" size={20} />
                 <h2 id="titulo-credencial-consultada" className="text-lg font-bold text-[#052A79]">
@@ -1434,7 +1460,7 @@ ${separador}
               </div>
             ) : null}
 
-            <div className="mt-5 flex justify-end">
+            <div className="fg-modal-pie">
               <button
                 type="button"
                 onClick={cerrarModalCredencial}
@@ -1448,9 +1474,9 @@ ${separador}
       )}
 
       {bajaPerfil && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="titulo-baja-perfil" className="w-full max-w-xl rounded-xl bg-white p-6 shadow-xl">
-            <h2 id="titulo-baja-perfil" className="text-lg font-bold">Eliminar perfil {bajaPerfil.clave}</h2>
+        <div className="fg-modal fixed inset-0 z-50">
+          <div role="dialog" aria-modal="true" aria-labelledby="titulo-baja-perfil" className="fg-modal-panel fg-modal-panel--relleno max-w-xl">
+            <div className="fg-modal-cabecera"><h2 id="titulo-baja-perfil">Eliminar perfil {bajaPerfil.clave}</h2></div>
             <p className="mt-3 text-sm">{bajaPerfil.usuarios.length} usuario(s) vinculado(s).</p>
             {bajaPerfil.usuarios.length > 0 && <>
               <ul className="my-3 max-h-48 overflow-auto text-sm">
@@ -1465,7 +1491,7 @@ ${separador}
             </>}
             <p className="mt-3 text-sm">Se eliminarán las asignaciones de permisos y sedes del perfil. Los permisos y las sedes se conservan.</p>
             {errorBajaPerfil && <p role="alert" className="mt-3 text-sm text-red-700">{errorBajaPerfil}</p>}
-            <div className="mt-5 flex justify-end gap-3">
+            <div className="fg-modal-pie">
               <button disabled={procesandoBaja} onClick={() => setBajaPerfil(null)} className="rounded border px-4 py-2">Cancelar</button>
               <button disabled={procesandoBaja || (bajaPerfil.usuarios.length > 0 && !reemplazoPerfil)} onClick={confirmarBajaPerfil} className="rounded bg-red-700 px-4 py-2 text-white disabled:opacity-50">{procesandoBaja ? 'Procesando…' : bajaPerfil.usuarios.length ? 'Reasignar y eliminar' : 'Eliminar perfil'}</button>
             </div>
@@ -1474,9 +1500,9 @@ ${separador}
       )}
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-5xl max-h-[90vh] flex flex-col">
-            <div className="p-6 border-b border-gray-200">
+        <div className="fg-modal fixed inset-0 z-50">
+          <div className="fg-modal-panel fg-modal-panel--amplia max-w-5xl">
+            <div className="fg-modal-cabecera">
               <h2 className="text-xl font-bold text-[#052a79]">
                 {activeTab === 'usuarios'
                   ? (modalMode === 'crear' ? 'Crear Usuario' : 'Editar Usuario')
@@ -1485,7 +1511,7 @@ ${separador}
               </h2>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1">
+            <div className="fg-modal-cuerpo">
               {error && (
                 <div className="mb-4 bg-red-50 text-red-700 p-3 rounded-lg shadow-sm border border-red-200 text-sm space-y-2">
                   <div className="flex items-start gap-2">
@@ -1565,7 +1591,7 @@ ${separador}
                         <h3 className="font-bold text-slate-700 mb-3 border-b pb-2">Cuenta</h3>
                         <div className="grid grid-cols-1 gap-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Username <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Username <span className="text-red-500">*</span></label>
                             <input type="text" ref={registrarRef('username')} className={claseInput('username')}
                               aria-invalid={erroresCampo.username ? true : undefined}
                               value={formData.username}
@@ -1589,7 +1615,7 @@ ${separador}
                         </p>
                         <div className="grid grid-cols-2 gap-4 mb-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Tipo de Documento <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Tipo de Documento <span className="text-red-500">*</span></label>
                             <select ref={registrarRef('tipoDocumentoKey')} className={`${claseInput('tipoDocumentoKey')} bg-white`}
                               aria-invalid={erroresCampo.tipoDocumentoKey ? true : undefined}
                               value={formData.tipoDocumentoKey}
@@ -1612,7 +1638,7 @@ ${separador}
                             {mensajeCampo('tipoDocumentoKey')}
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Nro Documento <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Nro Documento <span className="text-red-500">*</span></label>
                             <input type="text" ref={registrarRef('nroDocumento')} className={claseInput('nroDocumento')}
                               inputMode={atributosDocumento(formData.tipoDocumentoKey).inputMode}
                               maxLength={atributosDocumento(formData.tipoDocumentoKey).maxLength}
@@ -1634,7 +1660,7 @@ ${separador}
                         {!esRuc(formData.tipoDocumentoKey) ? (
                           <div className="grid grid-cols-2 gap-4 mb-4">
                             <div>
-                              <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Nombres <span className="text-red-500">*</span></label>
+                              <label className="block text-xs font-bold text-slate-600 mb-1">Nombres <span className="text-red-500">*</span></label>
                               <input type="text" ref={registrarRef('nombres')} className={claseInput('nombres')}
                                 aria-invalid={erroresCampo.nombres ? true : undefined}
                                 value={formData.nombres}
@@ -1643,7 +1669,7 @@ ${separador}
                               {mensajeCampo('nombres')}
                             </div>
                             <div>
-                              <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Apellidos <span className="text-red-500">*</span></label>
+                              <label className="block text-xs font-bold text-slate-600 mb-1">Apellidos <span className="text-red-500">*</span></label>
                               <input type="text" ref={registrarRef('apellidos')} className={claseInput('apellidos')}
                                 aria-invalid={erroresCampo.apellidos ? true : undefined}
                                 value={formData.apellidos}
@@ -1654,7 +1680,7 @@ ${separador}
                           </div>
                         ) : (
                           <div className="mb-4">
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Razón Social <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Razón Social <span className="text-red-500">*</span></label>
                             <input type="text" ref={registrarRef('nombreRazonSocial')} className={claseInput('nombreRazonSocial')}
                               aria-invalid={erroresCampo.nombreRazonSocial ? true : undefined}
                               value={formData.nombreRazonSocial}
@@ -1693,7 +1719,7 @@ ${separador}
                         {(modalMode === 'crear' || crearNuevaPassword) && (
                           <div className="grid grid-cols-2 gap-4 mb-4">
                             <div>
-                              <label className="block text-xs font-bold text-slate-600 capitalize mb-1">
+                              <label className="block text-xs font-bold text-slate-600 mb-1">
                                 Contraseña {modalMode === 'crear' && <span className="text-red-500">*</span>}
                               </label>
                               <div className="relative">
@@ -1737,7 +1763,7 @@ ${separador}
                               {mensajeCampo('password')}
                             </div>
                             <div>
-                              <label className="block text-xs font-bold text-slate-600 capitalize mb-1">
+                              <label className="block text-xs font-bold text-slate-600 mb-1">
                                 Confirmar Contraseña {modalMode === 'crear' && <span className="text-red-500">*</span>}
                               </label>
                               <div className="relative">
@@ -1779,7 +1805,7 @@ ${separador}
                         <h3 className="font-bold text-slate-700 mb-3 border-b pb-2">Ubicación y Contacto</h3>
                         <div className="grid grid-cols-2 gap-4 mb-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">País <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">País <span className="text-red-500">*</span></label>
                             <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
                               value={formData.paisKey} onChange={e => handlePaisChange(e.target.value)}>
                               <option value="">Seleccione...</option>
@@ -1787,7 +1813,7 @@ ${separador}
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Departamento <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Departamento <span className="text-red-500">*</span></label>
                             <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
                               value={formData.departamentoKey} onChange={e => handleDepartamentoChange(e.target.value)} disabled={!formData.paisKey}>
                               <option value="">Seleccione...</option>
@@ -1797,7 +1823,7 @@ ${separador}
                         </div>
                         <div className="grid grid-cols-2 gap-4 mb-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Provincia <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Provincia <span className="text-red-500">*</span></label>
                             <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
                               value={formData.provinciaKey} onChange={e => handleProvinciaChange(e.target.value)} disabled={!formData.departamentoKey}>
                               <option value="">Seleccione...</option>
@@ -1805,7 +1831,7 @@ ${separador}
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Distrito <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Distrito <span className="text-red-500">*</span></label>
                             <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
                               value={formData.distritoKey} onChange={e => setFormData({ ...formData, distritoKey: e.target.value })} disabled={!formData.provinciaKey}>
                               <option value="">Seleccione...</option>
@@ -1814,7 +1840,7 @@ ${separador}
                           </div>
                         </div>
                         <div className="mb-4">
-                          <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Dirección <span className="text-red-500">*</span></label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Dirección <span className="text-red-500">*</span></label>
                           <input type="text" ref={registrarRef('direccion')} className={claseInput('direccion')}
                             aria-invalid={erroresCampo.direccion ? true : undefined}
                             value={formData.direccion}
@@ -1824,7 +1850,7 @@ ${separador}
                         </div>
                         <div className="grid grid-cols-2 gap-4 mb-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Teléfono <span className="text-red-500">*</span></label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Teléfono <span className="text-red-500">*</span></label>
                             <input type="tel" ref={registrarRef('telefono')} className={claseInput('telefono')}
                               inputMode="numeric"
                               maxLength={TELEFONO_MAXIMO}
@@ -1842,7 +1868,7 @@ ${separador}
                             {mensajeCampo('telefono')}
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Email</label>
+                            <label className="block text-xs font-bold text-slate-600 mb-1">Email</label>
                             <input type="email" ref={registrarRef('email')} className={claseInput('email')}
                               maxLength={EMAIL_MAXIMO}
                               aria-invalid={erroresCampo.email ? true : undefined}
@@ -1858,7 +1884,7 @@ ${separador}
                       <div className="bg-white p-4 rounded-lg border border-slate-200">
                         <h3 className="font-bold text-slate-700 mb-3 border-b pb-2">Perfil y Sedes</h3>
                         <div className="mb-4">
-                          <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Perfil <span className="text-red-500">*</span></label>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">Perfil <span className="text-red-500">*</span></label>
                           <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
                             value={formData.perfil_id} onChange={e => handlePerfilUsuarioChange(e.target.value)}>
                             {perfiles.map(p => <option key={p.clave} value={p.clave}>{p.nombre}</option>)}
@@ -1867,14 +1893,14 @@ ${separador}
                         <div>
                           {perfilTieneAccesoGlobalSedes(perfiles, formData.perfil_id) ? (
                             <>
-                              <label className="block text-xs font-bold text-slate-600 capitalize mb-2">Sedes Asignadas</label>
+                              <label className="block text-xs font-bold text-slate-600 mb-2">Sedes Asignadas</label>
                               <div className="text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded p-3 text-center">
                                 ACCESO A TODAS LAS SEDES
                               </div>
                             </>
                           ) : (
                             <>
-                              <label className="block text-xs font-bold text-slate-600 capitalize mb-2">Sedes Disponibles para este Perfil</label>
+                              <label className="block text-xs font-bold text-slate-600 mb-2">Sedes Disponibles para este Perfil</label>
                               <div className="mb-2">
                                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                                   <input type="checkbox"
@@ -1914,13 +1940,13 @@ ${separador}
                   <>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Clave</label>
-                        <input type="text" className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none" required disabled={modalMode === 'editar'}
+                        <label htmlFor="fg-perfil-clave" className="block text-xs font-bold text-slate-600 mb-1">Clave</label>
+                        <input id="fg-perfil-clave" type="text" className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none" required disabled={modalMode === 'editar'}
                           value={formData.clave || ''} onChange={e => setFormData({ ...formData, clave: e.target.value.toUpperCase() })} />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-600 capitalize mb-1">Nombre</label>
-                        <input type="text" className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none" required
+                        <label htmlFor="fg-perfil-nombre" className="block text-xs font-bold text-slate-600 mb-1">Nombre</label>
+                        <input id="fg-perfil-nombre" type="text" className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none" required
                           value={formData.nombre || ''} onChange={e => setFormData({ ...formData, nombre: e.target.value })} />
                       </div>
                     </div>
@@ -1930,126 +1956,65 @@ ${separador}
                       <label htmlFor="visibleCheck" className="text-sm font-semibold text-slate-700">Perfil Visible</label>
                     </div>
 
-                    <div className="border-t pt-4 mt-4">
-                      <label className="block text-xs font-bold text-slate-600 capitalize mb-2">Sedes Disponibles</label>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {plantas.map(p => {
-                          const isSistemas = formData.clave === 'SISTEMAS';
-                          const isChecked = isSistemas || (formData.sedes || []).includes(p.key);
-                          const isDisabled = isSistemas || !p.activo;
+                    <EditorSedesPerfil sedes={plantas} seleccion={formData.sedes || []}
+                      sistemas={formData.clave === 'SISTEMAS'} onCambiar={(sedes) => setFormData({ ...formData, sedes })} />
 
-                          return (
-                            <label key={p.key} className={`flex items-center gap-2 text-sm bg-slate-50 p-2 rounded border border-slate-200 ${isDisabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-100'}`}>
-                              <input type="checkbox"
-                                className="h-4 w-4 text-[#052A79]"
-                                checked={isChecked}
-                                onChange={() => !isSistemas && toggleSede(p.key)}
-                                disabled={isDisabled}
-                              />
-                              <span className="font-medium text-slate-700 truncate">
-                                {p.nombre} {!p.activo && <span className="text-[10px] text-red-500 font-bold ml-1">(Inactiva)</span>}
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="border-t pt-4 mt-4">
-                      <label className="block text-xs font-bold text-slate-600 capitalize mb-2">Módulos / Menú</label>
-                      {(() => {
-                        const marcados = formData.permisos || [];
-                        const esSubmodulo = (clave: string) =>
-                          MODULOS_CON_SUBMODULOS.some((m) => m.hijos.includes(clave));
-                        // Los submódulos no se listan sueltos: se anidan bajo su padre.
-                        const lista = permisos.filter((p) => !esSubmodulo(p.clave));
-                        const otros = lista.filter((p) =>
-                          !MODULOS_CON_SUBMODULOS.some((m) => m.padre === p.clave));
-
-                        const casilla = (p: PermisoPerfil, hijo: boolean, padreActivo: boolean) => {
-                          const permisoSensible = esPermisoSensible(p.clave);
-                          const activo = marcados.includes(p.clave);
-                          // Un submódulo sólo se bloquea para marcarlo si su
-                          // módulo padre no está activo. Si ya estaba marcado,
-                          // se permite desmarcarlo para poder revocar cualquier
-                          // permiso, incluidos los sensibles.
-                          const bloqueado = hijo && !padreActivo && !activo;
-                          const clavePadre = MODULOS_CON_SUBMODULOS.find(
-                            (o) => o.hijos.includes(p.clave))?.padre;
-                          const etiquetaPadre = clavePadre === PERMISO_FACTURACION
-                            ? 'Facturación'
-                            : clavePadre === PERMISO_CONFIGURACION
-                              ? 'Configuración'
-                              : clavePadre === PERMISO_INICIO
-                                ? 'Inicio'
-                                : clavePadre === PERMISO_DASHBOARD
-                                  ? 'Dashboard'
-                                  : 'Inventario';
-                          return (
-                            <label key={p.clave}
-                              className={`flex items-center gap-2 text-sm p-2 rounded border ${permisoSensible ? 'border-red-200 bg-red-50/60' : hijo ? 'border-slate-200 bg-white' : 'bg-slate-50 border-slate-200'} ${bloqueado ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-100'}`}
-                              title={bloqueado ? `Active primero ${etiquetaPadre}` : undefined}>
-                              <input type="checkbox"
-                                className="h-4 w-4 text-[#052a79]"
-                                checked={activo}
-                                onChange={() => !bloqueado && togglePermiso(p.clave)}
-                                disabled={bloqueado}
-                              />
-                              <span className={`font-medium ${hijo ? 'text-slate-600 text-xs' : 'text-slate-700'}`}>
-                                {NOMBRES_PERMISOS_INICIO[p.clave] || NOMBRES_MENU_INVENTARIO[p.clave] || NOMBRES_PERMISOS_DASHBOARD[p.clave] || p.nombre}
-                              </span>
-                              {permisoSensible && <span className="ml-auto rounded-full border border-red-200 bg-white px-2 py-0.5 text-[10px] font-bold text-red-700">Sensible</span>}
-                            </label>
-                          );
+                    {(() => {
+                      const alcance = new Set<string>(Array.isArray(usuarioSesion.permisos) ? usuarioSesion.permisos : []);
+                      const catalogo = new Map(permisos.map((p) => [p.clave, p]));
+                      const ubicadas = new Set<string>();
+                      const nombreDe = (clave: string) => {
+                        const permiso = catalogo.get(clave);
+                        return PERMISOS_ESQUELA_PERFIL[clave]?.nombre || NOMBRES_FUNCIONALES[clave] || NOMBRES_PERMISOS_INICIO[clave]
+                          || NOMBRES_PERMISOS_DASHBOARD[clave] || (clave in OPERACIONES_CORRELATIVOS ? permiso?.nombre : AVISOS_CORRELATIVOS[clave])
+                          || permiso?.nombre || clave;
+                      };
+                      const nombreModulo = (clave: string) => MODULOS_PERMISOS.find((m) => m.acceso === clave)?.nombre;
+                      const opcion = (clave: string): OpcionPermiso => {
+                        ubicadas.add(clave);
+                        const padreClave = REQUISITO_CENTRAL[clave] || (clave in OPERACIONES_CORRELATIVOS ? MENU_CORRELATIVOS
+                          : MODULOS_CON_SUBMODULOS.find((m) => m.hijos.includes(clave))?.padre);
+                        const padre = padreClave ? catalogo.get(padreClave) : undefined;
+                        return {
+                          clave,
+                          nombre: nombreDe(clave),
+                          ayuda: PERMISOS_ESQUELA_PERFIL[clave]?.ayuda || AYUDAS_FUNCIONALES[clave] || OPERACIONES_CORRELATIVOS[clave] || AVISOS_CORRELATIVOS[clave],
+                          padre: padre && { clave: padre.clave, nombre: nombreModulo(padre.clave) || nombreDe(padre.clave) },
+                          incluidoPor: Object.entries(INCLUIDOS_POR_SUBMODULO).filter(([, hijos]) => hijos.includes(clave)).map(([sub]) => sub),
                         };
-
-                        // Cada módulo con submódulos sale de la grilla y ocupa su
-                        // propio bloque de ancho completo, para que sus hijos
-                        // queden debajo y no se mezclen con otros módulos.
-                        const bloqueModulo = (modulo: { padre: string; hijos: readonly string[] }) => {
-                          const padre = lista.find((p) => p.clave === modulo.padre);
-                          const hijos = modulo.hijos
-                            .map((clave) => permisos.find((p) => p.clave === clave))
-                            .filter((p): p is PermisoPerfil => Boolean(p));
-                          if (!padre && hijos.length === 0) return null;
-                          const padreActivo = padre ? marcados.includes(modulo.padre) : true;
-                          return (
-                            <div key={modulo.padre} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                              {padre ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                  {casilla(padre, false, padreActivo)}
-                                </div>
-                              ) : <p className="text-sm font-bold text-slate-700">
-                                {modulo.padre === PERMISO_INICIO ? 'Inicio' : modulo.padre === PERMISO_DASHBOARD
-                                  ? 'Dashboard' : modulo.padre === PERMISO_CHIPS ? 'Inventario'
-                                    : modulo.padre === PERMISO_FACTURACION ? 'Facturación' : 'Configuración'}
-                              </p>}
-                              {/* La línea vertical es la guía visual de la
-                                                jerarquía: los hijos cuelgan del padre. */}
-                              <div className="mt-2 ml-3 space-y-1.5 border-l-2 border-slate-300 pl-3">
-                                {hijos.map((h) => casilla(h, true, padreActivo))}
-                              </div>
-                            </div>
-                          );
-                        };
-
-                        return (
-                          <div className="space-y-3">
-                            <p className="rounded border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">Todos los usuarios activos pueden consultar el Dashboard de su sede y solicitar notas de crédito sobre operaciones autorizadas. Aprobar, emitir, exportar y consultar alcance global requieren sus permisos específicos.</p>
-                            {MODULOS_CON_SUBMODULOS.map(bloqueModulo)}
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                              {otros.map((p) => casilla(p, false, true))}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </div>
+                      };
+                      const existentes = (claves: readonly string[] = []) => claves.filter((clave) => catalogo.has(clave)).map(opcion);
+                      const modulos: ModuloPermisos[] = MODULOS_PERMISOS.map((definicion) => ({
+                        id: definicion.id,
+                        nombre: definicion.nombre,
+                        acceso: definicion.acceso && catalogo.has(definicion.acceso)
+                          ? { ...opcion(definicion.acceso), ayudaAcceso: definicion.ayudaAcceso } : undefined,
+                        secciones: [
+                          { tipo: 'submodulos' as const, opciones: existentes(definicion.submodulos) },
+                          { tipo: 'funcionalidades' as const, opciones: existentes(definicion.funcionalidades) },
+                          { tipo: 'sensibles' as const, opciones: existentes(definicion.sensibles) },
+                        ],
+                      }));
+                      // Claves del catálogo que no están en la estructura: se muestran en su módulo, nunca se ocultan.
+                      const otros: ModuloPermisos = { id: MODULO_OTROS, nombre: 'Otros accesos y acciones', secciones: [
+                        { tipo: 'funcionalidades', opciones: [] }, { tipo: 'sensibles', opciones: [] }] };
+                      for (const permiso of permisos) {
+                        if (ubicadas.has(permiso.clave)) continue;
+                        const destino = modulos.find((m) => m.id === moduloPorPrefijo(permiso.clave)) || otros;
+                        const tipo = esPermisoSensible(permiso.clave) ? 'sensibles' : 'funcionalidades';
+                        let seccion = destino.secciones.find((s) => s.tipo === tipo);
+                        if (!seccion) destino.secciones.push(seccion = { tipo, opciones: [] });
+                        seccion.opciones.push(opcion(permiso.clave));
+                      }
+                      if (otros.secciones.some((s) => s.opciones.length)) modulos.push(otros);
+                      return <EditorPermisosPerfil modulos={modulos} seleccion={formData.permisos || []} alcance={alcance} onCambiar={togglePermiso} />;
+                    })()}
                   </>
                 )}
               </form>
             </div>
 
-            <div className="p-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-2 rounded-b-xl">
+            <div className="fg-modal-pie">
               <button type="button" onClick={() => {
                 setShowModal(false);
                 setFormData((actual: Record<string, unknown>) => ({ ...actual, password: '', confirmPassword: '' }));
@@ -2062,16 +2027,14 @@ ${separador}
         </div>
       )}
       {credencialNueva && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+        <div className="fg-modal fixed inset-0 z-[60]">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-credencial-nueva"
-            className="w-full max-w-lg rounded-xl bg-white p-6 shadow-2xl"
+            className="fg-modal-panel fg-modal-panel--relleno max-w-lg"
           >
-            <h2 id="titulo-credencial-nueva" className="text-lg font-bold text-[#052A79]">
-              Contraseña {credencialNueva.accion}
-            </h2>
+            <div className="fg-modal-cabecera"><h2 id="titulo-credencial-nueva">Contraseña {credencialNueva.accion}</h2></div>
             <p className="mt-2 text-sm text-slate-600">
               Esta es la única oportunidad para copiar la nueva contraseña de <strong>{credencialNueva.username}</strong>.
               Al cerrar esta confirmación, FAREGAS la eliminará de la pantalla y conservará únicamente su hash seguro.
@@ -2126,7 +2089,7 @@ ${separador}
                 </button>
               </div>
             </div>
-            <div className="mt-5 flex justify-end">
+            <div className="fg-modal-pie">
               <button
                 type="button"
                 onClick={() => {

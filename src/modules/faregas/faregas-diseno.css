@@ -1,0 +1,114 @@
+/* Superficies y controles operativos, a partir del Panel principal de operación. */
+:where(.faregas-shell, .faregas-screen) {
+  --fg-superficie: #fff;
+
+  --fg-borde: #e2e8f0;
+  --fg-borde-campo: #cbd5e1;
+
+  --fg-foco: #174f91;
+  --fg-radio-cuadro: 0.75rem;
+  --fg-radio-control: 0.5rem;
+  --fg-sombra-cuadro: 0 1px 2px rgb(15 23 42 / 0.06);
+  --fg-control-alto: 2.25rem;
+  --fg-control-horizontal: 0.75rem;
+
+
+}
+
+/* Tailwind usa currentColor cuando una utilidad de borde no indica color.
+   La capa deja que los colores explícitos de selección, error y advertencia ganen. */
+@layer base {
+  :where(.faregas-shell #contenido-faregas, .faregas-screen) :where(*, ::before, ::after) {
+    border-color: var(--fg-borde);
+  }
+
+  :where(.faregas-shell #contenido-faregas, .faregas-screen)
+    :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+    border-color: var(--fg-borde-campo);
+  }
+
+  :where(.faregas-shell #contenido-faregas) :where(table, tbody, thead, tr) {
+    --tw-divide-color: var(--fg-borde);
+  }
+}
+
+.faregas-shell #contenido-faregas {
+  min-width: 0;
+}
+
+:where(.faregas-shell #contenido-faregas) > :where(div, section, article) {
+  min-width: 0;
+}
+
+/* Solo superficies blancas neutras. Las tarjetas analíticas y los estados
+   conservan sus fondos, bordes de color y jerarquía originales. */
+:where(.faregas-shell #contenido-faregas)
+  :where(div, section, article, form).bg-white.border:is(.rounded-lg, .rounded-xl, .rounded-2xl):not([role="dialog"], [aria-modal], [class*="shadow-xl"], [class*="shadow-2xl"]) {
+  background-color: var(--fg-superficie);
+  border-radius: var(--fg-radio-cuadro);
+  box-shadow: var(--fg-sombra-cuadro);
+}
+
+:where(.faregas-shell #contenido-faregas) :where(button, input[type="submit"], input[type="reset"]):not([role="switch"], [role="checkbox"], .rounded-full, .size-4, .size-5, .h-4, .h-5) {
+  min-height: var(--fg-control-alto);
+  border-radius: var(--fg-radio-control);
+}
+
+:where(.faregas-shell #contenido-faregas)
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--fg-control-alto);
+  border-radius: var(--fg-radio-control);
+}
+
+:where(.faregas-shell #contenido-faregas) :where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--fg-foco);
+  outline-offset: 2px;
+}
+
+:where(.faregas-shell #contenido-faregas) :where(th, td) {
+  border-color: var(--fg-borde);
+}
+
+:where(.faregas-shell #contenido-faregas) :where(div, section):has(> table) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 1023px) {
+  :where(.faregas-shell #contenido-faregas) {
+    --fg-tabla-horizontal: 0.75rem;
+  }
+}
+
+@media (max-width: 767px) {
+  :where(.faregas-shell #contenido-faregas) {
+    --fg-control-alto: 2.5rem;
+  }
+
+  :where(.faregas-shell #contenido-faregas) :where([aria-modal="true"], .fixed.inset-0) {
+    overscroll-behavior: contain;
+  }
+
+  :where(.faregas-shell #contenido-faregas) :where([aria-modal="true"], .fixed.inset-0) :where(footer, .justify-end) {
+    flex-wrap: wrap;
+  }
+}
+
+:where(.faregas-shell #contenido-faregas) :is(.border, .border-t, .border-b, .border-l, .border-r):not([class*="border-"]) {
+  border-color: var(--fg-borde);
+}
+
+:where(.faregas-shell #contenido-faregas) :is(.border-gray-200, .border-slate-200):not([class*="border-l-"], [class*="border-t-"], [class*="border-r-"], [class*="border-b-"]) {
+  border-color: var(--fg-borde);
+}
+
+:where(.faregas-shell #contenido-faregas)
+  :where(input, select, textarea).border:not([class*="border-"], :focus, :disabled, [aria-invalid="true"]) {
+  border-color: var(--fg-borde-campo);
+}
+
+:where(.faregas-shell #contenido-faregas) button[class*="px-"]:not([aria-label], .rounded-full) {
+  padding-inline: var(--fg-control-horizontal);
+}

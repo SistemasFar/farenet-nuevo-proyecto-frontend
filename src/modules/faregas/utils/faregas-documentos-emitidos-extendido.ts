@@ -284,6 +284,7 @@ export function construirHojasDocumentosEmitidosExtendido(data: DocumentosEmitid
       const m = decimal(doc.monto_pagado);
       return m > 0 ? m : 'S/ 0.00';
     })();
+    const esq = doc as Record<string, unknown>;
     return {
       issuerKey: issuerKeyFor(doc),
       docId: String(doc.id_documento || ''), fuenteFecha: doc.fecha_emision_fuente || '', tipo: doc.tipo_comprobante || '', numeroDocumento: serial(doc), fechaEmision: doc.fecha_emision ? fechaLocal(doc.fecha_emision) : '',
@@ -315,7 +316,18 @@ export function construirHojasDocumentosEmitidosExtendido(data: DocumentosEmitid
       ejecutivo: extra('ejecutivo'), marca: extra('marca') || doc.marca_vehiculo || '', modelo: extra('modelo') || doc.modelo_vehiculo || '', motor: extra('motor') || doc.motor_vehiculo || '', certificado: doc.certificados || '',
       ordenTrabajo: '', placa: doc.placas || '', referenciaPagoExtra: doc.referencia_pago || '',
       tipoCertificado: resolverTipoCertificadoDoc(doc as any), empresaEmisora: doc.empresa_emisora || '', rucEmisor: doc.ruc_emisor || '',
-      tipoDescuento: doc.tipo_descuento || extra('tipo_descuento'), tipoVehiculo: extra('tipo_vehiculo') || doc.tipo_vehiculo || ''
+      tipoDescuento: doc.tipo_descuento || extra('tipo_descuento'), tipoVehiculo: extra('tipo_vehiculo') || doc.tipo_vehiculo || '',
+      // H. Certificación por esquela: se anota en la fila del comprobante original (sin fila ni ingreso adicional).
+      tipoOperacionCertificacion: String(esq.tipo_operacion_certificacion || 'Certificación normal'),
+      certificadoOperacionOriginal: String(esq.certificado_operacion_original || ''),
+      certificadoReemplazante: String(esq.certificado_reemplazante || ''),
+      estadoReemplazo: String(esq.estado_reemplazo || ''),
+      comprobanteOriginalAsociado: String(esq.comprobante_original_asociado || ''),
+      fechaCertificacionEsquela: esq.fecha_certificacion_esquela ? fechaLocal(String(esq.fecha_certificacion_esquela)) : '',
+      importeNuevoCobro: esq.importe_nuevo_cobro == null ? '' : decimal(Number(esq.importe_nuevo_cobro)),
+      referenciaEsquela: String(esq.referencia_esquela || ''),
+      estadoVigencia: String(esq.estado_vigencia || ''),
+      documentoEsquela: String(esq.documento_esquela || '')
     };
   });
 
@@ -366,9 +378,12 @@ export function construirHojasDocumentosEmitidosExtendido(data: DocumentosEmitid
     // F. ANULACIONES Y NOTAS DE CRÉDITO
     ['estadoSolicitudAnulacion','ESTADO DE SOLICITUD DE ANULACIÓN'],['tieneSolicitudAnulacion','¿TIENE SOLICITUD DE ANULACIÓN?'],['documentoAnulacion','NRO. DOCUMENTO ANULACIÓN'],['fechaAnulacionSolicitud','FECHA DE SOLICITUD DE ANULACIÓN'],['estadoAnulacionFiscal','ESTADO DE ANULACIÓN FISCAL'],['fechaAnulacionConfirmada','FECHA DE ANULACIÓN CONFIRMADA'],['ticketAnulacion','TICKET SUNAT ANULACIÓN'],['anulado','ANULACIÓN / NC REGISTRADA'],['motivoAnulacion','MOTIVO DE ANULACIÓN / RECHAZO'],['tieneNC','TIENE NOTA DE CRÉDITO?'],['cantidadNC','# NOTAS DE CRÉDITO'],['tieneND','TIENE NOTA DE DÉBITO?'],['cantidadND','# NOTAS DE DÉBITO'],['fechaReferencia','FECHA DE REF. DEL COMPROBANTE DE PAGO O DOCUMENTO MODIFICADO'],['tipoReferencia','TIPO DE REF. DEL COMPROBANTE DE PAGO O DOCUMENTO MODIFICADO'],['numeroReferencia','NÚMERO DE DOCUMENTO DE REF. DEL COMPROBANTE DE PAGO O DOCUMENTO MODIFICADO'],
     // G. PRODUCTOS Y DETALLE FISCAL
-    ['items','ITEMS'],['codigoItem','CÓDIGO DE ITEM'],['descripcion','DESCRIPCIÓN'],['unidad','UNIDAD'],['cantidad','CANTIDAD'],['codigoAfectacion','CÓDIGO AFECT. IGV'],['valorUnitario','VALOR UNITARIO'],['valorReferencia','VALOR REF. UNITARIO'],['subtotalItem','SUBTOTAL'],['descuentosItem','DESCUENTOS'],['rc','RC'],['totalItem','TOTAL ITEM'],['ejecutivo','Ejecutivo (FT ,BV)'],['ordenTrabajo','Orden Trabajo (ND ,NC ,FT ,BV)'],['tipoDescuento','Tipo Descuento (BV ,FT)']
+    ['items','ITEMS'],['codigoItem','CÓDIGO DE ITEM'],['descripcion','DESCRIPCIÓN'],['unidad','UNIDAD'],['cantidad','CANTIDAD'],['codigoAfectacion','CÓDIGO AFECT. IGV'],['valorUnitario','VALOR UNITARIO'],['valorReferencia','VALOR REF. UNITARIO'],['subtotalItem','SUBTOTAL'],['descuentosItem','DESCUENTOS'],['rc','RC'],['totalItem','TOTAL ITEM'],['ejecutivo','Ejecutivo (FT ,BV)'],['ordenTrabajo','Orden Trabajo (ND ,NC ,FT ,BV)'],['tipoDescuento','Tipo Descuento (BV ,FT)'],
+    // H. CERTIFICACIÓN POR ESQUELA (al final, para no mover columnas existentes)
+    ['tipoOperacionCertificacion','TIPO DE OPERACIÓN DE CERTIFICACIÓN'],['certificadoOperacionOriginal','CERTIFICADO U OPERACIÓN ORIGINAL'],['certificadoReemplazante','CERTIFICADO REEMPLAZANTE'],['estadoReemplazo','ESTADO DEL REEMPLAZO'],['comprobanteOriginalAsociado','COMPROBANTE ORIGINAL ASOCIADO'],['fechaCertificacionEsquela','FECHA DE CERTIFICACIÓN POR ESQUELA'],['importeNuevoCobro','IMPORTE DE NUEVO COBRO'],['referenciaEsquela','N° DE OPERACIÓN DE ESQUELA'],['estadoVigencia','ESTADO DE VIGENCIA'],['documentoEsquela','DOCUMENTO DE ESQUELA']
   ];
-  const columnasCabecera = headerSpecs.map(([key, header]) => ({ key, header, width: Math.max(16, Math.min(header.length + 2, 42)), ...(['subtotal','descuentos','igv','total','montoPago','detraccionNeto','detraccionImporte','detraccionBase','valorUnitario','valorReferencia','subtotalItem','descuentosItem','rc','totalItem'].includes(key) ? { format: 'decimal2' as const } : {}) }));
+  const COLUMNAS_ESQUELA = 10;
+  const columnasCabecera = headerSpecs.map(([key, header]) => ({ key, header, width: Math.max(16, Math.min(header.length + 2, 42)), ...(['subtotal','descuentos','igv','total','montoPago','detraccionNeto','detraccionImporte','detraccionBase','valorUnitario','valorReferencia','subtotalItem','descuentosItem','rc','totalItem','importeNuevoCobro'].includes(key) ? { format: 'decimal2' as const } : {}) }));
   // Agrupación visual por bloques (1-indexed, encadenada sin huecos).
   const groupHeaders = [
     { header: 'A. IDENTIFICACIÓN DEL DOCUMENTO', start: 1, end: 10 },
@@ -377,7 +392,8 @@ export function construirHojasDocumentosEmitidosExtendido(data: DocumentosEmitid
     { header: 'D. IMPORTES Y DESCUENTOS', start: 21, end: 27 },
     { header: 'E. PAGOS Y DETRACCIONES SPOT', start: 28, end: 43 },
     { header: 'F. ANULACIONES Y NOTAS DE CRÉDITO', start: 44, end: 65 },
-    { header: 'G. PRODUCTOS Y DETALLE FISCAL', start: 66, end: headerSpecs.length }
+    { header: 'G. PRODUCTOS Y DETALLE FISCAL', start: 66, end: headerSpecs.length - COLUMNAS_ESQUELA },
+    { header: 'H. CERTIFICACIÓN POR ESQUELA', start: headerSpecs.length - COLUMNAS_ESQUELA + 1, end: headerSpecs.length }
   ];
 
   const issuerGroups = new Map<string, typeof data.cabeceras>();
@@ -430,7 +446,7 @@ export function construirHojasUnificadas(
   if (!consolidado || !Array.isArray((consolidado as any).operaciones) || !Array.isArray((consolidado as any).comprobantes)) {
     return hojasExtendido;
   }
-  const hojaConsolidado = construirHojaConsolidado(consolidado, 'Consolidado_Datos');
+  const hojaConsolidado = construirHojaConsolidado(consolidado, 'Consolidado_Datos', extendido.cabeceras);
   const hojaAnulados = construirHojaAnulados(consolidado, 'Anulados');
   const hojaNotasCredito = construirHojaNotasCredito(consolidado, 'Notas de credito');
   return [...hojasExtendido, hojaConsolidado, hojaAnulados, hojaNotasCredito];

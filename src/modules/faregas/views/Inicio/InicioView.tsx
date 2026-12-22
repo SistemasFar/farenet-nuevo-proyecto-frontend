@@ -1,3 +1,4 @@
+import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { faregasCertificadosApi } from '../../services/faregas-certificados.api';
 
@@ -8,6 +9,8 @@ import Swal from 'sweetalert2';
 import { FileText, FileEdit, Eye, Ban, RefreshCw, ClipboardX } from 'lucide-react';
 import { nombreTipoCertificadoPanel } from './tipo-certificado-panel';
 import { abrirPdfFaregas, abrirPdfNotaCreditoNubefact, abrirPdfNubefact } from '../../services/faregas-comprobante-visor.service';
+import { AvisoNumeroConsultado } from '../components/AvisoReemplazos';
+import type { ReemplazoCertificado } from '../../services/faregas-rectificaciones.api';
 import { DuplicadoCertificadoModal } from './DuplicadoCertificadoModal';
 import { SolicitudOperacionModal } from './SolicitudOperacionModal';
 import { NotaCreditoModal } from './NotaCreditoModal';
@@ -21,8 +24,45 @@ import { resolverFechaEvaluacionNotaCreditoPanel, usaFechaSimuladaNotaCreditoDG4
 
 interface FiltrosPanel { busqueda: string; estado: string; fechaDesde: string; fechaHasta: string; }
 
+/** Etiquetas discretas de certificación por esquela, con enlace en ambos sentidos. No abren la fila. */
+export function EtiquetasEsquela({ item, onAbrir }: { item: BorradorPanel; onAbrir: (certificadoId: number) => void }) {
+  const enlace = (destino: number, texto: string, titulo: string) => (
+    <button
+      type="button"
+      title={titulo}
+      onClick={(event) => { event.stopPropagation(); onAbrir(destino); }}
+      onKeyDown={(event) => event.stopPropagation()}
+      className="mt-0.5 block text-left text-[10px] font-semibold text-blue-700 underline decoration-dotted hover:text-blue-900"
+    >
+      {texto}
+    </button>
+  );
+  const etiquetas = [];
+  if (item.esquela && item.esquela.estado !== 'ANULADO') {
+    etiquetas.push(
+      <span key="esquela" className="mt-1 inline-block rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">Por esquela</span>,
+      enlace(item.esquela.origenCertificadoId, `Atiende a ${item.esquela.origenNumero || `operación ${item.esquela.origenCertificadoId}`}`,
+        'Abrir el certificado u operación original')
+    );
+  }
+  if (item.reemplazadoPorEsquela) {
+    etiquetas.push(
+      <span key="reemplazado" className="mt-1 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+        {item.reemplazadoPorEsquela.tipoOrigen === 'CERTIFICADO_EMITIDO' ? 'Reemplazado' : 'Atendido por esquela'}
+      </span>,
+      enlace(item.reemplazadoPorEsquela.certificadoId, `Por ${item.reemplazadoPorEsquela.numero || 'certificado nuevo'}`,
+        'Abrir el certificado emitido por esquela')
+    );
+  }
+  return etiquetas.length ? <span className="block">{etiquetas}</span> : null;
+}
+
 export interface BorradorPanel {
   id: number;
+  /** Certificado emitido por esquela: enlace a la operación que atiende. */
+  esquela?: { estado: string; origenCertificadoId: number; origenNumero: string | null } | null;
+  /** Certificado u operación atendida por una esquela emitida: enlace al certificado nuevo. */
+  reemplazadoPorEsquela?: { certificadoId: number; numero: string | null; tipoOrigen: string } | null;
   fechaCreacion?: string;
   fechaActualizacion?: string;
   fechaEmision?: string | null;
@@ -34,6 +74,7 @@ export interface BorradorPanel {
   facturacionNumero?: number | string | null;
   enlaceXml?: string | null;
   numeroCertificado?: string | null;
+  reemplazos?: ReemplazoCertificado[] | null;
   placa?: string;
   clienteDocumento?: string;
   clienteNombre?: string;
@@ -640,6 +681,8 @@ export function InicioView() {
     }
   };
 
+  const abrirCertificadoRelacionado = (destino: number) => navigate(`/faregas/certificados/${destino}/continuar?vista=consulta`);
+
   const abrirRegistro = (ins: BorradorPanel) => {
     setHoyLima(obtenerFechaHoyLima());
     const editable = ins.estado === 'BORRADOR' && !esAnulacionPendiente(ins) && !esAnulacionAceptada(ins);
@@ -739,21 +782,21 @@ export function InicioView() {
   return (
     <div className="space-y-4 pb-8">
       <div>
-        <h1 className="text-xl font-bold text-gray-800">Panel principal de operación</h1>
+        <FaregasTitle className="text-gray-800">Panel principal de operación</FaregasTitle>
         <p className="text-sm text-gray-500">Nuevos registros de certificados</p>
       </div>
 
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-6">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <input
             type="text"
             value={filtros.busqueda}
             onChange={(e) => handleFiltroChange('busqueda', e.target.value)}
-            placeholder="Buscar por placa, propietario o cliente facturado"
+            placeholder="Buscar por placa, N° de certificado, propietario o cliente facturado"
             className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79] md:col-span-2"
           />
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold capitalize text-gray-500">Desde</span>
+            <span className="text-xs font-semibold text-gray-500">Desde</span>
             <input
               type="date"
               value={filtros.fechaDesde}
@@ -763,7 +806,7 @@ export function InicioView() {
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold capitalize text-gray-500">Hasta</span>
+            <span className="text-xs font-semibold text-gray-500">Hasta</span>
             <input
               type="date"
               value={filtros.fechaHasta}
@@ -772,7 +815,7 @@ export function InicioView() {
               className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79]"
             />
           </label>
-          <div className="flex gap-2 md:col-span-2">
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
             <button
               type="button"
               onClick={aplicarFiltros}
@@ -793,16 +836,18 @@ export function InicioView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+      <AvisoNumeroConsultado busqueda={filtros.busqueda} />
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
         <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold capitalize text-gray-500">
+          <p className="text-xs font-semibold text-gray-500">
             Total registros
           </p>
           <p className="text-lg font-bold text-gray-800">{total}</p>
         </div>
 
         <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold capitalize text-gray-500">
+          <p className="text-xs font-semibold text-gray-500">
             Página actual
           </p>
           <p className="text-lg font-bold text-gray-800">
@@ -811,7 +856,7 @@ export function InicioView() {
         </div>
 
         <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold capitalize text-gray-500">
+          <p className="text-xs font-semibold text-gray-500">
             Mostrando
           </p>
           <p className="text-lg font-bold text-gray-800">
@@ -820,7 +865,7 @@ export function InicioView() {
         </div>
 
         <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="mb-1 text-xs font-semibold capitalize text-gray-500">
+          <p className="mb-1 text-xs font-semibold text-gray-500">
             Registros por página
           </p>
           <select
@@ -836,8 +881,8 @@ export function InicioView() {
           </select>
         </div>
 
-        <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="mb-1 text-xs font-semibold capitalize text-gray-500">
+        <div className="col-span-2 flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm lg:col-span-1">
+          <p className="mb-1 text-xs font-semibold text-gray-500">
             Estado de Certificado
           </p>
           <select
@@ -861,8 +906,8 @@ export function InicioView() {
       )}
 
       <div className="flex flex-col rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-          <span className="font-semibold text-gray-700">Operaciones recientes</span>
+        <div className="fg-encabezado flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+          <h2 className="faregas-titulo-seccion text-gray-700">Operaciones recientes</h2>
           <div className="flex flex-wrap justify-end gap-2">
             {puedeVerSolicitudes && (
               <button
@@ -989,13 +1034,17 @@ export function InicioView() {
                     >
                       <td className={`px-4 py-3 font-semibold whitespace-nowrap text-blue-700`}>
                         {tieneCertificadoDefinitivo(ins) ? (
-                          ins.numeroCertificado
+                          <>
+                            {ins.numeroCertificado}
+                            {ins.reemplazos?.length ? <span className="block text-[10px] font-medium text-slate-500">Reemplaza al {ins.reemplazos.at(-1)!.numeroAnterior}</span> : null}
+                          </>
                         ) : (
                           <>
                             Borrador #{ins.id}
                             {ins.numeroCertificado && <span className="block text-[10px] font-medium text-slate-500">{ins.numeroCertificado}</span>}
                           </>
                         )}
+                        <EtiquetasEsquela item={ins} onAbrir={abrirCertificadoRelacionado} />
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-slate-500" title={ins.estado === 'EMITIDO' ? 'Fecha y hora de emisión del certificado' : 'Fecha de creación del registro'}>
                         {ins.estado === 'EMITIDO' ? (
@@ -1206,10 +1255,14 @@ export function InicioView() {
                   <div className="flex justify-between items-start">
                     <div>
                       {tieneCertificadoDefinitivo(ins) ? (
-                         <div className="font-bold text-blue-700">{ins.numeroCertificado}</div>
+                         <div className="font-bold text-blue-700">
+                           {ins.numeroCertificado}
+                           {ins.reemplazos?.length ? <span className="block text-[10px] font-medium text-slate-500">Reemplaza al {ins.reemplazos.at(-1)!.numeroAnterior}</span> : null}
+                         </div>
                        ) : (
                          <div className="font-bold text-blue-700">Borrador #{ins.id}</div>
                        )}
+                      <EtiquetasEsquela item={ins} onAbrir={abrirCertificadoRelacionado} />
                       {!tieneCertificadoDefinitivo(ins) && ins.numeroCertificado && <div className="text-xs text-slate-600">{ins.numeroCertificado}</div>}
                       <div className="text-xs text-slate-500">
                         {ins.estado === 'EMITIDO'
@@ -1236,11 +1289,11 @@ export function InicioView() {
                   
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div>
-                      <span className="block text-[10px] font-semibold text-slate-500 capitalize">Placa</span>
+                      <span className="block text-[10px] font-semibold text-slate-500">Placa</span>
                       <span className="font-bold text-slate-800">{normalizarTexto(ins.placa)}</span>
                     </div>
                     <div>
-                      <span className="block text-[10px] font-semibold text-slate-500 capitalize">Etapa</span>
+                      <span className="block text-[10px] font-semibold text-slate-500">Etapa</span>
                       <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 text-[10px] font-bold tracking-wide text-amber-700">{etapa}</span>
                     </div>
                     <div className="col-span-2 flex items-center justify-between rounded-md bg-slate-50 p-2">
@@ -1405,7 +1458,7 @@ export function InicioView() {
         </div>
       </div>
 
-      {mostrarDuplicado && <DuplicadoCertificadoModal onClose={() => setMostrarDuplicado(false)} />}
+      {mostrarDuplicado && <DuplicadoCertificadoModal onClose={() => { setMostrarDuplicado(false); void cargarInspecciones(page, pageSize); }} />}
       <SolicitudOperacionModal
         abierto={certificadoSolicitudId !== null}
         certificadoId={certificadoSolicitudId}

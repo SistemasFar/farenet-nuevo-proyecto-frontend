@@ -223,18 +223,18 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(240px,1.5fr)_repeat(4,minmax(145px,0.75fr))_auto]">
           <label className="block">
-            <span className="mb-1 block text-[11px] font-bold capitalize text-slate-500">Buscar</span>
+            <span className="mb-1 block text-[11px] font-bold text-slate-500">Buscar</span>
             <input value={buscar} onChange={(event) => { setBuscar(event.target.value); reiniciarPaginas(); }} placeholder="Categoría, SKU u operación..." className="w-full rounded-lg border border-slate-300 p-2.5 text-sm" />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11px] font-bold capitalize text-slate-500">Categoría / Tipo</span>
+            <span className="mb-1 block text-[11px] font-bold text-slate-500">Categoría / Tipo</span>
             <select value={categoriaFiltro} onChange={(event) => cambiarCategoriaFiltro(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm">
               <option value="">Todos</option>
               {CATEGORIAS_PRINCIPALES.map((codigo) => <option key={codigo} value={codigo}>{codigo}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11px] font-bold capitalize text-slate-500">Estado de configuración</span>
+            <span className="mb-1 block text-[11px] font-bold text-slate-500">Estado de configuración</span>
             <select value={estadoFiltro} onChange={(event) => { setEstadoFiltro(event.target.value as EstadoConfiguracion); reiniciarPaginas(); }} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm">
               <option value="">Todos</option>
               <option value="CONFIGURADOS">Configurados</option>
@@ -242,14 +242,14 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11px] font-bold capitalize text-slate-500">Sede</span>
+            <span className="mb-1 block text-[11px] font-bold text-slate-500">Sede</span>
             <select value={sedeFiltro} onChange={(event) => { setSedeFiltro(event.target.value); reiniciarPaginas(); }} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm">
               <option value="">Todas</option>
               {sedes.map((sede) => <option key={sede.key} value={sede.key}>{sede.nombre}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-[11px] font-bold capitalize text-slate-500">Genera certificado</span>
+            <span className="mb-1 block text-[11px] font-bold text-slate-500">Genera certificado</span>
             <select value={generaCertificadoFiltro} onChange={(event) => { setGeneraCertificadoFiltro(event.target.value as GeneraCertificado); reiniciarPaginas(); }} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm">
               <option value="">Todos</option>
               <option value="SI">Sí</option>

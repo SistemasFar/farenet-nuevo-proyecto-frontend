@@ -8,7 +8,6 @@ import type { FormFacturacionState } from '../../NuevoCertificadoView';
 import type { MaestroOption } from '@/types/maestros';
 import {
   formatVIN,
-  formatAlfanumerico,
   formatFormulaRodante,
   formatDecimal,
   formatAlfanumericoConEspacios,
@@ -31,6 +30,7 @@ import {
 } from '../../faregas-certificado-campos';
 import { CamposVehiculoCertificado } from './CamposVehiculoCertificado';
 import { normalizarEnteroCertificado } from '../../faregas-formulario-operativo';
+import { limpiarNumeroChip } from '../../../Chips/chips-ingreso-masivo';
 
 /** Clase original de los campos del paso; el error sólo sustituye el color. */
 const CLASE_CAMPO = 'w-full p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors';
@@ -83,6 +83,8 @@ interface VehiculoStepProps {
   onCorregirCampo?: (campo: string) => void;
   /** Cuando true (modo rectificación), bloquea titulares y facturación. */
   soloLectura?: boolean;
+  /** Certificación por esquela: sin bloque de facturación; se usa el comprobante original. */
+  ocultarFacturacion?: boolean;
 }
 
 export function VehiculoStep({
@@ -116,6 +118,7 @@ export function VehiculoStep({
   erroresCampo = {},
   onCorregirCampo,
   soloLectura = false,
+  ocultarFacturacion = false,
 }: VehiculoStepProps) {
 
   // El asterisco de cada etiqueta sale del mismo conjunto que usa la
@@ -322,7 +325,7 @@ export function VehiculoStep({
     let finalValue = value.toUpperCase();
     limpiar(`gnv.${name}`);
     if (name === 'numeroChip') {
-      finalValue = formatAlfanumerico(finalValue, 15);
+      finalValue = limpiarNumeroChip(finalValue);
     } else if (name === 'pesoNetoPosterior') {
       finalValue = /^\*+$/.test(finalValue.trim()) ? finalValue.trim().slice(0, 6) : normalizarEnteroCertificado(finalValue, 6);
     }
@@ -506,10 +509,11 @@ export function VehiculoStep({
               onCorregirCampo={onCorregirCampo}
               mostrarTitulares={true}
               mostrarFacturacion={false}
+              ocultarOpcionFacturar={ocultarFacturacion}
               soloLectura={soloLectura}
             />
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-seccion-conformidad="facturacion">
+          {!ocultarFacturacion && <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-seccion-conformidad="facturacion">
             <DatosFacturacion
               titulares={titulares}
               formFacturacion={formFacturacion}
@@ -518,12 +522,12 @@ export function VehiculoStep({
               onCorregirCampo={onCorregirCampo}
               soloLectura={soloLectura}
             />
-          </div>
+          </div>}
         </>
       )}
 
       {/* 1. DATOS PARA FACTURACIÓN (GNV: INICIAL Y ANUAL NO MUESTRAN PROPIETARIO) */}
-      {tipoCertificado === 'GNV_ANUAL' && (
+      {tipoCertificado === 'GNV_ANUAL' && !ocultarFacturacion && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-seccion-gnv="facturacion">
           <DatosFacturacion
             titulares={[]}
@@ -559,10 +563,11 @@ export function VehiculoStep({
               mostrarTitulares={true}
               mostrarFacturacion={false}
               integrarPropietarioGlpAnual={true}
+              ocultarOpcionFacturar={ocultarFacturacion}
               soloLectura={soloLectura}
             />
             </div>
-            <div
+            {!ocultarFacturacion && <div
               className="mb-6"
               data-seccion-glp-anual={esGlpAnual ? 'facturacion' : undefined}
               data-seccion-glp-inicial={!esGlpAnual ? 'facturacion' : undefined}
@@ -575,7 +580,7 @@ export function VehiculoStep({
               onCorregirCampo={onCorregirCampo}
               soloLectura={soloLectura}
             />
-            </div>
+            </div>}
           </>
         )}
         <div className="mb-4 flex items-center justify-end gap-2">
@@ -1335,7 +1340,7 @@ export function VehiculoStep({
                     <label className="block text-xs font-bold text-slate-500 mb-1">MODALIDAD</label>
                     <div className="flex min-h-[42px] items-center justify-between rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-2">
                       <span className="font-black text-[#052a79]">{modalidadCertificado || 'NO DEFINIDA'}</span>
-                      <span className="text-[10px] font-bold capitalize text-blue-500">Seleccionada en datos iniciales</span>
+                      <span className="text-[10px] font-bold text-blue-500">Seleccionada en datos iniciales</span>
                     </div>
                   </div>
                 </div>

@@ -99,9 +99,9 @@ export default function FormatoAsignadorModal({ servicio, onClose, onAsignado }:
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-2xl">
-        <header className="flex items-center justify-between border-b px-6 py-4">
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-4xl">
+        <header className="fg-modal-cabecera">
           <div>
             <h2 className="text-lg font-bold text-slate-800">Agregar formato</h2>
             <p className="text-sm text-slate-500">{servicio.codigo} — {servicio.nombre}</p>
@@ -113,7 +113,7 @@ export default function FormatoAsignadorModal({ servicio, onClose, onAsignado }:
           Usar formato existente
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="fg-modal-cuerpo">
           {error && <div className="mb-4 whitespace-pre-line rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
           {aviso && <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{aviso}</div>}
 

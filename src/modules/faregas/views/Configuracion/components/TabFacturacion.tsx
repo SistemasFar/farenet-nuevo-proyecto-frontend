@@ -59,7 +59,7 @@ export default function TabFacturacion({ plantaKey: _plantaKey, plantaNombre: _p
       key={id}
       type="button"
       onClick={() => setVistaSeleccionada(id)}
-      className={`rounded-lg px-4 py-2 text-sm font-bold ${vista === id ? 'bg-[#052a79] text-white' : 'bg-slate-100 text-slate-600'}`}
+      className="fg-pestana" data-activa={vista === id}
     >
       {label}
     </button>
@@ -72,10 +72,8 @@ export default function TabFacturacion({ plantaKey: _plantaKey, plantaNombre: _p
   }
 
   return <div className="space-y-5">
-    <div className="-mx-1 overflow-x-auto px-1">
-      <div className="flex min-w-max gap-2 border-b border-slate-200 pb-3">
-        {visibles.map((p) => pestana(p.id, p.label))}
-      </div>
+    <div className="fg-pestanas">
+      {visibles.map((p) => pestana(p.id, p.label))}
     </div>
     {vista === 'SERIES' && permitidas.includes('SERIES') && <TabSeries />}
     {vista === 'DOCUMENTOS' && permitidas.includes('DOCUMENTOS') && <TabDocumentosFacturacion />}

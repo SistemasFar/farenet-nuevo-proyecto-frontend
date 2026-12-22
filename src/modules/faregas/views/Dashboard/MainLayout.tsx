@@ -1,7 +1,9 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from '@/components/Sidebar';
 import { Header } from '@/components/Header';
+import { useAltoVisible } from '@/modules/faregas/utils/useAltoVisible';
+import { useConservarDesplazamiento } from '@/modules/faregas/utils/useConservarDesplazamiento';
 
 import type {
   UserSession,
@@ -44,6 +46,18 @@ export function MainLayout({
   });
   const [sidebarHover, setSidebarHover] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useAltoVisible();
+  useConservarDesplazamiento('contenido-faregas');
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const cerrarConEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', cerrarConEscape);
+    return () => document.removeEventListener('keydown', cerrarConEscape);
+  }, [mobileMenuOpen]);
 
   const sidebarCollapsed = !sidebarPinned && !sidebarHover;
 
@@ -105,7 +119,7 @@ export function MainLayout({
 
 
   return (
-    <div className="fixed inset-0 flex bg-slate-100 font-sans antialiased overflow-hidden">
+    <div className="faregas-shell fixed inset-0 flex bg-slate-100 font-sans antialiased overflow-hidden">
       <a href="#contenido-faregas" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-[#052a79]">
         Ir al contenido
       </a>
@@ -125,7 +139,7 @@ export function MainLayout({
           type="button"
           aria-label="Cerrar menú"
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-[1px] md:hidden"
+          className="fixed inset-0 z-[45] bg-slate-950/55 backdrop-blur-[1px] md:hidden"
         />
       )}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
@@ -142,9 +156,7 @@ export function MainLayout({
           isFaregas={true}
         />
 
-        <main id="contenido-faregas" tabIndex={-1} className={`flex-1 min-h-0 overflow-y-auto px-3 pb-0 pt-3 transition-all duration-300 sm:px-4 sm:pt-4 md:px-6 md:pt-6 ${
-          isCertificadoWizard ? 'bg-white' : 'bg-slate-50'
-        }`}>
+        <main id="contenido-faregas" tabIndex={-1} data-vista={path.startsWith('/faregas/dashboard') ? 'dashboard' : undefined} className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-3 pb-0 pt-3 transition-all duration-300 sm:px-4 sm:pt-4 md:px-6 md:pt-6 bg-slate-50">
           <Suspense fallback={<p role="status" className="p-4 text-sm text-slate-700">Cargando módulo…</p>}>
             <Outlet context={contextValue} />
           </Suspense>

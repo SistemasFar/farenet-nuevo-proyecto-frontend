@@ -3,6 +3,7 @@ import {
   puedeAbrirConfiguracionFaregas,
   resolverPermisosConfiguracionFaregas,
 } from './configuracion-permisos';
+import { puedeAbrirFacturacionFaregas } from './facturacion-permisos';
 
 describe('permisos del contenedor Configuración FAREGAS', () => {
   it('permite abrir el contenedor con un submódulo aunque falte MENU_CONFIGURACION', () => {
@@ -71,11 +72,11 @@ describe('permisos del contenedor Configuración FAREGAS', () => {
     expect(resultado.hasCategorias).toBe(false);
   });
 
-  it('muestra Series cuando se tiene el permiso que la API de Facturación ya acepta', () => {
+  it('Facturación > Series no abre Correlativos: cada submódulo tiene su propia casilla', () => {
     const resultado = resolverPermisosConfiguracionFaregas(['MENU_FACTURACION_SERIES']);
 
-    expect(resultado.tabs.map((tab) => tab.id)).toEqual(['CORRELATIVOS']);
-    expect(resultado.hasCorrelativos).toBe(true);
+    expect(resultado.tabs).toEqual([]);
+    expect(resultado.hasCorrelativos).toBe(false);
   });
 
   it('conserva los módulos autorizados de OPERADOR y SISTEMAS', () => {
@@ -90,7 +91,18 @@ describe('permisos del contenedor Configuración FAREGAS', () => {
     ];
 
     expect(resolverPermisosConfiguracionFaregas(permisos).tabs.map((tab) => tab.id)).toEqual([
-      'SEDES', 'CATALOGO', 'TARIFAS', 'CORRELATIVOS', 'EMPRESAS',
+      'SEDES', 'CATALOGO', 'TARIFAS', 'EMPRESAS',
     ]);
+  });
+
+  it.each([
+    ['solo Series', ['MENU_FACTURACION_SERIES'], false, true],
+    ['solo Correlativos', ['MENU_CONFIGURACION_CORRELATIVOS'], true, false],
+    ['ambos', ['MENU_FACTURACION_SERIES', 'MENU_CONFIGURACION_CORRELATIVOS'], true, true],
+    ['ninguno', [], false, false],
+    ['solo el permiso antiguo', ['CONFIGURACION_SERIES'], false, false],
+  ])('Series y Correlativos son independientes: %s', (_caso, permisos, correlativos, facturacion) => {
+    expect(resolverPermisosConfiguracionFaregas(permisos).hasCorrelativos).toBe(correlativos);
+    expect(puedeAbrirFacturacionFaregas(permisos)).toBe(facturacion);
   });
 });

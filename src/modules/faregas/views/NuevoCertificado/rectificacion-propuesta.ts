@@ -61,6 +61,23 @@ const mapVerificacion = (verificacion: CualquierObjeto, indice: number) => ({
   observacion: textoONull(verificacion.observacion)
 });
 
+export const seleccionarCambiosRectificacion = (
+  propuesta: DatosPropuestosRectificacion,
+  inicial: DatosPropuestosRectificacion
+): DatosPropuestosRectificacion => {
+  const cambios = Object.fromEntries(Object.entries(propuesta).filter(
+    ([campo, valor]) => campo !== 'datosFormato' && JSON.stringify(valor) !== JSON.stringify(inicial[campo])
+  ));
+  if (propuesta.datosFormato && typeof propuesta.datosFormato === 'object') {
+    const formatoInicial = (inicial.datosFormato || {}) as Record<string, unknown>;
+    const formato = Object.fromEntries(Object.entries(propuesta.datosFormato).filter(
+      ([campo, valor]) => valor !== formatoInicial[campo]
+    ));
+    if (Object.keys(formato).length > 0) cambios.datosFormato = formato;
+  }
+  return cambios;
+};
+
 /**
  * Construye el payload técnico que se enviará al backend. No incluye datos
  * fiscales, pagos, importes, número DG, fecha de emisión ni identificadores de

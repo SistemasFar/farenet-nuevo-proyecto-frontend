@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { construirPropuestaRectificacion } from './rectificacion-propuesta';
+import { construirPropuestaRectificacion, seleccionarCambiosRectificacion } from './rectificacion-propuesta';
+
+describe('cambios explícitos de una rectificación', () => {
+  it('envía la corrección sin incluir valores precargados de vigencia, combustible o componentes', () => {
+    const inicial = {
+      numero_ruedas: '4',
+      combustible: 'GLP',
+      vigencia_hasta: '2027-12-11',
+      componentes: [{ orden: 1, capacidad_litros: '52.50' }],
+      datosFormato: { 'taller.nombre': 'Taller A', 'vehiculo.comentario': 'Escala original' }
+    };
+    expect(seleccionarCambiosRectificacion({
+      ...inicial,
+      numero_ruedas: '6',
+      componentes: [{ orden: 1, capacidad_litros: '52.50' }],
+      datosFormato: { ...inicial.datosFormato, 'vehiculo.comentario': '' }
+    }, inicial)).toEqual({
+      numero_ruedas: '6',
+      datosFormato: { 'vehiculo.comentario': '' }
+    });
+  });
+
+  it('conserva el cambio explícito a null y el cambio de vigencia', () => {
+    expect(seleccionarCambiosRectificacion(
+      { color: null, vigencia_hasta: '2027-12-12' },
+      { color: 'ROJO', vigencia_hasta: '2027-12-11' }
+    )).toEqual({ color: null, vigencia_hasta: '2027-12-12' });
+  });
+});
 
 const base = (tipoCertificado: string, extra: Partial<Parameters<typeof construirPropuestaRectificacion>[0]> = {}) => ({
   tipoCertificado,

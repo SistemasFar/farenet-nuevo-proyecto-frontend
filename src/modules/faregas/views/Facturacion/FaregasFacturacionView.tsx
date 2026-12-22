@@ -1,3 +1,4 @@
+import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import type { MainLayoutContext } from '../Dashboard/MainLayout';
@@ -10,7 +11,7 @@ export function FaregasFacturacionView() {
   return (
     <div className="space-y-4">
       <header className="mb-4 sm:mb-6">
-        <h1 className="text-xl font-bold text-gray-800">Facturación electrónica</h1>
+        <FaregasTitle className="text-gray-800">Facturación electrónica</FaregasTitle>
         <p className="text-sm text-gray-500">
           Administración de series, emisión de comprobantes y gestión de clientes.
         </p>

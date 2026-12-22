@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
+import { useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { ForbiddenView } from '@/core/views/ForbiddenView';
 import TabSedes from './TabSedes';
 import TabCatalogo from './components/TabCatalogo';
@@ -12,10 +13,10 @@ import {
 } from '../../utils/configuracion-permisos';
 
 // La administración principal de series vive en Facturación electrónica.
-// Esta vista conserva los correlativos cuando el usuario tiene CONFIGURACION_SERIES
-// o MENU_FACTURACION_SERIES, permisos que también valida el backend.
+// Los correlativos de certificados se abren con Configuración > Correlativos, el mismo permiso que valida el backend.
 export function FaregasConfiguracionView() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   
   let fUser: { permisos?: string[] } = {};
   try {
@@ -45,12 +46,12 @@ export function FaregasConfiguracionView() {
 
   const [activeTab, setActiveTab] = useState<ConfiguracionTabId | null>(initialTab);
 
-  useEffect(() => {
-    const tabParam = searchParams.get('tab')?.toUpperCase() as ConfiguracionTabId | undefined;
-    if (tabParam && tabs.some((tab) => tab.id === tabParam)) {
-      setActiveTab(tabParam);
-    }
-  }, [searchParams, tabs]);
+  // El enlace elige la pestaña al llegar; después manda la que pulse el usuario.
+  const [llegada, setLlegada] = useState(location.key);
+  if (llegada !== location.key) {
+    setLlegada(location.key);
+    if (tabFromQuery && tabs.some((tab) => tab.id === tabFromQuery)) setActiveTab(tabFromQuery);
+  }
 
   if (tabs.length === 0) {
     return <ForbiddenView />;
@@ -63,31 +64,29 @@ export function FaregasConfiguracionView() {
   return (
     <div className="space-y-4">
       <div className="w-full">
-        <div className="mb-6">
-          <h1 className="text-xl font-bold text-gray-800">Configuración</h1>
+        <div className="mb-4">
+          <FaregasTitle className="text-gray-800">Configuración</FaregasTitle>
           <p className="text-sm text-gray-500">
               Administración general de sedes, catálogo de servicios, tarifas y configuraciones base.
           </p>
         </div>
 
-        <div className="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden mb-6">
-          <div className="flex border-b border-slate-200">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="border-b border-slate-200 p-3 sm:px-5">
+          <div className="fg-pestanas">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 py-4 text-sm font-bold transition-colors ${
-                  tabVisible === tab.id
-                    ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600'
-                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-                }`}
+                className="fg-pestana" data-activa={tabVisible === tab.id}
               >
                 {tab.label}
               </button>
             ))}
           </div>
+          </div>
 
-          <div className="p-6">
+          <div className="p-3 sm:p-5">
             {!tabVisible && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-800">
                 Tu perfil no tiene submódulos de Configuración autorizados. Solicita que revisen sus permisos efectivos.
@@ -104,7 +103,10 @@ export function FaregasConfiguracionView() {
               />
             )}
             {tabVisible === 'TARIFAS' && hasTarifas && <TabTarifas />}
-            {tabVisible === 'CORRELATIVOS' && hasCorrelativos && <TabCorrelativos />}
+            {tabVisible === 'CORRELATIVOS' && hasCorrelativos && (
+              // La campanita llega con la sede y el tipo; cada llegada vuelve a ubicar el registro.
+              <TabCorrelativos key={location.key} sede={searchParams.get('sede')} serie={searchParams.get('serie')} />
+            )}
             {tabVisible === 'EMPRESAS' && hasEmpresas && <TabEmpresas />}
           </div>
         </div>

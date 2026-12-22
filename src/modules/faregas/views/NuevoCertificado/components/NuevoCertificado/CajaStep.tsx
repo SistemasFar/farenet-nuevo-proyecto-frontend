@@ -139,7 +139,7 @@ export function CajaStep({
     <div className="space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <section className="space-y-4">
         <div>
-          <h4 className="text-sm font-bold capitalize tracking-wider text-slate-700">1. Selecciona el Servicio</h4>
+          <h4 className="text-sm font-bold tracking-wider text-slate-700">1. Selecciona el Servicio</h4>
           <p className="mt-1 text-xs text-slate-500">Catálogo disponible para {catalogo?.sede.nombre || plantaNombre}.</p>
         </div>
 
@@ -215,7 +215,7 @@ export function CajaStep({
                     <span className="text-[10px] font-semibold text-slate-400">{servicio.codigo}</span>
                     <div className="text-right">
                       <span className="block text-lg font-black text-[#052a79] leading-none">S/ {servicio.tarifa.importeTotal.toFixed(2)}</span>
-                      {servicio.tarifa.requiereChip && <span className="mt-1 block text-[10px] font-black capitalize text-emerald-700 leading-none">Incluye chip</span>}
+                      {servicio.tarifa.requiereChip && <span className="mt-1 block text-[10px] font-black text-emerald-700 leading-none">Incluye chip</span>}
                     </div>
                   </div>
                 </button>
@@ -229,7 +229,7 @@ export function CajaStep({
       {seleccion && !esInspeccionTaller && (
         <section className="space-y-4 border-t border-slate-100 pt-5">
           {seleccion.servicio.requiere_vehiculo && !esInspeccionTaller && (
-            <h4 className="text-sm font-bold capitalize tracking-wider text-slate-700">2. Datos Básicos</h4>
+            <h4 className="text-sm font-bold tracking-wider text-slate-700">2. Datos Básicos</h4>
           )}
           <div className="flex flex-col sm:flex-row items-end justify-between gap-4">
             {esInspeccionTaller ? (
@@ -273,7 +273,7 @@ export function CajaStep({
       {seleccion && (consultaRealizada || esInspeccionTaller) && (
         <>
           <section className="rounded-2xl border border-blue-100 bg-blue-50 p-5">
-            <h4 className="mb-4 text-sm font-bold capitalize tracking-wider text-[#052a79]">Servicio Seleccionado</h4>
+            <h4 className="mb-4 text-sm font-bold tracking-wider text-[#052a79]">Servicio Seleccionado</h4>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div><span className="block text-xs font-semibold text-blue-600">Servicio</span><span className="font-bold text-slate-800">{seleccion.servicio.nombre}</span></div>
               <div><span className="block text-xs font-semibold text-blue-600">Categoría</span><span className="font-bold text-slate-800">{seleccion.categoria.nombre}</span></div>

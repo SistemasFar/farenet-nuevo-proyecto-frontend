@@ -1,5 +1,6 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Eye, FileText, Loader2, PlayCircle, RefreshCw, ShieldAlert, X, XCircle } from 'lucide-react';
+import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Eye, FileText, Loader2, PencilLine, PlayCircle, RefreshCw, ShieldAlert, X, XCircle } from 'lucide-react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import type { MainLayoutContext } from '../Dashboard/MainLayout';
@@ -17,6 +18,9 @@ import {
   type TipoSolicitudOperacion,
 } from '../../services/faregas-solicitudes-operacion.api';
 import { faregasRectificacionesApi } from '../../services/faregas-rectificaciones.api';
+import { DocumentosAsociadosEsquela } from '../../components/DocumentosAsociadosEsquela';
+import { tienePermisoRectificacion } from '../../utils/faregas-permisos-rectificacion';
+import { BuscarCertificadoRectificarModal } from './BuscarCertificadoRectificarModal';
 
 const hoyLocal = () => {
   const ahora = new Date();
@@ -51,6 +55,71 @@ const JsonResumen = ({ titulo, data }: { titulo: string; data: Record<string, un
   </div>
 );
 
+const ESTADOS_ESQUELA: Record<string, string> = {
+  EMITIDO: 'Aprobada: certificado emitido',
+  DESAPROBADO: 'Desaprobada: no se emitió certificado',
+  ANULADO: 'Anulada',
+  BORRADOR: 'En registro',
+};
+
+/** Estado del reemplazo del certificado anterior, en palabras del operador. */
+const estadoReemplazoEsquela = (esquela: NonNullable<SolicitudOperacion['esquela']>) => {
+  const estado = esquela.estado || esquela.estadoRelacion;
+  if (estado === 'EMITIDO' && esquela.certificadoNuevo) {
+    return `${esquela.certificadoAnterior || 'El certificado anterior'} quedó reemplazado por ${esquela.certificadoNuevo}`;
+  }
+  if (estado === 'DESAPROBADO') return 'Sin reemplazo: el certificado anterior se conserva sin cambios';
+  if (estado === 'ANULADO') return 'Reemplazo anulado';
+  return 'Sin reemplazo todavía';
+};
+
+/** Certificación por esquela, legible para el operador: sin datos internos ni JSON. */
+function DetalleEsquela({ solicitud, esquela }: { solicitud: SolicitudOperacion; esquela: NonNullable<SolicitudOperacion['esquela']> }) {
+  const dato = (titulo: string, valor: unknown, ancho = '') => (
+    <div className={ancho}>
+      <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{titulo}</dt>
+      <dd className="mt-0.5 text-sm text-slate-900">{valor === null || valor === undefined || valor === '' ? '-' : String(valor)}</dd>
+    </div>
+  );
+  const estado = esquela.estado || esquela.estadoRelacion || '';
+  const servicio = esquela.servicioOriginal;
+  const modalidad = servicio?.familia === 'CONFORMIDAD' ? 'No aplica'
+    : servicio?.modalidad === 'ANUAL' ? 'Anual' : servicio?.modalidad === 'INICIAL' ? 'Inicial' : null;
+  const fecha = esquela.fechaCierre || esquela.fechaRegistro || solicitud.fechaSolicitud;
+  const certificadoEsquelaId = esquela.certificadoEsquelaId || solicitud.certificadoId || null;
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
+        <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+          {dato('N° de operación de esquela', esquela.numeroOperacion)}
+          {dato('Fecha y hora', fecha ? new Date(fecha).toLocaleString('es-PE') : null)}
+          {dato('Responsable', esquela.usuarioCierre || esquela.usuarioRegistro || solicitud.usuarioSolicitante)}
+          {dato('Sede', esquela.sede || solicitud.plantaNombre || solicitud.plantaKey)}
+          {dato('Placa', esquela.placa || solicitud.placa)}
+          {dato('Servicio y modalidad', servicio ? [servicio.servicioNombre, modalidad].filter(Boolean).join(' · ') : null, 'lg:col-span-3')}
+          {dato('Certificado anterior', esquela.certificadoAnterior || (esquela.operacionOriginal ? 'Operación sin certificado' : null))}
+          {dato('Certificado nuevo', esquela.certificadoNuevo || 'No emitido')}
+          {dato('Comprobante original', esquela.comprobanteOriginal ? `${esquela.comprobanteOriginal} · sin nuevo cobro` : null)}
+          {dato('Resultado de la reinspección', ESTADOS_ESQUELA[estado] || estado)}
+          {dato('Estado del reemplazo', estadoReemplazoEsquela(esquela), 'sm:col-span-2 lg:col-span-4')}
+          {esquela.motivo && dato('Motivo', esquela.motivo, 'sm:col-span-2 lg:col-span-4')}
+          {esquela.resultadoObservacion && dato('Observación del resultado', esquela.resultadoObservacion, 'sm:col-span-2 lg:col-span-4')}
+        </dl>
+      </section>
+      {certificadoEsquelaId && (
+        <DocumentosAsociadosEsquela
+          certificadoId={Number(certificadoEsquelaId)}
+          autorizado={esquela.puedeDescargarDocumentos === true}
+          nuevo={estado === 'EMITIDO' ? esquela.certificadoNuevo : null}
+          anterior={esquela.certificadoAnterior}
+          comprobante={esquela.comprobanteOriginal}
+          adjunto={esquela.documentos?.find((documento) => documento.vigente) || esquela.documentos?.[0] || null}
+        />
+      )}
+    </div>
+  );
+}
+
 function DetalleSolicitud({
   solicitud,
   permisos,
@@ -76,7 +145,10 @@ function DetalleSolicitud({
   const puedeRechazar = permisos.includes('FAREGAS_SOLICITUD_RECHAZAR')
     || permisos.includes('FAREGAS_SOLICITUD_ADMINISTRAR');
   const esRectificacion = solicitud.tipoOperacion === 'RECTIFICAR_CERTIFICADO';
+  const esEsquela = solicitud.tipoOperacion === 'CERTIFICACION_ESQUELA';
   const esAutorizacionNota = solicitud.tipoOperacion === 'EMITIR_NOTA_CREDITO';
+  const esBajaVenta = solicitud.tipoOperacion === 'ANULAR_COMPROBANTE'
+    && solicitud.certificadoId == null && solicitud.datosPropuestos?.origen === 'VENTA_INVENTARIO';
   const bloqueoImporte = solicitud.tipoOperacion === 'ANULAR_AMBOS' && (
     solicitud.anulacionImporteCero === true
     || solicitud.anulacionImporteNoDeterminable === true
@@ -207,8 +279,8 @@ function DetalleSolicitud({
   const ejecutarAnulacion = async () => {
     const confirmacion = await Swal.fire({
       icon: 'warning',
-      title: esAutoejecucion ? 'Autoejecución excepcional' : '¿Ejecutar anulación total?',
-      html: `<div style="text-align:left;font-size:13px;line-height:1.5">
+      title: esAutoejecucion ? 'Autoejecución excepcional' : esBajaVenta ? '¿Enviar baja del comprobante de inventario?' : '¿Ejecutar anulación total?',
+      html: esBajaVenta ? '<p>Se enviará a NubeFact la baja aprobada del comprobante. Se conservarán la venta, los pagos y el historial del inventario.</p>' : `<div style="text-align:left;font-size:13px;line-height:1.5">
         <p>Se consultará <strong>NubeFact DEMO</strong> para confirmar el estado fiscal. Si el comprobante está apto, se enviará la <strong>comunicación de baja</strong> o la <strong>nota de crédito total</strong> que corresponda.</p>
         <p>La anulación técnica del certificado se mantiene en su procedimiento independiente y el PDF original no se elimina.</p>
         ${esAutoejecucion ? '<p><strong>Autoejecución excepcional:</strong> usted es el solicitante y la operación quedará registrada de forma inmutable en auditoría.</p>' : ''}
@@ -239,6 +311,16 @@ function DetalleSolicitud({
     }
     setProcesando(true);
     try {
+      if (esBajaVenta) {
+        const { data } = await faregasSolicitudesOperacionApi.ejecutarAnulacionVenta(solicitud.id, {
+          version: solicitud.version, justificacion: String(confirmacion.value || '').trim() || undefined,
+          confirmarAutoejecucion: esAutoejecucion,
+        });
+        onActualizada(data);
+        await refrescar();
+        await Swal.fire('Resultado fiscal', data.estado === 'COMPLETADA' ? 'La baja fue confirmada.' : 'Consulta el estado fiscal de la baja en Inventario.', 'info');
+        return;
+      }
       const resultado = await faregasSolicitudesOperacionApi.ejecutarAnulacionTotal(solicitud.id, {
         version: solicitud.version,
         justificacion: String(confirmacion.value || '').trim() || undefined,
@@ -268,8 +350,9 @@ function DetalleSolicitud({
       title: '¿Ejecutar rectificación del certificado?',
       html: `<div style="text-align:left;font-size:13px;line-height:1.55">
         <p>Se aplicarán únicamente los datos técnicos aprobados y se generará una nueva versión del PDF.</p>
-        <p>Se conservan el número de certificado, la fecha de emisión original, el tipo, la sede y el comprobante electrónico asociado.</p>
-        <p><strong>No se emite comprobante, no se llama a NubeFact y no se consumen correlativos ni pagos.</strong></p>
+        <p>El certificado recibe un número nuevo, usa un correlativo y una hoja nuevos, y el número actual queda anulado por reemplazo.</p>
+        <p>Se conservan la fecha de emisión original, el tipo, la sede y el comprobante electrónico asociado.</p>
+        <p><strong>No se emite comprobante, no se llama a NubeFact y no se modifican pagos.</strong></p>
       </div>`,
       showCancelButton: true,
       confirmButtonText: 'Sí, rectificar',
@@ -293,6 +376,7 @@ function DetalleSolicitud({
         title: 'Rectificación aplicada',
         html: `<div style="text-align:left;font-size:13px;line-height:1.6">
           <p><strong>Certificado:</strong> ${String(tecnico?.numeroCertificado || solicitud.numeroCertificado || '-')}</p>
+          ${tecnico?.numeroAnterior ? `<p><strong>Reemplaza al:</strong> ${String(tecnico.numeroAnterior)}, anulado por rectificación de datos</p>` : ''}
           <p><strong>Fecha de emisión original:</strong> ${String(tecnico?.fechaEmisionOriginal || solicitud.fechaEmisionOriginal || '-')}</p>
           <p><strong>Nueva versión:</strong> ${version?.numeroVersion ?? tecnico?.version ?? '-'}</p>
           <p><strong>Campos corregidos:</strong> ${diferencias.length}</p>
@@ -370,13 +454,15 @@ function DetalleSolicitud({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3" role="dialog" aria-modal="true">
-      <div className="max-h-[95vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-start justify-between bg-[#052A79] px-5 py-4 text-white">
-          <div><h2 className="text-lg font-bold">{esRectificacion ? 'Solicitud de rectificación' : esAutorizacionNota ? 'Autorización de nota de crédito' : 'Solicitud de anulación'} #{solicitud.id}</h2><p className="text-xs text-blue-100">{esRectificacion ? 'Corrección técnica con conservación de número, fecha original y comprobante' : esAutorizacionNota ? 'Autoriza la emisión fiscal desde FAREGAS sin anular el certificado técnico' : 'Detalle y trazabilidad de la anulación total'}</p></div>
+    <div className="fg-modal fixed inset-0 z-[80]" role="dialog" aria-modal="true">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-5xl">
+        <div className="fg-modal-cabecera">
+          <div><h2 className="text-lg font-bold">{esEsquela ? 'Certificación por esquela' : esRectificacion ? 'Solicitud de rectificación' : esAutorizacionNota ? 'Autorización de nota de crédito' : 'Solicitud de anulación'} #{solicitud.id}</h2><p className="text-xs text-blue-100">{esEsquela ? 'Registro automático de la reinspección. Sin cobro: se respalda en el comprobante original' : esRectificacion ? 'Corrección técnica con número nuevo. Conserva la fecha original y el comprobante' : esAutorizacionNota ? 'Autoriza la emisión fiscal desde FAREGAS sin anular el certificado técnico' : 'Detalle y trazabilidad de la anulación total'}</p></div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar solicitud" className="rounded p-1 hover:bg-white/10"><X /></button>
         </div>
-        <div className="space-y-4 p-5">
+        <div className="fg-modal-cuerpo space-y-4">
+          {esEsquela && solicitud.esquela && <DetalleEsquela solicitud={solicitud} esquela={solicitud.esquela} />}
+          {!esEsquela && (<>
           <div className="grid gap-3 md:grid-cols-4">
             <div><span className="block text-xs font-semibold text-slate-500">SOLICITANTE</span>{solicitud.usuarioSolicitante}</div>
             <div><span className="block text-xs font-semibold text-slate-500">SEDE</span>{solicitud.plantaNombre || solicitud.plantaKey}</div>
@@ -479,6 +565,7 @@ function DetalleSolicitud({
             {!esRectificacion && <JsonResumen titulo="Resultado fiscal / NubeFact" data={resultadoFiscal} />}
             <JsonResumen titulo="Resultado técnico" data={resultadoTecnico} />
           </div>
+          </>)}
           {solicitud.justificacionDecision && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm"><strong>Decisión de {solicitud.usuarioDecision}:</strong> {solicitud.justificacionDecision}</div>}
 
           <div className="rounded-xl border border-slate-200">
@@ -497,18 +584,18 @@ function DetalleSolicitud({
             </div>
           )}
 
-          <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+          <div className="fg-modal-pie">
             <button type="button" onClick={onCerrar} className="rounded-lg border px-4 py-2 text-sm font-semibold">Cerrar</button>
-            {enlaceComprobante && <a href={enlaceComprobante} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"><FileText size={16} /> Ver comprobante</a>}
+            {enlaceComprobante && !esEsquela && <a href={enlaceComprobante} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"><FileText size={16} /> Ver comprobante</a>}
             {!esRectificacion && solicitud.certificadoId && ['EN_EJECUCION', 'REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) && <button type="button" disabled={sincronizando} onClick={() => void sincronizarEstadoFiscal()} className="flex items-center gap-1 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">{sincronizando ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar estado fiscal</button>}
-            {puedeEjecutar && <button type="button" disabled={procesando} onClick={() => void (esRectificacion ? ejecutarRectificacion() : ejecutarAnulacion())} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : esRectificacion ? 'bg-red-700' : 'bg-[#052A79]'}`}>{esAutoejecucion ? <ShieldAlert size={16} /> : esRectificacion ? <FileText size={16} /> : <PlayCircle size={16} />} {esAutoejecucion ? 'Autoejecutar (excepcional)' : esRectificacion ? 'Ejecutar rectificación' : ['REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) ? 'Reintentar ejecución' : 'Ejecutar anulación total'}</button>}
-            {['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && <button type="button" disabled={procesando} onClick={() => void decidir('cancelar')} className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700">Cancelar mi solicitud</button>}
-            {['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion) && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeRechazar && <button type="button" disabled={procesando} onClick={() => void decidir('rechazar')} className="flex items-center gap-1 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white"><XCircle size={16} /> Rechazar</button>}
+            {puedeEjecutar && <button type="button" disabled={procesando} onClick={() => void (esRectificacion ? ejecutarRectificacion() : ejecutarAnulacion())} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : esRectificacion ? 'bg-red-700' : 'bg-[#052A79]'}`}>{esAutoejecucion ? <ShieldAlert size={16} /> : esRectificacion ? <FileText size={16} /> : <PlayCircle size={16} />} {esAutoejecucion ? 'Autoejecutar (excepcional)' : esRectificacion ? 'Ejecutar rectificación' : ['REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) ? 'Reintentar ejecución' : esBajaVenta ? 'Enviar baja del comprobante' : 'Ejecutar anulación total'}</button>}
+            {(esBajaVenta || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && <button type="button" disabled={procesando} onClick={() => void decidir('cancelar')} className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700">Cancelar mi solicitud</button>}
+            {(esBajaVenta || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeRechazar && <button type="button" disabled={procesando} onClick={() => void decidir('rechazar')} className="flex items-center gap-1 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white"><XCircle size={16} /> Rechazar</button>}
             {solicitud.tipoOperacion === 'ANULAR_AMBOS' && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarYEjecutar && <button type="button" id="btn-aprobar-y-ejecutar-anulacion-total" disabled={procesando} onClick={() => void aprobarYEjecutarAnulacion()} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{procesando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Aprobar y ejecutar anulación total</button>}
-            {solicitud.tipoOperacion === 'RECTIFICAR_CERTIFICADO' && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarSolicitud && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Aprobar solicitud</button>}
+            {(esRectificacion || esBajaVenta) && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarSolicitud && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Aprobar solicitud</button>}
             {solicitud.tipoOperacion === 'EMITIR_NOTA_CREDITO' && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarSolicitud && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Aprobar autorización</button>}
             {solicitud.tipoOperacion === 'ANULAR_AMBOS' && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && puedeAprobarYEjecutar && <button type="button" id="btn-autoaprobar-y-ejecutar-anulacion-total" disabled={procesando} onClick={() => void aprobarYEjecutarAnulacion()} className="flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{procesando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Autoaprobar y ejecutar anulación total</button>}
-            {solicitud.tipoOperacion === 'RECTIFICAR_CERTIFICADO' && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && puedeAprobarSolicitud && puedeAutoaprobar && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Autoaprobar excepcionalmente</button>}
+            {(esRectificacion || esBajaVenta) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && puedeAprobarSolicitud && puedeAutoaprobar && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Autoaprobar excepcionalmente</button>}
             {solicitud.tipoOperacion === 'EMITIR_NOTA_CREDITO' && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && puedeAprobarSolicitud && puedeAutoaprobar && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Autoaprobar autorización</button>}
           </div>
           {solicitud.estado === 'PENDIENTE_APROBACION' && motivoBloqueoAprobacion && (
@@ -531,6 +618,8 @@ export function SolicitudesOperacionView() {
     || permisos.includes('FAREGAS_SOLICITUD_RECHAZAR');
   const [solicitudes, setSolicitudes] = useState<SolicitudOperacion[]>([]);
   const [seleccionada, setSeleccionada] = useState<SolicitudOperacion | null>(null);
+  const [buscandoCertificado, setBuscandoCertificado] = useState(false);
+  const puedeIniciarRectificacion = tienePermisoRectificacion(permisos, 'SOLICITAR') || tienePermisoRectificacion(permisos, 'DIRECTA');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
@@ -580,18 +669,21 @@ export function SolicitudesOperacionView() {
   }, [idParam, solicitudes, seleccionada, puedeAbrirDetalle]);
 
   const estados = useMemo<EstadoSolicitudOperacion[]>(() => ['PENDIENTE_APROBACION', 'APROBADA', 'RECHAZADA', 'CANCELADA', 'EN_EJECUCION', 'COMPLETADA', 'ERROR', 'REQUIERE_INTERVENCION'], []);
-  const tipos = useMemo<TipoSolicitudOperacion[]>(() => ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'ANULAR_CERTIFICADO', 'ANULAR_COMPROBANTE', 'RECTIFICAR_CERTIFICADO'], []);
+  const tipos = useMemo<TipoSolicitudOperacion[]>(() => ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'ANULAR_CERTIFICADO', 'ANULAR_COMPROBANTE', 'RECTIFICAR_CERTIFICADO', 'CERTIFICACION_ESQUELA'], []);
 
   if ((!idParam && !puedeVer) || (idParam && !puedeAbrirDetalle)) {
     return <div className="m-6 rounded-xl border border-red-200 bg-red-50 p-6 text-red-700">No tiene permiso para consultar solicitudes administrativas.</div>;
   }
 
   return (
-    <div className="min-h-full bg-slate-50 p-4 md:p-6">
-      <div className="mx-auto max-w-[1500px] space-y-4">
+    <div className="min-h-full">
+      <div className="w-full min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><Link to="/faregas" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-blue-800"><ArrowLeft size={16} /> Volver a Inicio</Link><h1 className="text-2xl font-bold text-slate-900">Solicitudes administrativas</h1><p className="text-sm text-slate-500">Aprobación y ejecución controlada de anulaciones y rectificaciones. Cada operación conserva su aislamiento técnico y fiscal.</p></div>
-          <button type="button" onClick={() => void cargar()} className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-semibold"><RefreshCw size={16} /> Actualizar</button>
+          <div><Link to="/faregas" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-blue-800"><ArrowLeft size={16} /> Volver a Inicio</Link><FaregasTitle className="text-slate-900">Solicitudes administrativas</FaregasTitle><p className="text-sm text-slate-500">Aprobación y ejecución controlada de anulaciones y rectificaciones. Cada operación conserva su aislamiento técnico y fiscal.</p></div>
+          <div className="flex flex-wrap items-center gap-2">
+            {puedeIniciarRectificacion && <button type="button" onClick={() => setBuscandoCertificado(true)} className="flex items-center gap-2 rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white"><PencilLine size={16} /> Solicitar rectificación de certificado</button>}
+            <button type="button" onClick={() => void cargar()} className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-semibold"><RefreshCw size={16} /> Actualizar</button>
+          </div>
         </div>
 
         <div className="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-3 xl:grid-cols-6">
@@ -618,6 +710,8 @@ export function SolicitudesOperacionView() {
           <div className="flex items-center justify-between border-t px-4 py-3 text-sm text-slate-600"><span>{total} solicitudes</span><div className="flex items-center gap-2"><button disabled={page <= 1} onClick={() => void cargar(page - 1)} className="rounded border p-2 disabled:opacity-40"><ChevronLeft size={16} /></button><span>Página {page} de {totalPages}</span><button disabled={page >= totalPages} onClick={() => void cargar(page + 1)} className="rounded border p-2 disabled:opacity-40"><ChevronRight size={16} /></button></div></div>
         </div>
       </div>
+      {buscandoCertificado && <BuscarCertificadoRectificarModal onCerrar={() => setBuscandoCertificado(false)}
+        onElegir={(id) => navigate(`/faregas/certificados/${id}/rectificar?desde=solicitudes`)} />}
       {seleccionada && <DetalleSolicitud solicitud={seleccionada} permisos={permisos} onCerrar={cerrarDetalle} onActualizada={(actualizada) => { setSeleccionada((actual) => actual?.id === actualizada.id ? actualizada : actual); setSolicitudes((actuales) => actuales.map((item) => item.id === actualizada.id ? actualizada : item)); }} />}
     </div>
   );

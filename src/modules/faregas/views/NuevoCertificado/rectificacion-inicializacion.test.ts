@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { tienePermisoRectificacion } from '../../utils/faregas-permisos-rectificacion';
 import { obtenerPasoWizard, validarCargaRectificacion } from './rectificacion-inicializacion';
 
 const fuenteWizard = readFileSync(new URL('./NuevoCertificadoView.tsx', import.meta.url), 'utf8');
@@ -69,18 +70,31 @@ describe('inicialización del modo rectificación', () => {
     expect(fuenteWizard).toContain('<NuevoCertificadoWizard key={location.pathname} />');
   });
 
+  it('el certificado emitido no ofrece rectificar y conserva sus demás acciones', () => {
+    expect(fuenteWizard).not.toContain('RECTIFICAR CERTIFICADO');
+    expect(fuenteWizard).not.toMatch(/navigate\([^)]*\/rectificar/);
+    expect(fuenteWizard).toContain("certificadoEstado === 'EMITIDO' && currentStepIndex === STEPS.length - 1 && facturacion?.enlacePdf");
+  });
+
   it('espera la carga del certificado y del contexto antes de renderizar sus pasos', () => {
     expect(fuenteWizard).toContain('loadingRegistro || loadingContextoRectificacion');
     expect(fuenteWizard).toContain('const pasoActual = obtenerPasoWizard(STEPS, currentStepIndex)');
     expect(fuenteWizard).not.toContain("{STEPS[currentStepIndex].id === 'rectificacion'");
   });
 
-  it('confirma directamente sin crear una solicitud pendiente ni pasar por pago o facturación', () => {
+  it('envía una solicitud o aplica directamente según el permiso, sin pasar por pago o facturación', () => {
+    expect(fuenteWizard).toContain('faregasRectificacionesApi.crearSolicitud');
+    expect(fuenteWizard).toContain('ENVIAR SOLICITUD DE RECTIFICACIÓN');
+    expect(fuenteWizard).toMatch(/puedeSolicitarRectificacion && \(\s*<button/);
+    expect(fuenteWizard).toMatch(/puedeRectificarDirectamente && \(\s*<button/);
+    expect(tienePermisoRectificacion(['MENU_INICIO', 'FAREGAS_SOLICITUD_CREAR'], 'SOLICITAR')).toBe(true);
+    expect(tienePermisoRectificacion(['MENU_INICIO', 'FAREGAS_SOLICITUD_CREAR'], 'DIRECTA')).toBe(false);
+    expect(tienePermisoRectificacion(['MENU_INICIO', 'FAREGAS_CERTIFICADO_RECTIFICAR_EJECUTAR'], 'DIRECTA')).toBe(true);
+    expect(tienePermisoRectificacion(['FAREGAS_SOLICITUD_CREAR'], 'SOLICITAR')).toBe(false);
+    expect(tienePermisoRectificacion(['MENU_INICIO', 'FAREGAS_SOLICITUD_ADMINISTRAR'], 'DIRECTA')).toBe(false);
     expect(fuenteWizard).toContain('faregasRectificacionesApi.ejecutarDirecta');
     expect(fuenteWizard).toContain('GUARDAR RECTIFICACIÓN Y EMITIR CERTIFICADO');
     expect(fuenteWizard).not.toContain('enviarSolicitudRectificacion');
-    expect(fuenteWizard).not.toContain('permisos.rectificarDirectamente');
-    expect(fuenteWizard).not.toContain('permiso explícito para rectificar');
     expect(fuenteWizard).not.toContain('RECTIFICACIÓN EN CURSO');
     expect(fuenteApiRectificacion).toContain('/rectificacion/directa');
     expect(fuenteApiRectificacion).toContain('versionBase: number');

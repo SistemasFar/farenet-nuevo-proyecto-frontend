@@ -68,6 +68,7 @@ export interface PagoFaregasRequest {
 }
 
 export interface GuardarPagosFaregasRequest {
+  soloPreparacion?: boolean;
   importeTotal: number | string;
   tipoComprobante?: 'BOLETA' | 'FACTURA' | string;
   condicionPago: 'CONTADO' | 'CREDITO';

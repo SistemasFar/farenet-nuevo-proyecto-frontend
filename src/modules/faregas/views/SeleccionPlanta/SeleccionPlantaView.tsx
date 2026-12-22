@@ -43,7 +43,7 @@ export function SeleccionPlantaView({
 
   return (
     <div
-      className="relative flex min-h-[100dvh] w-full items-center justify-center overflow-y-auto bg-cover bg-[position:55%_center] bg-no-repeat px-3 py-5 sm:px-4 sm:py-8"
+      className="faregas-screen relative flex min-h-[100dvh] w-full items-center justify-center overflow-y-auto bg-cover bg-[position:55%_center] bg-no-repeat px-3 py-5 sm:px-4 sm:py-8"
       style={{ backgroundImage: `url(${bgFarenet})` }}
     >
       <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]"></div>

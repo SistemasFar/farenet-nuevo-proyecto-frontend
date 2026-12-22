@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "./modules/faregas/faregas-tipografia.css";
+@import "./modules/faregas/faregas-diseno.css";
+@import "./modules/faregas/faregas-unificacion.css";
+@import "./modules/faregas/faregas-modales.css";
 
 @theme {
   /* Registramos las variables del tema corporativo de Farenet en v4 */
@@ -72,7 +76,7 @@ body {
 }
 
 .faregas-formulario-operativo label {
-  line-height: 1.15;
+  line-height: var(--fg-etiqueta-linea);
 }
 
 /* Administración de usuarios: misma apariencia blanca y estados neutros. */
@@ -122,5 +126,21 @@ body {
     background-origin: border-box;
     background-clip: padding-box, border-box;
     box-shadow: 0 4px 6px rgba(245, 158, 11, 0.2);
+  }
+}
+
+/* La navegación de FAREGAS conserva el acceso a los controles con pantallas estrechas. */
+@media (max-width: 767px) {
+  .faregas-shell main :where(div, section):has(> table) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .faregas-shell main :where(button, select, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+    scroll-margin-block: 1rem;
+  }
+
+  .faregas-shell main :where(form, [role="dialog"]) :where(footer, .justify-end) {
+    flex-wrap: wrap;
   }
 }

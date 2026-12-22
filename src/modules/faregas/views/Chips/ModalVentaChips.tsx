@@ -566,9 +566,9 @@ export function ModalVentaChips({
   const prevOperacionEstado = () => resultadoVenta?.operacionEstado || 'PAGADO';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-2 backdrop-blur-sm sm:p-4 lg:p-6">
-      <div className="my-2 w-full max-w-[1400px] rounded-2xl bg-white shadow-xl sm:my-4">
-        <div className="flex items-center justify-between border-b border-slate-100 p-4 sm:px-5">
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-[1400px]">
+        <div className="fg-modal-cabecera">
           <h2 className="text-xl font-bold text-slate-900">Venta de inventario</h2>
           <button onClick={onClose} disabled={loadingVenta || validandoChips} className="text-slate-400 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Cerrar">✕</button>
         </div>
@@ -774,7 +774,15 @@ export function ModalVentaChips({
         {/* Mientras no haya resultado, la barra de acción sigue cerrando el
             modal. Cuando el resultado aparece debajo, las esquinas pasan al
             bloque de resultado para que no quede un corte en medio. */}
-        <div className={`flex flex-col-reverse justify-end gap-3 border-t border-slate-200 bg-slate-50 p-4 sm:flex-row ${resultadoVenta ? '' : 'rounded-b-2xl'}`}>
+        {!loadingVenta && !validandoChips && !ventaRegistrada && requisitosConfirmacion.length > 0 && (
+          <div role="status" aria-live="polite" className="mx-4 my-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:mx-5">
+            <p className="font-bold">No se puede confirmar todavía. Complete estos requisitos:</p>
+            <ul className="mt-1 list-inside list-disc">
+              {requisitosConfirmacion.map((requisito) => <li key={requisito}>{requisito}</li>)}
+            </ul>
+          </div>
+        )}
+        <div className="fg-modal-pie">
           <button onClick={onClose} disabled={loadingVenta || validandoChips} className="w-full rounded-lg px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">Cancelar</button>
           <button
             onClick={() => void handleSubmit()}
@@ -784,14 +792,6 @@ export function ModalVentaChips({
             {loadingVenta ? 'Procesando...' : condicionPago === 'CONTADO' ? 'Confirmar cobro y emitir' : 'Confirmar Venta y Emitir'}
           </button>
         </div>
-        {!loadingVenta && !validandoChips && !ventaRegistrada && requisitosConfirmacion.length > 0 && (
-          <div role="status" aria-live="polite" className="mx-4 mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:mx-5">
-            <p className="font-bold">No se puede confirmar todavía. Complete estos requisitos:</p>
-            <ul className="mt-1 list-inside list-disc">
-              {requisitosConfirmacion.map((requisito) => <li key={requisito}>{requisito}</li>)}
-            </ul>
-          </div>
-        )}
 
         {/* El resultado de la emisión vive AQUÍ, al final del flujo y debajo del
             botón que lo produce. Antes se renderizaba dentro de la columna
@@ -824,7 +824,7 @@ export function ModalVentaChips({
                   {reintentandoFacturacion ? 'REINTENTANDO...' : 'REINTENTAR COMPROBANTE'}
                 </button>
               )}
-              <button type="button" onClick={onClose} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">CERRAR</button>
+              <button type="button" onClick={onClose} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">Cerrar</button>
             </div>
           </div>
         )}

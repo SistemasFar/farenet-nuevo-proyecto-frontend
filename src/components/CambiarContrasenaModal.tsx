@@ -121,23 +121,19 @@ export const CambiarContrasenaModal: React.FC<CambiarContrasenaModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel max-w-md">
         {/* Cabecera */}
-        <div className={`px-6 py-4 border-b flex items-center justify-between ${
-          isFaregas
-            ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white'
-            : 'bg-slate-100 text-slate-800 border-slate-200'
-        }`}>
+        <div className="fg-modal-cabecera">
           <div className="flex items-center gap-2.5">
-            <div className={`p-2 rounded-lg ${isFaregas ? 'bg-white/15 text-white' : 'bg-blue-100 text-blue-600'}`}>
+            <div className="rounded-lg bg-blue-50 p-2 text-[#052a79]">
               <Lock className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-base font-bold leading-tight">
                 {isFaregas ? 'Cambiar Contraseña — FAREGAS' : 'Cambiar Contraseña'}
               </h2>
-              <p className={`text-xs ${isFaregas ? 'text-amber-100' : 'text-slate-500'}`}>
+              <p className="text-xs text-slate-500">
                 Usuario: <span className="font-semibold">{username}</span>
               </p>
             </div>
@@ -145,7 +141,7 @@ export const CambiarContrasenaModal: React.FC<CambiarContrasenaModalProps> = ({
         </div>
 
         {/* Formulario */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="fg-modal-cuerpo space-y-4">
           {error && (
             <div className="rounded-xl bg-red-50 p-3.5 text-xs text-red-700 border border-red-200 flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
@@ -247,7 +243,7 @@ export const CambiarContrasenaModal: React.FC<CambiarContrasenaModalProps> = ({
           </div>
 
           {/* Botones */}
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+          <div className="fg-modal-pie">
             <button
               type="button"
               onClick={handleClose}

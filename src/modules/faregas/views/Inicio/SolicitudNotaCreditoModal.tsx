@@ -43,9 +43,9 @@ export function SolicitudNotaCreditoModal({ certificadoId, onCerrar, onCreada }:
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo registrar la solicitud.'); }
     finally { setGuardando(false); }
   };
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-    <section role="dialog" aria-modal="true" aria-labelledby="titulo-solicitud-nota" className="w-full max-w-xl space-y-4 rounded-xl bg-white p-6 shadow-xl">
-      <h2 id="titulo-solicitud-nota" className="text-lg font-bold">Solicitar nota de crédito</h2>
+  return <div className="fg-modal fixed inset-0 z-50">
+    <section role="dialog" aria-modal="true" aria-labelledby="titulo-solicitud-nota" className="fg-modal-panel fg-modal-panel--relleno space-y-4 max-w-xl">
+      <div className="fg-modal-cabecera"><h2 id="titulo-solicitud-nota">Solicitar nota de crédito</h2></div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {registrada ? <p role="status">Solicitud #{registrada} pendiente de aprobación. No se emitió ningún documento ni se modificó el comprobante original.</p> : <>
         <p className="text-sm">Esta acción registra una solicitud pendiente. La aprobación y la emisión requieren sus autorizaciones específicas.</p>
@@ -74,7 +74,7 @@ export function SolicitudNotaCreditoModal({ certificadoId, onCerrar, onCreada }:
           <textarea maxLength={500} value={motivo} onChange={e => setMotivo(e.target.value)} disabled={guardando} className="mt-1 w-full rounded border p-2" />
         </label>
       </>}
-      <div className="flex justify-end gap-3">
+      <div className="fg-modal-pie">
         <button type="button" disabled={guardando} onClick={onCerrar} className="rounded border px-4 py-2">Cerrar</button>
         {!registrada && <button type="button" disabled={!contexto || guardando || !motivo.trim() || (codigo === '03' && (!Number.isInteger(linea) || linea < 1 || descripcion.trim().length < 5))} onClick={() => void enviar()} className="rounded bg-blue-800 px-4 py-2 text-white disabled:opacity-50">{guardando ? 'Registrando…' : 'Registrar solicitud pendiente'}</button>}
       </div>

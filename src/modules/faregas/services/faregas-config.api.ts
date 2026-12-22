@@ -19,6 +19,11 @@ export interface Sede {
   total_tarifas?: number;
 }
 
+export interface ContactoSede {
+  telefono: string;
+  correo: string;
+}
+
 export interface EmpresaFaregas {
   key: string;
   nombre: string;
@@ -127,6 +132,12 @@ export const faregasConfigApi = {
 
   asignarEmpresaSede: async (sedeKey: string, empresaKey: string): Promise<void> => {
     await api.put(`/api/faregas/config/sedes/${encodeURIComponent(sedeKey)}/empresa`, { empresa_key: empresaKey });
+  },
+
+  /** Teléfono y correo corporativo de la sede. Vacío los quita. */
+  guardarContactoSede: async (sedeKey: string, contacto: ContactoSede): Promise<ContactoSede> => {
+    const response = await api.put(`/api/faregas/config/sedes/${encodeURIComponent(sedeKey)}/contacto`, contacto);
+    return { telefono: response.sede?.telefono || '', correo: response.sede?.correo || '' };
   },
 
   /**

@@ -38,7 +38,7 @@ describe('Documentos emitidos — Extendido', () => {
   it('genera un XLSX válido con encabezados y autofiltro cuando no hay resultados', async () => {
     const hojas = construirHojasDocumentosEmitidosExtendido({ cabeceras: [], lineas: [] });
     expect(hojas).toHaveLength(2);
-    expect(hojas[0].columns).toHaveLength(74);
+    expect(hojas[0].columns).toHaveLength(74 + 10); // 74 existentes + 10 de certificación por esquela al final
     expect(hojas[0].rows).toHaveLength(0);
     const entries = leerEntradasXlsx(await crearExcelVariasHojasBytes(hojas));
     const workbookSheets = [...entries['xl/workbook.xml'].matchAll(/<sheet name="([^"]+)"/g)].map((match) => match[1]);
@@ -106,10 +106,10 @@ describe('Documentos emitidos — Extendido', () => {
     expect(consolidadoXml).toContain('CONST-TEST-01');
   });
 
-  it('conserva la estructura actual de 74 campos y un solo total por comprobante', () => {
+  it('conserva los 74 campos existentes (más 10 de esquela al final) y un solo total por comprobante', () => {
     const [cabeceras, lineas] = construirHojasDocumentosEmitidosExtendido(sample, '2026-10-01', '2026-10-31');
     expect(cabeceras.name).toBe('Datos');
-    expect(cabeceras.columns).toHaveLength(74);
+    expect(cabeceras.columns).toHaveLength(74 + 10);
     expect(cabeceras.rows).toHaveLength(2);
     expect(cabeceras.rows[0]).toMatchObject({ numeroDocumento: 'F001-20', total: 118, descuentos: 5, montoPago: 118, items: 2, descripcion: '' });
     expect(cabeceras.columns.map((c) => c.key)).not.toContain('metodoPago');
@@ -126,7 +126,7 @@ describe('Documentos emitidos — Extendido', () => {
     expect(lineas.rows[0]).toMatchObject({ documento: 'F001-20', totalLinea: 118 });
     expect(cabeceras.title).toContain('Registro de comprobantes');
     expect(cabeceras.headerRow).toBe(7);
-    expect(cabeceras.groupHeaders).toHaveLength(7);
+    expect(cabeceras.groupHeaders).toHaveLength(7 + 1); // bloque H: certificación por esquela
   });
 
   it('mantiene referencias y la ausencia de datos del modelo sin rellenarlos', () => {
@@ -161,7 +161,7 @@ describe('Documentos emitidos — Extendido', () => {
     } as unknown as ReporteFinancieroResponse;
     const unificadas = construirHojasUnificadas(sample, consolidado, '2026-10-01', '2026-10-31');
     expect(unificadas.some((h) => h.name.includes('Consolidado'))).toBe(true);
-    expect(unificadas.find((h) => h.name === 'Datos')?.columns).toHaveLength(74);
+    expect(unificadas.find((h) => h.name === 'Datos')?.columns).toHaveLength(74 + 10);
     // Horas: certificado y comprobante con hora explícita → HH:mm:ss
     const conHora = {
       ...sample,

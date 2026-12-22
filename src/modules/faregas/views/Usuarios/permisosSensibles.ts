@@ -22,7 +22,80 @@ export const PERMISOS_SENSIBLES = [
   'FAREGAS_NOTA_CREDITO_AUTOAPROBAR',
   'FAREGAS_CONFIRMAR_DEVOLUCION',
   'FAREGAS_ANULAR_COMPROBANTE',
+  'FAREGAS_CORRELATIVOS_AJUSTAR',
+  'FAREGAS_CORRELATIVOS_COMPENSAR',
+  'FAREGAS_CORRELATIVOS_CERRAR',
+  'FAREGAS_CORRELATIVOS_ACTIVAR',
+  'FAREGAS_CORRELATIVOS_CONFIGURAR',
+  // Certificación por esquela: ningún perfil los recibe automáticamente.
+  'FAREGAS_ESQUELA_REGISTRAR',
+  'FAREGAS_ESQUELA_EMITIR',
+  'FAREGAS_ESQUELA_DOCUMENTOS',
+  'FAREGAS_ESQUELA_HISTORIAL',
+  // Almacén central: seis permisos separados que ningún perfil recibe automáticamente.
+  'FAREGAS_CHIPS_CENTRAL_VER',
+  'FAREGAS_CHIPS_CENTRAL_RECIBIR',
+  'FAREGAS_CHIPS_CENTRAL_DISTRIBUIR',
+  'FAREGAS_CORRELATIVOS_CENTRAL_VER',
+  'FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR',
+  'FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR',
 ] as const;
+
+export const MENU_CORRELATIVOS = 'MENU_CONFIGURACION_CORRELATIVOS';
+
+/** Permiso inmediato que el backend exige además de cada permiso del Almacén central. */
+export const REQUISITO_CENTRAL: Record<string, string> = {
+  FAREGAS_CHIPS_CENTRAL_VER: 'MENU_CHIPS_INVENTARIO',
+  FAREGAS_CHIPS_CENTRAL_RECIBIR: 'FAREGAS_CHIPS_CENTRAL_VER',
+  FAREGAS_CHIPS_CENTRAL_DISTRIBUIR: 'FAREGAS_CHIPS_CENTRAL_VER',
+  FAREGAS_CORRELATIVOS_CENTRAL_VER: MENU_CORRELATIVOS,
+  FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR: 'FAREGAS_CORRELATIVOS_CENTRAL_VER',
+  FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR: 'FAREGAS_CORRELATIVOS_CENTRAL_VER',
+};
+const MODULO_DE_SUBMODULO: Record<string, string> = { MENU_CHIPS_INVENTARIO: 'MENU_CHIPS', [MENU_CORRELATIVOS]: 'MENU_CONFIGURACION' };
+
+/** Todo lo que necesita un permiso del Almacén central: consulta, submódulo y módulo. */
+const requisitosCentral = (clave: string): string[] => {
+  const requisito = REQUISITO_CENTRAL[clave] || MODULO_DE_SUBMODULO[clave];
+  return requisito ? [requisito, ...requisitosCentral(requisito)] : [];
+};
+/** Permisos del Almacén central que dejan de servir al retirar `clave`. */
+export const dependientesCentral = (clave: string): string[] =>
+  Object.keys(REQUISITO_CENTRAL).filter((central) => requisitosCentral(central).includes(clave));
+
+/** Operaciones sensibles del submódulo Correlativos: solo sirven junto con él. */
+export const OPERACIONES_CORRELATIVOS: Record<string, string> = {
+  FAREGAS_CORRELATIVOS_AJUSTAR: 'Registrar ajustes, pérdidas, deterioros e inutilizaciones',
+  FAREGAS_CORRELATIVOS_COMPENSAR: 'Compensar movimientos del kardex',
+  FAREGAS_CORRELATIVOS_CERRAR: 'Cerrar rangos, eliminar (anular) recepciones y archivar rangos',
+  FAREGAS_CORRELATIVOS_ACTIVAR: 'Activar sedes y regularizar rangos mixtos',
+  FAREGAS_CORRELATIVOS_CONFIGURAR: 'Configurar hojas y stickers por certificado (todas las sedes)',
+};
+
+/** Se muestra junto a Correlativos, pero es independiente: se puede avisar a un perfil que no entra al submódulo. */
+export const AVISOS_CORRELATIVOS: Record<string, string> = {
+  FAREGAS_NOTIFICACION_CORRELATIVOS_RECIBIR: 'Recibir alertas de stock bajo o agotado en la campanita',
+};
+
+/** Certificación por esquela: se muestran juntos, con nombre y explicación, en su propio bloque. */
+export const PERMISOS_ESQUELA_PERFIL: Record<string, { nombre: string; ayuda: string }> = {
+  FAREGAS_ESQUELA_REGISTRAR: {
+    nombre: 'Registrar esquela',
+    ayuda: 'Ver la opción en Nuevo certificado, buscar la operación original y adjuntar el documento',
+  },
+  FAREGAS_ESQUELA_EMITIR: {
+    nombre: 'Emitir certificado por esquela',
+    ayuda: 'Emitir el certificado o registrar la reinspección desaprobada',
+  },
+  FAREGAS_ESQUELA_DOCUMENTOS: {
+    nombre: 'Descargar documentos de esquela',
+    ayuda: 'Descargar el PDF o Word adjunto, también desde Solicitudes administrativas',
+  },
+  FAREGAS_ESQUELA_HISTORIAL: {
+    nombre: 'Consultar historial de reemplazos',
+    ayuda: 'Ver la cadena de intentos y reemplazos de un certificado',
+  },
+};
 
 const PERMISOS_SENSIBLES_SET = new Set<string>(PERMISOS_SENSIBLES);
 

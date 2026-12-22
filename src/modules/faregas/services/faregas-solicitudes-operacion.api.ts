@@ -1,4 +1,5 @@
-﻿import { faregasFetch } from './faregas-http-client';
+﻿import type { ServicioOriginalEsquela } from './faregas-esquela.api';
+import { faregasFetch } from './faregas-http-client';
 
 export type TipoSolicitudOperacion =
   | 'ANULAR_CERTIFICADO'
@@ -7,7 +8,9 @@ export type TipoSolicitudOperacion =
   | 'EMITIR_NOTA_CREDITO'
   | 'RECTIFICAR_CERTIFICADO'
   | 'RECTIFICAR_COMPROBANTE'
-  | 'RECTIFICAR_AMBOS';
+  | 'RECTIFICAR_AMBOS'
+  /** Registro automático (COMPLETADA) creado al emitir una certificación por esquela. No se crea a mano. */
+  | 'CERTIFICACION_ESQUELA';
 
 export type EstadoSolicitudOperacion =
   | 'PENDIENTE_APROBACION'
@@ -71,6 +74,8 @@ export interface ContextoSolicitudOperacion {
 
 export interface SolicitudOperacion {
   id: number;
+  /** Sólo en CERTIFICACION_ESQUELA. */
+  esquela?: EsquelaSolicitud | null;
   tipoOperacion: TipoSolicitudOperacion;
   certificadoId: number | null;
   facturacionId: number | null;
@@ -316,6 +321,13 @@ export const faregasSolicitudesOperacionApi = {
     const respuesta = await faregasFetch(`/solicitudes-operacion/${id}/eventos`);
     return respuesta.data;
   },
+  ejecutarAnulacionVenta: async (id: number, payload: {
+    version: number;
+    justificacion?: string;
+    confirmarAutoejecucion?: boolean;
+  }): Promise<{ data: SolicitudOperacion }> => faregasFetch(`/solicitudes-operacion/${id}/ejecutar-anulacion-venta`, {
+    method: 'POST', body: JSON.stringify(payload),
+  }),
   ejecutarAnulacionTotal: async (
     id: number,
     payload: {
@@ -401,7 +413,55 @@ export const etiquetaTipoSolicitud = (tipo: TipoSolicitudOperacion) => ({
   RECTIFICAR_CERTIFICADO: 'Rectificar certificado',
   RECTIFICAR_COMPROBANTE: 'Rectificar comprobante',
   RECTIFICAR_AMBOS: 'Rectificar certificado y comprobante',
+  CERTIFICACION_ESQUELA: 'Certificación por esquela',
 }[tipo] || tipo);
+
+export interface DocumentoEsquelaSolicitud {
+  id: number;
+  nombre: string;
+  extension: string;
+  tamano: number;
+  sha256: string;
+  subidoEn: string;
+  usuario: string;
+  vigente: boolean;
+}
+
+export interface EsquelaSolicitud {
+  certificadoNuevoId: number | null;
+  certificadoNuevo: string | null;
+  origenCertificadoId: number | null;
+  certificadoAnterior: string | null;
+  operacionOriginal: number | null;
+  tipoOrigen: string | null;
+  estadoRelacion: string | null;
+  comprobanteOriginal: string | null;
+  facturacionOriginalId: number | null;
+  importeOriginal: number | null;
+  importeNuevoCobro: 0;
+  resultadoAnterior: string | null;
+  motivo?: string;
+  estado?: string;
+  chip?: { id: number; numeroChip: string } | null;
+  puedeDescargarDocumentos?: boolean;
+  puedeVerHistorial?: boolean;
+  documentos?: DocumentoEsquelaSolicitud[];
+  documentosRegistrados?: number;
+  /** Número de operación de esquela asignado automáticamente (ESQ-000001). */
+  numeroOperacion?: string | null;
+  placa?: string | null;
+  sede?: string | null;
+  raizCertificadoId?: number | null;
+  resultadoInspeccion?: string | null;
+  resultadoObservacion?: string | null;
+  fechaCierre?: string | null;
+  usuarioCierre?: string | null;
+  /** Certificado de la esquela (nuevo o borrador desaprobado): identifica sus documentos asociados. */
+  certificadoEsquelaId?: number | null;
+  servicioOriginal?: ServicioOriginalEsquela | null;
+  fechaRegistro?: string | null;
+  usuarioRegistro?: string | null;
+}
 
 export const etiquetaEstadoFiscal = (estado: string | null | undefined) => ({
   ACEPTADO: 'Aceptado por SUNAT',

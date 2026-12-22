@@ -116,7 +116,7 @@ export function DocumentosElectronicosPanel({ certificadoId, facturacion, integr
   };
 
   return (
-    <section className="mx-auto max-w-4xl space-y-4 rounded-2xl border-2 border-slate-200 bg-white p-6">
+    <section className="w-full space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h4 className="font-black text-slate-800">Documentos relacionados</h4><p className="text-sm text-slate-500">Consultas, notas de crédito/débito y anulaciones.</p></div>
         <div className="flex gap-2">

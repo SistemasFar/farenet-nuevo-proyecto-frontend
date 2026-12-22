@@ -196,8 +196,10 @@ export const validarExpedienteTecnico = ({
     if (titulares.length === 0) errores.push('Registre al menos un titular del certificado.');
     titulares.forEach((titular, index) => {
       agregarFaltantes(errores, titular, [
+        ...(index === 0 ? [] : [
         ['tipoDocumento', `el tipo de documento del titular ${index + 1}`],
         ['nroDocumento', `el documento del titular ${index + 1}`],
+        ] as [string, string][]),
         ['nombreRazonSocial', `el nombre del titular ${index + 1}`],
       ]);
     });
@@ -405,8 +407,10 @@ export const validarTitulares = (
   titulares.forEach((titular, indice) => {
     const numero = indice + 1;
     const reglas: ReglaCampo[] = [
+      ...(indice === 0 ? [] : [
       { campo: 'tipoDocumento', etiqueta: `el tipo de documento del titular ${numero}` },
       { campo: 'nroDocumento', etiqueta: `el número de documento del titular ${numero}` },
+      ]),
       { campo: 'nombreRazonSocial', etiqueta: `el nombre del titular ${numero}` },
     ];
     for (const regla of reglas) {
@@ -414,6 +418,7 @@ export const validarTitulares = (
         marcar(errores, `titular.${indice}.${regla.campo}`, `Complete ${regla.etiqueta}.`);
       }
     }
+    if (indice === 0) return;
     const tipoDocumento = String(titular.tipoDocumento || '').trim().toUpperCase();
     const nroDocumento = String(titular.nroDocumento || '').trim();
     if (tipoDocumento && !['DNI', 'RUC'].includes(tipoDocumento)) {
@@ -1138,6 +1143,8 @@ type ContextoFormularioVehiculo = {
   glp: Record<string, any>;
   conformidad: Record<string, any>;
   facturacion: Record<string, any>;
+  /** Certificación por esquela: se respalda en el comprobante original, sin datos de facturación nuevos. */
+  omitirFacturacion?: boolean;
 };
 
 /**
@@ -1182,6 +1189,7 @@ export const validarFormularioVehiculoVisible = ({
   glp,
   conformidad,
   facturacion,
+  omitirFacturacion = false,
 }: ContextoFormularioVehiculo): ErroresCampo => {
   const errores: ErroresCampo = {};
 
@@ -1293,7 +1301,11 @@ export const validarFormularioVehiculoVisible = ({
   // niveles para que la ruta se pueda recorrer segmento a segmento.
   titulares.forEach((titular, indice) => {
     if (tipoCertificado !== 'GLP_ANUAL' && tipoCertificado !== 'CONFORMIDAD') return;
-    const camposTitular = ['tipoDocumento', 'nroDocumento', 'nombreRazonSocial'];
+    // Sin facturación (esquela), el documento del dueño principal no se
+    // muestra ni se sincroniza: basta su nombre, igual que en el servidor.
+    const camposTitular = omitirFacturacion && indice === 0
+      ? ['nombreRazonSocial']
+      : ['tipoDocumento', 'nroDocumento', 'nombreRazonSocial'];
     marcarVacias(
       errores,
       { titular: { [indice]: titular } },
@@ -1301,8 +1313,10 @@ export const validarFormularioVehiculoVisible = ({
     );
   });
 
-  marcarVacias(errores, facturacion, CAMPOS_VISIBLES_FACTURACION);
-  Object.assign(errores, validarDatosFacturacionCampos(facturacion));
+  if (!omitirFacturacion) {
+    marcarVacias(errores, facturacion, CAMPOS_VISIBLES_FACTURACION);
+    Object.assign(errores, validarDatosFacturacionCampos(facturacion));
+  }
 
   return errores;
 };

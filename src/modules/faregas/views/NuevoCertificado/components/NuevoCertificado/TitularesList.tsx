@@ -31,6 +31,8 @@ interface TitularesListProps {
   onCorregirCampo?: (campo: string) => void;
   mostrarTitulares?: boolean;
   mostrarFacturacion?: boolean;
+  /** Oculta la opción «Facturar al dueño principal» (certificación por esquela). */
+  ocultarOpcionFacturar?: boolean;
   mostrarDireccionTitular?: boolean;
   integrarPropietarioGlpAnual?: boolean;
   soloLectura?: boolean;
@@ -46,6 +48,7 @@ export function TitularesList({
   onCorregirCampo,
   mostrarTitulares = true,
   mostrarFacturacion = true,
+  ocultarOpcionFacturar = false,
   mostrarDireccionTitular = false,
   integrarPropietarioGlpAnual = false,
   soloLectura = false,
@@ -63,7 +66,7 @@ export function TitularesList({
         titularId: null,
         orden: 1,
         clienteId: null,
-        tipoDocumento: 'DNI',
+        tipoDocumento: '',
         nroDocumento: '',
         nombreRazonSocial: '',
         direccion: ''
@@ -82,7 +85,7 @@ export function TitularesList({
       return;
     }
 
-    const tipoDocumentoFac = String(titularPrincipal.tipoDocumento || 'DNI').trim().toUpperCase();
+    const tipoDocumentoFac = String(titularPrincipal.tipoDocumento || formFacturacion.tipoDocumentoFac || 'DNI').trim().toUpperCase();
     ['tipoDocFac', 'tipoDocumentoFac', 'nroDocFac', 'razonSocialFac', 'direccionFac']
       .forEach((campo) => onCorregirCampo?.(campo));
     setFormFacturacion((prev) => {
@@ -284,7 +287,7 @@ export function TitularesList({
 
       {titulares.map((t, index) => (
         <div key={t._uuid} className="bg-white p-4 rounded-xl border border-slate-200 relative">
-          <div className="absolute top-4 right-4 flex items-center gap-2">
+          <div className="mb-2 flex items-center justify-end gap-2 sm:absolute sm:right-4 sm:top-4 sm:mb-0">
             <span className="text-xs font-bold text-slate-400 bg-white px-2 py-1 rounded-md border border-slate-200 shadow-sm">
               {t.titularId ? 'GUARDADO' : 'NUEVO'} | ORDEN {t.orden}
             </span>
@@ -295,7 +298,7 @@ export function TitularesList({
           
           <h5 className="font-bold text-slate-700 mb-3 text-sm">DUEÑO {index + 1} {index === 0 && '(PRINCIPAL)'}</h5>
 
-          {index === 0 && (
+          {index === 0 && !ocultarOpcionFacturar && (
             <label className="mb-4 flex cursor-pointer items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#052a79]">
               <input
                 type="checkbox"
@@ -309,6 +312,7 @@ export function TitularesList({
           )}
           
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {t._uuid !== titularPrincipal?._uuid && <>
             <div className="md:col-span-1">
               <label className="block text-xs font-bold text-slate-500 mb-1">TIPO DE DOCUMENTO</label>
               <select
@@ -365,12 +369,13 @@ export function TitularesList({
               </div>
               <MensajeError campo={`titular.${index}.nroDocumento`} errores={erroresCampo} />
             </div>
+            </>}
             <div className="md:col-span-4">
-              <label className="block text-xs font-bold text-slate-500 mb-1">NOMBRE / RAZÓN SOCIAL</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1">{t._uuid === titularPrincipal?._uuid ? 'NOMBRE COMPLETO' : 'NOMBRE / RAZÓN SOCIAL'}</label>
               <input value={t.nombreRazonSocial} onChange={(e) => { limpiarTitular(index, 'nombreRazonSocial'); handleChange(t._uuid, 'nombreRazonSocial', e.target.value); }} readOnly={soloLectura} className={claseConError(CLASE_CAMPO, Boolean(errorTitular(index, 'nombreRazonSocial')))} data-campo-error={errorTitular(index, 'nombreRazonSocial') ? true : undefined} />
               <MensajeError campo={`titular.${index}.nombreRazonSocial`} errores={erroresCampo} />
             </div>
-            {mostrarDireccionTitular && <div className="md:col-span-4">
+            {mostrarDireccionTitular && t._uuid !== titularPrincipal?._uuid && <div className="md:col-span-4">
               <label className="block text-xs font-bold text-slate-500 mb-1">DIRECCIÓN</label>
               <input value={t.direccion} onChange={(e) => { limpiarTitular(index, 'direccion'); handleChange(t._uuid, 'direccion', e.target.value); }} readOnly={soloLectura} className={claseConError(CLASE_CAMPO, Boolean(errorTitular(index, 'direccion')))} data-campo-error={errorTitular(index, 'direccion') ? true : undefined} />
               <MensajeError campo={`titular.${index}.direccion`} errores={erroresCampo} />

@@ -19,7 +19,7 @@ export function EmisionStep({ tipoCertificado, placa }: EmisionStepProps) {
       <p className="text-sm text-slate-500 mb-8">El certificado {tipoCertificado} para la placa {placa} ha sido generado exitosamente.</p>
       
       <div className="max-w-md mx-auto bg-slate-50 border border-slate-200 rounded-xl p-6 mb-8">
-        <p className="text-xs font-bold text-slate-500 capitalize mb-2">Correlativo Generado</p>
+        <p className="text-xs font-bold text-slate-500 mb-2">Correlativo Generado</p>
         <p className="text-3xl font-mono text-slate-800 tracking-wider">NÚMERO ASIGNADO AL EMITIR</p>
         <p className="text-[10px] text-amber-600 mt-2 font-semibold">El correlativo definitivo se genera únicamente al emitir el certificado.</p>
       </div>

@@ -366,9 +366,9 @@ export function NotaCreditoModal({
   if (!abierto) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-3 md:p-6" role="dialog" aria-modal="true" aria-labelledby="nota-credito-titulo">
-      <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <header className="flex items-start justify-between gap-4 bg-[#052A79] px-5 py-4 text-white">
+    <div className="fg-modal fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-labelledby="nota-credito-titulo">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-6xl">
+        <header className="fg-modal-cabecera">
           <div className="flex gap-3">
             <span className="rounded-xl bg-white/15 p-2"><FileMinus2 className="h-5 w-5" /></span>
             <div>
@@ -379,7 +379,7 @@ export function NotaCreditoModal({
           <button type="button" aria-label="Cerrar" disabled={procesando} onClick={onCerrar} className="rounded-lg p-2 hover:bg-white/10 disabled:opacity-50"><X className="h-5 w-5" /></button>
         </header>
 
-        <div className="overflow-y-auto p-4 md:p-6">
+        <div className="fg-modal-cuerpo">
           {cargando && !contexto ? <div className="flex min-h-64 items-center justify-center gap-3 text-sm font-bold text-slate-600"><Loader2 className="h-6 w-6 animate-spin text-[#052A79]" /> Cargando comprobante original…</div> : null}
           {error && <div className="mb-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700"><AlertTriangle className="h-5 w-5 shrink-0" /> {error}</div>}
           {emitirError && <div className="mb-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700"><AlertTriangle className="h-5 w-5 shrink-0" /> {emitirError}</div>}
@@ -404,7 +404,7 @@ export function NotaCreditoModal({
               </div>
               <div className="overflow-x-auto border-t">
                 <table className="w-full min-w-[760px] text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500"><tr><th className="p-3">CÓDIGO</th><th className="p-3">DESCRIPCIÓN ORIGINAL</th><th className="p-3 text-right">CANT.</th><th className="p-3">UM</th><th className="p-3 text-right">V. UNIT.</th><th className="p-3 text-right">DSCTO.</th><th className="p-3 text-right">IGV</th><th className="p-3 text-right">TOTAL</th></tr></thead>
+                  <thead className="bg-slate-50 text-slate-500"><tr><th className="p-3">Código</th><th className="p-3">Descripción original</th><th className="p-3 text-right">Cant.</th><th className="p-3">UM</th><th className="p-3 text-right">V. unit.</th><th className="p-3 text-right">Dscto.</th><th className="p-3 text-right">IGV</th><th className="p-3 text-right">Total</th></tr></thead>
                   <tbody>{contexto.items.map((item) => <tr key={item.indice} className="border-t"><td className="p-3">{item.codigo || '—'}</td><td className="p-3 font-semibold">{item.descripcion}</td><td className="p-3 text-right">{item.cantidad}</td><td className="p-3">{item.unidad}</td><td className="p-3 text-right">{moneda(item.valorUnitario, contexto.comprobante.moneda)}</td><td className="p-3 text-right">{moneda(item.descuento, contexto.comprobante.moneda)}</td><td className="p-3 text-right">{moneda(item.igv, contexto.comprobante.moneda)}</td><td className="p-3 text-right font-bold">{moneda(item.total, contexto.comprobante.moneda)}</td></tr>)}</tbody>
                 </table>
               </div>
@@ -418,7 +418,7 @@ export function NotaCreditoModal({
             </section>
 
             <section className="grid gap-4 rounded-xl border border-blue-200 bg-blue-50/50 p-4 md:grid-cols-2">
-              <label className="text-xs font-black text-slate-700">MOTIVO SUNAT
+              <label className="text-xs font-black text-slate-700">Motivo SUNAT
                 <select value={motivoCodigo} onChange={(event) => seleccionarMotivo(event.target.value as MotivoNota)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm" disabled={!implementado}>
                   {contexto.motivos.filter((motivo) => permitirMotivosAnulacion || motivo.codigo === '03').map((motivo) => {
                     const m = MOTIVOS_NOTA_CREDITO[motivo.codigo as MotivoNota];
@@ -432,12 +432,12 @@ export function NotaCreditoModal({
                 {!implementado && <span title="Motivo pendiente de implementación fiscal"><HelpCircle className="ml-1 h-3 w-3 text-amber-500" /></span>}
               </label>
 
-              {requiereSolicitud ? <label className="text-xs font-black text-slate-700">SOLICITUD ADMINISTRATIVA APROBADA
+              {requiereSolicitud ? <label className="text-xs font-black text-slate-700">Solicitud administrativa aprobada
                 <select value={solicitudId || ''} onChange={(event) => seleccionarSolicitud(event.target.value ? Number(event.target.value) : null)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm">
                   <option value="">Seleccione una autorización</option>
                   {autorizacionesEjecutables.map((item) => <option key={item.id} value={item.id}>Solicitud #{item.id} · {item.estado}</option>)}
                 </select>
-              </label> : <label className="text-xs font-black text-slate-700">LÍNEA A CORREGIR
+              </label> : <label className="text-xs font-black text-slate-700">Línea a corregir
                 <select value={itemIndice ?? ''} onChange={(event) => setItemIndice(event.target.value === '' ? null : Number(event.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm">
                   <option value="">Seleccione una línea</option>
                   {contexto.items.map((item) => <option key={item.indice} value={item.indice}>{item.codigo || item.indice + 1} — {item.descripcion}</option>)}
@@ -446,11 +446,11 @@ export function NotaCreditoModal({
 
               {requiereSolicitud ? <div className="md:col-span-2">
                 {!permitirMotivosAnulacion && <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs font-semibold text-amber-800">{motivoBloqueoAnulacion || 'Este trámite no permite una nota por anulación.'}</p>}
-                {solicitudSeleccionada ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm"><p className="flex items-center gap-2 font-black text-emerald-800"><ShieldCheck className="h-4 w-4" /> Solicitud #{solicitudSeleccionada.id} aprobada</p><p className="mt-1 text-emerald-900">{solicitudSeleccionada.motivo}</p><p className="mt-1 text-xs text-emerald-700">Solicitó: {solicitudSeleccionada.usuarioSolicitante} · Aprobó: {solicitudSeleccionada.usuarioDecision || '—'}</p></div> : <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800"><span>No existe una solicitud aprobada y ejecutable para este comprobante y motivo.</span>{onSolicitarAutorizacion && <button type="button" onClick={() => onSolicitarAutorizacion(motivoCodigo, itemIndice, descripcionCorregida)} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-black text-white">SOLICITAR AUTORIZACIÓN</button>}</div>}
+                {solicitudSeleccionada ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm"><p className="flex items-center gap-2 font-black text-emerald-800"><ShieldCheck className="h-4 w-4" /> Solicitud #{solicitudSeleccionada.id} aprobada</p><p className="mt-1 text-emerald-900">{solicitudSeleccionada.motivo}</p><p className="mt-1 text-xs text-emerald-700">Solicitó: {solicitudSeleccionada.usuarioSolicitante} · Aprobó: {solicitudSeleccionada.usuarioDecision || '—'}</p></div> : <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800"><span>No existe una solicitud aprobada y ejecutable para este comprobante y motivo.</span>{onSolicitarAutorizacion && <button type="button" onClick={() => onSolicitarAutorizacion(motivoCodigo, itemIndice, descripcionCorregida)} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-black text-white">Solicitar autorización</button>}</div>}
               </div> : null}
               {modificaDescripcion ? <>
                 <div className="md:col-span-2 rounded-lg border bg-white p-3 text-sm"><p className="text-xs font-bold text-slate-500">DESCRIPCIÓN ORIGINAL</p><p>{contexto.items.find((item) => item.indice === itemIndice)?.descripcion || 'Seleccione una línea.'}</p></div>
-                <label className="text-xs font-black text-slate-700 md:col-span-2">NUEVA DESCRIPCIÓN
+                <label className="text-xs font-black text-slate-700 md:col-span-2">Nueva descripción
                   <textarea value={descripcionCorregida} onChange={(event) => setDescripcionCorregida(event.target.value)} maxLength={250} rows={3} placeholder="Escriba la descripción correcta que aparecerá en la nota" className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-normal" />
                   <span className="mt-1 block text-right font-normal text-slate-500">{descripcionCorregida.length}/250</span>
                 </label>
@@ -459,7 +459,7 @@ export function NotaCreditoModal({
 
             <section className="rounded-xl border border-slate-200">
               <div className="flex items-center justify-between border-b px-4 py-3"><div><h3 className="font-black text-slate-800">Historial de notas</h3><p className="text-xs text-slate-500">Consultar no vuelve a emitir el documento.</p></div><button type="button" disabled={cargando} onClick={() => void cargar()} className="rounded-lg border p-2 text-blue-700 disabled:opacity-40" title="Actualizar"><RefreshCw className={`h-4 w-4 ${cargando ? 'animate-spin' : ''}`} /></button></div>
-              <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr><th className="p-3">NOTA</th><th className="p-3">MOTIVO</th><th className="p-3">ESTADO</th><th className="p-3">DOCUMENTOS</th><th className="p-3">ACCIÓN</th></tr></thead><tbody>
+              <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr><th className="p-3">Nota</th><th className="p-3">Motivo</th><th className="p-3">Estado</th><th className="p-3">Documentos</th><th className="p-3">Acción</th></tr></thead><tbody>
                 {notas.map((nota) => <tr key={nota.id} className="border-t"><td className="p-3 font-bold">{nota.nroComprobante || `Reserva #${nota.id}`}<p className="mt-1 font-normal text-slate-500">{fecha(nota.fechaEmision)} · {nota.usuarioEmisor || '—'}</p></td><td className="p-3">{nota.motivoCodigo} · {nota.sustento}</td><td className="p-3"><span className="rounded-full bg-slate-100 px-2 py-1 font-bold">{nota.estado}</span>{nota.sunatDescription && <p className="mt-1 max-w-xs text-slate-500">{nota.sunatDescription}</p>}</td><td className="p-3"><div className="flex gap-2">{nota.enlacePdf && <a href={nota.enlacePdf} target="_blank" rel="noreferrer" className="font-bold text-blue-700">PDF</a>}{nota.enlaceXml && <a href={nota.enlaceXml} target="_blank" rel="noreferrer" className="font-bold text-blue-700">XML</a>}{nota.enlaceCdr && <a href={nota.enlaceCdr} target="_blank" rel="noreferrer" className="font-bold text-blue-700">CDR</a>}</div></td><td className="p-3">{['PENDIENTE', 'ERROR'].includes(nota.estado) && <button type="button" disabled={soloLecturaFechaSimulada || consultandoId !== null} onClick={() => void consultarNota(nota)} className="flex items-center gap-1 font-bold text-blue-700 disabled:opacity-40">{consultandoId === nota.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />} Consultar</button>}</td></tr>)}
                 {notas.length === 0 && <tr><td colSpan={5} className="p-5 text-center text-slate-500">No hay notas de crédito registradas.</td></tr>}
               </tbody></table></div>
@@ -469,9 +469,9 @@ export function NotaCreditoModal({
           </div>}
         </div>
 
-        <footer className="flex flex-wrap justify-end gap-2 border-t bg-slate-50 px-5 py-4">
+        <footer className="fg-modal-pie">
           <button type="button" disabled={procesando} onClick={onCerrar} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-50">Cerrar</button>
-          <button type="button" disabled={!puedeEmitir} onClick={() => void emitir()} className="flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-black text-white disabled:cursor-not-allowed disabled:bg-slate-300">{procesando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileMinus2 className="h-4 w-4" />} {procesando ? 'EMITIENDO…' : 'EMITIR NOTA DE CRÉDITO'}</button>
+          <button type="button" disabled={!puedeEmitir} onClick={() => void emitir()} className="flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-black text-white disabled:cursor-not-allowed disabled:bg-slate-300">{procesando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileMinus2 className="h-4 w-4" />} {procesando ? 'EMITIENDO…' : 'Emitir nota de crédito'}</button>
         </footer>
       </div>
     </div>

@@ -1,0 +1,350 @@
+/* Ventanas emergentes de FAREGAS.
+   Regla principal: el panel es el ÚNICO contenedor con desplazamiento. La
+   cabecera y el pie quedan fijos dentro de él, de modo que cerrar, cancelar y
+   guardar siempre están a la vista. --fg-alto-visible lo publica
+   useAltoVisible cuando el teclado del teléfono tapa parte de la pantalla. */
+:root {
+  --fg-seguro-arriba: env(safe-area-inset-top, 0px);
+  --fg-seguro-abajo: env(safe-area-inset-bottom, 0px);
+  --fg-seguro-izquierda: env(safe-area-inset-left, 0px);
+  --fg-seguro-derecha: env(safe-area-inset-right, 0px);
+}
+
+.fg-modal {
+  --fg-modal-relleno: 1.25rem;
+  top: var(--fg-desfase-visible, 0px);
+  bottom: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--fg-alto-visible, 100dvh);
+  padding:
+    max(1rem, var(--fg-seguro-arriba))
+    max(1rem, var(--fg-seguro-derecha))
+    max(1rem, var(--fg-seguro-abajo))
+    max(1rem, var(--fg-seguro-izquierda));
+  overflow: hidden;
+  background-color: rgb(15 23 42 / 0.55);
+  color: #1e293b;
+  overscroll-behavior: contain;
+}
+
+.fg-modal-panel {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-height: 100%;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 1rem;
+  background-color: #fff;
+  box-shadow: 0 20px 40px -12px rgb(15 23 42 / 0.35);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.fg-modal-panel--relleno {
+  padding: var(--fg-modal-relleno);
+}
+
+/* Vistas previas: el documento ocupa el espacio y conserva su propio visor. */
+.fg-modal-panel--documento {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.fg-modal-cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem var(--fg-modal-relleno);
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 1rem 1rem 0 0;
+  background-color: #fff;
+  color: #0f172a;
+}
+
+.fg-modal-panel--relleno > .fg-modal-cabecera {
+  top: calc(-1 * var(--fg-modal-relleno));
+  margin:
+    calc(-1 * var(--fg-modal-relleno))
+    calc(-1 * var(--fg-modal-relleno))
+    var(--fg-modal-relleno);
+}
+
+.fg-modal-cabecera :is(h2, h3) {
+  margin: 0;
+  color: #052a79;
+  font-size: var(--fg-titulo);
+  font-weight: var(--fg-negrita);
+  line-height: var(--fg-titulo-linea);
+  text-transform: none;
+}
+
+.fg-modal-cabecera :is(h2, h3) + p {
+  margin: 0.125rem 0 0;
+  color: #64748b;
+  font-size: var(--fg-texto);
+  font-weight: var(--fg-normal);
+  line-height: var(--fg-texto-linea);
+}
+
+.fg-modal-cabecera > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fg-modal-cabecera > div:first-child :is(svg, span:has(> svg)) {
+  flex-shrink: 0;
+  color: #052a79;
+}
+
+.fg-modal-cabecera > button:last-child {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  margin: -0.25rem -0.375rem 0 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--fg-radio-control, 0.5rem);
+  background-color: transparent;
+  color: #475569;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.fg-modal-cabecera > button:last-child:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.fg-modal-cuerpo {
+  max-height: none;
+  padding: var(--fg-modal-relleno);
+  overflow: visible;
+}
+
+.fg-modal-pie {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.75rem var(--fg-modal-relleno);
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 1rem 1rem;
+  background-color: #f8fafc;
+}
+
+/* Cuando el pie vive dentro de un contenedor con relleno, ocupa todo el ancho. */
+:is(.fg-modal-cuerpo, .fg-modal-panel--relleno) .fg-modal-pie {
+  bottom: 0;
+  margin:
+    var(--fg-modal-relleno)
+    calc(-1 * var(--fg-modal-relleno))
+    calc(-1 * var(--fg-modal-relleno));
+}
+
+.fg-modal-panel--relleno .fg-modal-pie {
+  bottom: calc(-1 * var(--fg-modal-relleno));
+}
+
+/* Editores a pantalla completa. */
+.fg-pantalla {
+  top: var(--fg-desfase-visible, 0px);
+  bottom: auto;
+  height: var(--fg-alto-visible, 100dvh);
+  padding: var(--fg-seguro-arriba) var(--fg-seguro-derecha) var(--fg-seguro-abajo) var(--fg-seguro-izquierda);
+  overflow: hidden;
+}
+
+/* La página de fondo queda quieta y conserva su posición al cerrar. */
+#contenido-faregas {
+  scrollbar-gutter: stable;
+}
+
+.faregas-shell:has(.fg-modal, .fg-pantalla) #contenido-faregas,
+body.swal2-shown:not(.swal2-toast-shown) #contenido-faregas {
+  overflow: hidden;
+}
+
+/* Mensajes de confirmación (SweetAlert). */
+body:has(.faregas-shell) .swal2-container:not(.swal2-top-end, .swal2-top, .swal2-bottom-end, .swal2-bottom) {
+  top: var(--fg-desfase-visible, 0px);
+  bottom: auto;
+  height: var(--fg-alto-visible, 100dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) {
+  max-width: 100%;
+  border-radius: 1rem;
+  color: #334155;
+}
+
+body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-title {
+  color: #052a79;
+}
+
+body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-html-container {
+  overflow-wrap: anywhere;
+}
+
+body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-styled {
+  min-height: 2.5rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 0.5rem;
+}
+
+@media (max-width: 767px), (max-height: 500px) {
+  .fg-modal {
+    --fg-modal-relleno: 1rem;
+    padding:
+      max(0.5rem, var(--fg-seguro-arriba))
+      max(0.5rem, var(--fg-seguro-derecha))
+      max(0.5rem, var(--fg-seguro-abajo))
+      max(0.5rem, var(--fg-seguro-izquierda));
+  }
+
+  /* Formularios y detalles extensos: pantalla completa. */
+  .fg-modal:has(> .fg-modal-panel--amplia, > .fg-modal-panel--documento) {
+    padding: var(--fg-seguro-arriba) var(--fg-seguro-derecha) var(--fg-seguro-abajo) var(--fg-seguro-izquierda);
+  }
+
+  .fg-modal > :is(.fg-modal-panel--amplia, .fg-modal-panel--documento) {
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  :is(.fg-modal-panel--amplia, .fg-modal-panel--documento) :is(.fg-modal-cabecera, .fg-modal-pie) {
+    border-radius: 0;
+  }
+
+  .fg-modal-cabecera {
+    padding-block: 0.625rem;
+  }
+
+  .fg-modal-cabecera > button:last-child {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin-top: -0.375rem;
+  }
+
+  .fg-modal-pie {
+    padding-block: 0.625rem;
+  }
+
+  .fg-modal-pie > :is(button, a) {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 2.75rem;
+    text-align: center;
+  }
+
+  .faregas-shell:has(.faregas-header-popover) #contenido-faregas {
+    overflow: hidden;
+  }
+
+  body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-actions {
+    width: 100%;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+  }
+
+  body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-styled {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+    margin: 0;
+  }
+
+  body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  /* Editores: los paneles se apilan y la pantalla completa se desplaza. */
+  .fg-pantalla {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .fg-pantalla > header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .fg-pantalla > footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .fg-pantalla > footer > div,
+  .fg-pantalla > header > div {
+    flex-wrap: wrap;
+  }
+
+  .fg-pantalla .fg-pantalla-paneles {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .fg-pantalla .fg-pantalla-paneles > * {
+    flex: none;
+    width: 100%;
+    max-height: none;
+    padding: 0.75rem;
+    border-inline: 0;
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+}
+
+/* Teléfono en horizontal o teclado abierto: se prioriza el contenido. */
+@media (max-height: 500px) {
+  .fg-modal-cabecera,
+  .fg-modal-pie {
+    padding-block: 0.375rem;
+  }
+
+  .fg-modal-cabecera :is(h2, h3) {
+    font-size: var(--fg-seccion);
+    line-height: var(--fg-seccion-linea);
+  }
+
+  .fg-modal-cabecera > div > :is(h2, h3) + p {
+    display: none;
+  }
+}
+
+:root[data-fg-teclado] .fg-modal-cabecera,
+:root[data-fg-teclado] .fg-modal-pie {
+  position: static;
+}

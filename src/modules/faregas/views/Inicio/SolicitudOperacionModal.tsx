@@ -328,9 +328,9 @@ export function SolicitudOperacionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3" role="dialog" aria-modal="true" aria-labelledby="solicitud-anulacion-total-titulo">
-      <div className="max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-start justify-between bg-[#052A79] px-5 py-4 text-white">
+    <div className="fg-modal fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-labelledby="solicitud-anulacion-total-titulo">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-3xl">
+        <div className="fg-modal-cabecera">
           <div>
             <h2 id="solicitud-anulacion-total-titulo" className="text-lg font-bold">{solicitud
               ? 'Detalle de la solicitud'
@@ -346,7 +346,7 @@ export function SolicitudOperacionModal({
           <button type="button" onClick={onCerrar} className="rounded p-1 hover:bg-white/10" aria-label="Cerrar"><X size={20} /></button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="fg-modal-cuerpo space-y-4">
           {cargando && <div className="flex items-center justify-center gap-2 py-12 text-slate-600"><Loader2 className="animate-spin" /> Cargando documentos asociados...</div>}
           {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
 
@@ -440,7 +440,7 @@ export function SolicitudOperacionModal({
                 )}
               </div>
 
-              <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+              <div className="fg-modal-pie">
                 <button type="button" onClick={onCerrar} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cerrar</button>
                 {esPendienteAnulacion && puedeAprobar && (
                   <button type="button" id="btn-modal-aprobar-y-ejecutar-anulacion-total" disabled={procesando} onClick={() => void aprobarYEjecutarAnulacion()} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoaprobacion ? 'bg-amber-700' : 'bg-emerald-700'}`}>
@@ -532,7 +532,7 @@ export function SolicitudOperacionModal({
                 />
               </label>
 
-              <div className="flex justify-end gap-2 border-t pt-4">
+              <div className="fg-modal-pie">
                 <button type="button" onClick={onCerrar} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cancelar</button>
                 <button
                   type="button"

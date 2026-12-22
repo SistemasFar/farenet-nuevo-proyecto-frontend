@@ -13,10 +13,12 @@ export const customSelectStyles = {
     '&:hover': { borderColor: state.isFocused ? '#174f91' : '#b8c9dc' },
     backgroundColor: state.isDisabled ? '#f5f5f5' : '#ffffff',
     minHeight: '38px',
-    fontSize: '0.75rem',
-    fontWeight: '600'
+    fontFamily: 'var(--fg-fuente)',
+    fontSize: 'var(--fg-texto)',
+    lineHeight: 'var(--fg-texto-linea)',
+    fontWeight: 'var(--fg-destacado)'
   }),
-  option: (base: any) => ({ ...base, fontSize: '0.75rem' }),
+  option: (base: any) => ({ ...base, fontFamily: 'var(--fg-fuente)', fontSize: 'var(--fg-texto)', lineHeight: 'var(--fg-texto-linea)' }),
   menu: (base: any) => ({ ...base, zIndex: 50 }),
   menuPortal: (base: any) => ({ ...base, zIndex: 9999 })
 };
@@ -84,15 +86,15 @@ export const AgregarMaestroModal = ({ isOpen, onClose, onSave, title, loading, e
   const isSaveDisabled = loading || !trimValue || error !== '' || isExactMatch || serverError;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white shadow-xl flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 bg-slate-50">
-          <h2 className="text-sm font-bold text-slate-800 capitalize">Agregar Nuevo: {title}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition">
+    <div className="fg-modal fixed inset-0 z-[100]">
+      <div className="fg-modal-panel max-w-sm">
+        <div className="fg-modal-cabecera">
+          <h2 className="text-sm font-bold text-slate-800">Agregar Nuevo: {title}</h2>
+          <button type="button" aria-label="Cerrar" onClick={onClose} className="text-slate-400 hover:text-slate-600 transition">
             <XCircle size={20} />
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-4 flex flex-col gap-3">
+        <form onSubmit={handleSubmit} className="fg-modal-cuerpo flex flex-col gap-3">
           {(isExactMatch || serverError) && (
             <p className="text-xs text-white bg-blue-600 font-semibold p-2 rounded-lg flex items-center gap-2">
               <span className="text-lg">🥶</span> Este elemento ya existe.
@@ -100,7 +102,7 @@ export const AgregarMaestroModal = ({ isOpen, onClose, onSave, title, loading, e
           )}
           {error && <p className="text-xs text-red-500 font-semibold bg-red-50 p-2 rounded-lg">{error}</p>}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 capitalize">Valor</label>
+            <label className="text-[10px] font-bold text-slate-500">Valor</label>
             <input
               type="text"
               autoFocus
@@ -122,7 +124,7 @@ export const AgregarMaestroModal = ({ isOpen, onClose, onSave, title, loading, e
               </div>
             </div>
           )}
-          <div className="flex justify-end gap-2 mt-2">
+          <div className="fg-modal-pie">
             <button
               type="button"
               onClick={onClose}

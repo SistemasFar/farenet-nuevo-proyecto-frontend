@@ -33,6 +33,12 @@ const titular: TitularState = {
   direccion: 'CALLE AREQUIPA 152',
 };
 
+// Simplificación 2026-12-18: el dueño principal solo lleva el nombre completo; la búsqueda con lupa queda para los demás dueños.
+const PRINCIPAL: TitularState = {
+  _uuid: 'principal-sin-doc', titularId: null, orden: 1, clienteId: null, tipoDocumento: '', nroDocumento: '',
+  nombreRazonSocial: 'PROPIETARIO PRINCIPAL', direccion: '',
+};
+
 const facturacionInicial: FormFacturacionState = {
   tipoDocFac: 'BOLETA',
   nroDocFac: '74045612',
@@ -72,7 +78,7 @@ describe('TitularesList - funcionalidad original', () => {
     const root = createRoot(contenedor);
 
     const Caso = () => {
-      const [titulares, setTitulares] = useState<TitularState[]>([titular]);
+      const [titulares, setTitulares] = useState<TitularState[]>([PRINCIPAL, { ...titular, _uuid: 'secundario-1', orden: 2 }]);
       const [formFacturacion, setFormFacturacion] = useState(facturacionInicial);
       return (
         <TitularesList
@@ -137,6 +143,33 @@ describe('TitularesList - funcionalidad original', () => {
   });
 });
 
+describe('TitularesList - dueño principal sin documento', () => {
+  it('el principal solo pide el nombre completo y conserva el DNI histórico sin mostrarlo', async () => {
+    const contenedor = document.createElement('div');
+    document.body.appendChild(contenedor);
+    contenedores.push(contenedor);
+    const root = createRoot(contenedor);
+    let estadoTitulares: TitularState[] = [];
+    const Caso = () => {
+      const [titulares, setTitulares] = useState<TitularState[]>([titular]);
+      estadoTitulares = titulares;
+      const [formFacturacion, setFormFacturacion] = useState(facturacionInicial);
+      return (
+        <TitularesList titulares={titulares} setTitulares={setTitulares} formFacturacion={formFacturacion}
+          setFormFacturacion={setFormFacturacion} mostrarFacturacion={false} mostrarDireccionTitular={true} />
+      );
+    };
+    await act(async () => root.render(<Caso />));
+    expect(contenedor.textContent).toContain('NOMBRE COMPLETO');
+    expect(contenedor.textContent).not.toContain('TIPO DE DOCUMENTO');
+    expect(contenedor.querySelector('select')).toBeNull();
+    expect(contenedor.querySelector('input[inputmode="numeric"]')).toBeNull();
+    expect(contenedor.querySelector('button[aria-label="Buscar cliente"]')).toBeNull();
+    expect([estadoTitulares[0].tipoDocumento, estadoTitulares[0].nroDocumento]).toEqual(['DNI', '74045612']);
+    await act(async () => root.unmount());
+  });
+});
+
 describe('TitularesList - Búsqueda de propietarios con lupa', () => {
   it('1. DNI existente: autocompleta los datos correspondientes', async () => {
     vi.mocked(faregasClientesApi.autocompletarPersona).mockResolvedValueOnce({
@@ -160,7 +193,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     let estadoTitulares: TitularState[] = [];
     const Caso = () => {
       const [titulares, setTitulares] = useState<TitularState[]>([
-        { ...titular, nombreRazonSocial: '', direccion: '' },
+        PRINCIPAL,
+        { ...titular, orden: 2, nombreRazonSocial: '', direccion: '' },
       ]);
       estadoTitulares = titulares;
       const [formFacturacion, setFormFacturacion] = useState(facturacionInicial);
@@ -185,9 +219,9 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     });
 
     expect(faregasClientesApi.autocompletarPersona).toHaveBeenCalledWith('DNI', '74045612');
-    expect(estadoTitulares[0].nombreRazonSocial).toBe('JUAN PEREZ FLORES');
-    expect(estadoTitulares[0].direccion).toBe('AV. AREQUIPA 500');
-    expect(estadoTitulares[0].clienteId).toBe(99);
+    expect(estadoTitulares[1].nombreRazonSocial).toBe('JUAN PEREZ FLORES');
+    expect(estadoTitulares[1].direccion).toBe('AV. AREQUIPA 500');
+    expect(estadoTitulares[1].clienteId).toBe(99);
     expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({ icon: 'success' }));
 
     await act(async () => root.unmount());
@@ -214,10 +248,11 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     let estadoTitulares: TitularState[] = [];
     const Caso = () => {
       const [titulares, setTitulares] = useState<TitularState[]>([
+        PRINCIPAL,
         {
           _uuid: 'ruc-1',
           titularId: null,
-          orden: 1,
+          orden: 2,
           clienteId: null,
           tipoDocumento: 'RUC',
           nroDocumento: '20601234567',
@@ -247,8 +282,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     });
 
     expect(faregasClientesApi.autocompletarPersona).toHaveBeenCalledWith('RUC', '20601234567');
-    expect(estadoTitulares[0].nombreRazonSocial).toBe('EMPRESA DE TRANSPORTE SAC');
-    expect(estadoTitulares[0].direccion).toBe('AV. INDUSTRIAL 123');
+    expect(estadoTitulares[1].nombreRazonSocial).toBe('EMPRESA DE TRANSPORTE SAC');
+    expect(estadoTitulares[1].direccion).toBe('AV. INDUSTRIAL 123');
     expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({ icon: 'success' }));
 
     await act(async () => root.unmount());
@@ -267,7 +302,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     let estadoTitulares: TitularState[] = [];
     const Caso = () => {
       const [titulares, setTitulares] = useState<TitularState[]>([
-        { ...titular, nombreRazonSocial: 'NOMBRE PREVIO', direccion: 'DIR PREVIA' },
+        PRINCIPAL,
+        { ...titular, orden: 2, nombreRazonSocial: 'NOMBRE PREVIO', direccion: 'DIR PREVIA' },
       ]);
       estadoTitulares = titulares;
       const [formFacturacion, setFormFacturacion] = useState(facturacionInicial);
@@ -289,8 +325,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
       botonLupa!.click();
     });
 
-    expect(estadoTitulares[0].nombreRazonSocial).toBe('NOMBRE PREVIO');
-    expect(estadoTitulares[0].direccion).toBe('DIR PREVIA');
+    expect(estadoTitulares[1].nombreRazonSocial).toBe('NOMBRE PREVIO');
+    expect(estadoTitulares[1].direccion).toBe('DIR PREVIA');
     expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({ icon: 'info' }));
 
     await act(async () => root.unmount());
@@ -304,7 +340,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
 
     const Caso = () => {
       const [titulares, setTitulares] = useState<TitularState[]>([
-        { ...titular, nroDocumento: '' },
+        PRINCIPAL,
+        { ...titular, orden: 2, nroDocumento: '' },
       ]);
       const [formFacturacion, setFormFacturacion] = useState(facturacionInicial);
       return (
@@ -342,7 +379,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     let estadoTitulares: TitularState[] = [];
     const Caso = () => {
       const [titulares, setTitulares] = useState<TitularState[]>([
-        { ...titular, nombreRazonSocial: 'DATO CONSERVADO' },
+        PRINCIPAL,
+        { ...titular, orden: 2, nombreRazonSocial: 'DATO CONSERVADO' },
       ]);
       estadoTitulares = titulares;
       const [formFacturacion, setFormFacturacion] = useState(facturacionInicial);
@@ -364,7 +402,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
       botonLupa!.click();
     });
 
-    expect(estadoTitulares[0].nombreRazonSocial).toBe('DATO CONSERVADO');
+    expect(estadoTitulares[1].nombreRazonSocial).toBe('DATO CONSERVADO');
     expect(Swal.fire).toHaveBeenCalledWith(expect.objectContaining({ icon: 'warning', title: 'Consulta no disponible' }));
 
     await act(async () => root.unmount());
@@ -385,7 +423,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     let estadoTitulares: TitularState[] = [];
     const Caso = () => {
       const [titulares, setTitulares] = useState<TitularState[]>([
-        { ...titular, nroDocumento: '74045612', nombreRazonSocial: 'ORIGINAL' },
+        PRINCIPAL,
+        { ...titular, orden: 2, nroDocumento: '74045612', nombreRazonSocial: 'ORIGINAL' },
       ]);
       estadoTitulares = titulares;
       const [formFacturacion, setFormFacturacion] = useState(facturacionInicial);
@@ -429,7 +468,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     });
 
     // No debe sobreescribir el nombre con la respuesta vieja
-    expect(estadoTitulares[0].nombreRazonSocial).not.toBe('RESPUESTA DESFASADA');
+    expect(estadoTitulares[1].nombreRazonSocial).not.toBe('RESPUESTA DESFASADA');
 
     await act(async () => root.unmount());
   });
@@ -453,7 +492,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     let estadoTitulares: TitularState[] = [];
     const Caso = () => {
       const [titulares, setTitulares] = useState<TitularState[]>([
-        { ...titular, _uuid: 'd1', nroDocumento: '74045612', nombreRazonSocial: 'D1 ANTERIOR' },
+        PRINCIPAL,
+        { ...titular, orden: 2, _uuid: 'd1', nroDocumento: '74045612', nombreRazonSocial: 'D1 ANTERIOR' },
         { ...titular, _uuid: 'd2', orden: 2, nroDocumento: '87654321', nombreRazonSocial: 'D2 INTACTO' },
       ]);
       estadoTitulares = titulares;
@@ -478,8 +518,8 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
       botonesLupa[0].click();
     });
 
-    expect(estadoTitulares[0].nombreRazonSocial).toBe('DUENO 1 NUEVO');
-    expect(estadoTitulares[1].nombreRazonSocial).toBe('D2 INTACTO');
+    expect(estadoTitulares[1].nombreRazonSocial).toBe('DUENO 1 NUEVO');
+    expect(estadoTitulares[2].nombreRazonSocial).toBe('D2 INTACTO');
 
     await act(async () => root.unmount());
   });

@@ -298,8 +298,8 @@ export default function FormatoDetalleModal({
   const relacionFormato = formato ? presentacionRelacionFormato(formato) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="flex h-full max-h-[90vh] w-full max-w-4xl flex-col rounded-xl bg-white shadow-2xl">
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-4xl">
         {loadingFormato ? (
           <div className="m-auto text-slate-500">Cargando formato...</div>
         ) : !formato ? (
@@ -309,7 +309,7 @@ export default function FormatoDetalleModal({
           </div>
         ) : (
           <>
-            <header className="flex flex-col gap-4 border-b px-6 py-4 lg:flex-row lg:items-start lg:justify-between">
+            <header className="fg-modal-cabecera flex-col lg:flex-row">
               <div>
                 <h2 className="text-xl font-bold text-[#052A79]">Detalle de formato</h2>
                 <div className="mt-2 flex flex-col gap-2">
@@ -340,7 +340,7 @@ export default function FormatoDetalleModal({
               </div>
             </header>
 
-            <div className="flex-1 overflow-auto p-6">
+            <div className="fg-modal-cuerpo">
               {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
               {notice && <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm font-semibold text-blue-800">{notice}</div>}
               {operacionesVinculadas.length > 1 && (
@@ -380,19 +380,18 @@ export default function FormatoDetalleModal({
       </div>
 
       {previewHtml !== null && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
-          <div className="flex h-full max-h-[95vh] w-full max-w-5xl flex-col rounded bg-white shadow-2xl">
-            <header className="flex items-center justify-between border-b bg-slate-100 p-3"><h3 className="font-bold">Previsualización</h3><button type="button" onClick={() => setPreviewHtml(null)} className="rounded bg-red-600 px-4 py-1 text-white">Cerrar</button></header>
+        <div className="fg-modal fixed inset-0 z-[60]">
+          <div className="fg-modal-panel fg-modal-panel--documento max-w-5xl">
+            <header className="fg-modal-cabecera"><h3 className="font-bold">Previsualización</h3><button type="button" onClick={() => setPreviewHtml(null)} className="rounded bg-red-600 px-4 py-1 text-white">Cerrar</button></header>
             <div className="flex flex-1 justify-center overflow-auto bg-slate-50 p-4"><iframe title="Previsualización del formato" srcDoc={previewHtml} className="min-h-[297mm] w-[210mm] border-0 bg-white shadow-xl" /></div>
           </div>
         </div>
       )}
 
       {showVersionSource && formato && (
-        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/60 p-4">
-          <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-2xl">
-            <h3 className="text-xl font-bold text-[#052A79]">Crear versión HTML</h3>
-            <p className="mt-1 text-sm text-slate-600">Elige cómo quieres iniciar el nuevo borrador del certificado.</p>
+        <div className="fg-modal fixed inset-0 z-[70]">
+          <div className="fg-modal-panel fg-modal-panel--relleno max-w-2xl">
+            <div className="fg-modal-cabecera"><div><h3>Crear versión HTML</h3><p>Elige cómo quieres iniciar el nuevo borrador del certificado.</p></div></div>
 
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <button type="button" disabled={working} onClick={() => void crearVersionHtml('PLANTILLA_FAREGAS')} className="rounded-xl border-2 border-blue-200 bg-blue-50 p-5 text-left transition hover:border-blue-600 disabled:opacity-50">
@@ -416,7 +415,7 @@ export default function FormatoDetalleModal({
             )}
 
             <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">La conversión desde Word puede requerir ajustes visuales. Las imágenes se indican como pendientes hasta implementar la galería documental.</div>
-            <div className="mt-5 flex justify-end"><button type="button" disabled={working} onClick={() => setShowVersionSource(false)} className="rounded border px-4 py-2 text-sm font-semibold text-slate-700">Cancelar</button></div>
+            <div className="fg-modal-pie"><button type="button" disabled={working} onClick={() => setShowVersionSource(false)} className="rounded border px-4 py-2 text-sm font-semibold text-slate-700">Cancelar</button></div>
           </div>
         </div>
       )}

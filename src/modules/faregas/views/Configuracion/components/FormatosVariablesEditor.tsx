@@ -190,7 +190,7 @@ export default function FormatosVariablesEditor({ formato, version, onBack }: Pr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-50">
+    <div className="fg-pantalla fixed inset-0 z-50 flex flex-col bg-slate-50">
       <header className="flex h-16 items-center justify-between border-b bg-white px-6 shadow-sm">
         <div className="flex items-center gap-4">
           <button onClick={onBack} className="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900">
@@ -217,7 +217,7 @@ export default function FormatosVariablesEditor({ formato, version, onBack }: Pr
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="fg-pantalla-paneles flex min-h-0 flex-1 overflow-hidden">
         {/* LEFT PANEL: Document Content */}
         <div className="flex-1 overflow-y-auto p-8" ref={containerRef}>
           <div className="mx-auto max-w-3xl rounded bg-white p-12 shadow-lg min-h-full">
@@ -284,7 +284,7 @@ export default function FormatosVariablesEditor({ formato, version, onBack }: Pr
                           <p className="font-semibold">{v.label}</p>
                           <p className={`text-xs ${selection ? 'text-blue-600' : 'text-gray-400'}`}>{v.key}</p>
                         </div>
-                        {selection && <CheckCircle2 size={16} className="text-[#052A79] opacity-0 group-hover:opacity-100" />}
+                        {selection && <CheckCircle2 size={16} className="shrink-0 text-[#052A79]" />}
                       </button>
                     ))}
                   </div>

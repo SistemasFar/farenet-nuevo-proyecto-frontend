@@ -228,7 +228,7 @@ export default function TabDocumentosFacturacion() {
         <label className="min-w-0 text-xs font-bold text-slate-600">Hasta
           <input type="date" value={filtros.fechaHasta || ''} min={filtros.fechaDesde || undefined} onChange={(e) => setFiltros((prev) => ({ ...prev, fechaHasta: e.target.value }))} className="mt-1 min-w-0 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm font-normal text-slate-700 outline-none focus:border-blue-500" />
         </label>
-        <div className="grid grid-cols-2 gap-2 md:col-span-2 xl:col-span-1"><button type="button" onClick={buscar} className="rounded-lg bg-[#052a79] px-3 py-2.5 text-xs font-black text-white">BUSCAR</button><button type="button" onClick={limpiar} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700">LIMPIAR</button></div>
+        <div className="grid grid-cols-2 items-end gap-2 md:col-span-2 xl:col-span-1"><button type="button" onClick={buscar} className="rounded-lg bg-[#052a79] px-3 py-2.5 text-xs font-black text-white">Buscar</button><button type="button" onClick={limpiar} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700">Limpiar</button></div>
       </div>
 
       <div className="space-y-3 md:hidden">
@@ -364,18 +364,18 @@ function DetalleModal({ detalle, onClose, onActualizado }: { detalle: DetalleSta
   const anulacion = anulacionPresentacion(docDetalle);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-4xl overflow-auto rounded-2xl bg-white shadow-2xl">
-        <div className="sticky top-0 flex items-center justify-between border-b bg-white p-5">
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--amplia max-w-4xl">
+        <div className="fg-modal-cabecera">
           <div>
             <h3 className="flex items-center gap-2 text-lg font-black text-[#052a79]">
               <FileSearch className="h-5 w-5" /> {docDetalle.nroComprobante || 'Comprobante sin número'}
             </h3>
             <p className="text-sm text-slate-500">Historial técnico sin datos secretos</p>
           </div>
-          <button onClick={onClose}><X /></button>
+          <button type="button" aria-label="Cerrar" onClick={onClose}><X /></button>
         </div>
-        <div className="space-y-4 p-5">
+        <div className="fg-modal-cuerpo space-y-4">
           <div className="grid gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-4">
             <div><span className="text-xs text-slate-500">Cliente</span><p className="font-bold">{docDetalle.cliente}</p></div>
             <div><span className="text-xs text-slate-500">Sede</span><p className="font-bold">{docDetalle.plantaNombre}</p></div>

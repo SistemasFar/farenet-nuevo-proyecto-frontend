@@ -1,3 +1,4 @@
+import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { arc, pie } from 'd3-shape';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useOutletContext } from 'react-router-dom';
@@ -279,7 +280,7 @@ export function FaregasDashboardView() {
   const totales = resultado?.totales;
   return <div className="fg-dashboard-emitidas space-y-4 pb-6">
     <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 border-l-4 border-l-orange-500 bg-white px-5 py-4 shadow-sm">
-      <h1 className="text-xl font-bold text-[#0c2860]">Dashboard de ventas</h1>
+      <FaregasTitle className="text-[#0c2860]">Dashboard de ventas</FaregasTitle>
       {puedeExportar && <a href="/faregas/reportes-financieros" className="text-sm font-semibold text-blue-700 hover:underline">Reportes financieros</a>}
     </header>
     <form className="grid items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"

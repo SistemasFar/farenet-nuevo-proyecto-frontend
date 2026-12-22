@@ -225,11 +225,11 @@ export function ServicioModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-        <div className="mb-5 flex items-start justify-between gap-4">
+    <div className="fg-modal fixed inset-0 z-50">
+      <div className="fg-modal-panel fg-modal-panel--amplia fg-modal-panel--relleno max-w-4xl">
+        <div className="fg-modal-cabecera">
           <div><p className="text-xs font-bold capitalize tracking-wide text-blue-600">{categoria.codigo} · {categoria.nombre}</p><h3 className="mt-1 text-xl font-bold text-[#052A79]">{mode === 'CREATE' ? 'Configurar nueva operación' : 'Configurar operación'}</h3><p className="mt-1 text-sm text-slate-500">Define el comportamiento y las sedes usando la misma configuración oficial de Operación y Formatos.</p></div>
-          <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 font-bold text-slate-500 hover:bg-slate-100">✕</button>
+          <button type="button" aria-label="Cerrar" onClick={onClose} className="rounded-lg px-3 py-2 font-bold text-slate-500 hover:bg-slate-100">✕</button>
         </div>
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
         <form onSubmit={guardar} className="space-y-5">
@@ -375,7 +375,7 @@ export function ServicioModal({
               </div>
             )}
           </section>
-          <div className="flex justify-end gap-3 border-t pt-4">
+          <div className="fg-modal-pie">
             <button type="button" disabled={saving} onClick={onClose} className="rounded-lg px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
             <button
               type="submit"

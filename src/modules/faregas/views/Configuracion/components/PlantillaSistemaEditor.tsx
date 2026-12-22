@@ -133,7 +133,7 @@ export default function PlantillaSistemaEditor({ formatoId, onClose, onActivated
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-slate-100">
+    <div className="fg-pantalla fixed inset-0 z-[70] flex flex-col bg-slate-100">
       <header className="flex items-center justify-between border-b bg-[#052A79] px-5 py-3 text-white">
         <div>
           <h2 className="text-base font-bold">Diseñador visual — {formato?.nombre || 'Certificado real'}</h2>
@@ -151,7 +151,7 @@ export default function PlantillaSistemaEditor({ formatoId, onClose, onActivated
       ) : error && !diseno ? (
         <div className="m-auto max-w-xl rounded-lg border border-red-200 bg-red-50 p-5 text-sm text-red-700">{error}</div>
       ) : diseno ? (
-        <div className="grid min-h-0 flex-1 grid-cols-[330px_minmax(0,1fr)]">
+        <div className="fg-pantalla-paneles grid min-h-0 flex-1 grid-cols-[330px_minmax(0,1fr)]">
           <aside className="overflow-y-auto border-r bg-white p-4">
             <p className="mb-4 text-xs text-slate-600">Sólo se permiten propiedades controladas. Los datos dinámicos y las tablas técnicas permanecen intactos.</p>
 

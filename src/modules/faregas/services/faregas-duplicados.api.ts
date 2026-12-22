@@ -62,6 +62,10 @@ export interface SolicitudDuplicado {
   operacionId: number;
   facturacionId: number | null;
   numeroCertificado: string;
+  /** Número que este duplicado dejó sin validez. Vacío en los duplicados anteriores a este cambio. */
+  numeroAnterior?: string | null;
+  /** Si después se volvió a reemplazar, el número que lo sustituyó. */
+  reemplazadoPor?: string | null;
   numeroDuplicado?: number | null;
   placa: string;
   tipoNombre: string;

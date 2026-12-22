@@ -146,7 +146,8 @@ export const desplazarYEnfocarCampo = (campo?: string) => {
     details.open = true;
   }
   let parent: HTMLElement | null = elem.parentElement;
-  while (parent && parent !== document.body) {
+  // No sube más allá del contenido: fuera de él están la campana y el menú, que no deben abrirse.
+  while (parent && parent !== document.body && parent.tagName !== 'MAIN') {
     if (parent.getAttribute('aria-expanded') === 'false') {
       parent.setAttribute('aria-expanded', 'true');
     }

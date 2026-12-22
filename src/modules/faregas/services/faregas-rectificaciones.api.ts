@@ -8,6 +8,30 @@ export interface DiferenciaRectificacion {
   valorPropuesto: unknown;
 }
 
+/** Un número que dejó de ser válido y el que lo sustituyó. */
+export interface ReemplazoCertificado {
+  tipo: 'RECTIFICACION' | 'DUPLICADO';
+  numeroAnterior: string;
+  numeroNuevo: string;
+  registradoEn?: string;
+  usuario?: string;
+  motivo?: string;
+}
+
+export const CAUSA_REEMPLAZO: Record<ReemplazoCertificado['tipo'], string> = {
+  RECTIFICACION: 'rectificación de datos', DUPLICADO: 'emisión de duplicado'
+};
+
+/** Número que recibiría el certificado ahora. Puede cambiar si otra operación lo toma antes. */
+export interface NumeroNuevoPrevisto {
+  disponible: boolean;
+  numeroAnterior?: string;
+  numeroPrevisto?: string | null;
+  disponibles?: number;
+  codigo?: string;
+  mensaje?: string | null;
+}
+
 export interface VersionCertificadoRectificacion {
   id: number;
   certificadoId: number;
@@ -25,6 +49,9 @@ export interface VersionCertificadoRectificacion {
   enlacePdfOriginal: string | null;
   enlacePdfVersion: string | null;
   metadatos?: Record<string, unknown> | null;
+  numeroCertificado?: string | null;
+  origen?: 'EMISION' | 'RECTIFICACION' | 'DUPLICADO';
+  reemplazadoPor?: { numero: string; tipo: ReemplazoCertificado['tipo']; registradoEn: string; usuario: string } | null;
 }
 
 export interface SolicitudRectificacion {
@@ -81,6 +108,8 @@ export interface ContextoRectificacion {
     fechaSolicitud: string;
   } | null;
   versiones: VersionCertificadoRectificacion[];
+  reemplazos?: ReemplazoCertificado[];
+  numeroNuevo?: NumeroNuevoPrevisto | null;
   gestionExterna: {
     aplicaLocalmente: boolean;
     nota: string;
@@ -95,10 +124,13 @@ export interface PrevisualizacionRectificacion {
   datosPropuestos: DatosPropuestosRectificacion;
   fechaEmisionOriginal: string | null;
   numeroCertificado: string | null;
+  numeroNuevo?: NumeroNuevoPrevisto | null;
 }
 
 export interface HistorialRectificacion {
   certificadoId: number;
+  numeroVigente?: string | null;
+  reemplazos?: ReemplazoCertificado[];
   versiones: VersionCertificadoRectificacion[];
   solicitudes: SolicitudRectificacion[];
   eventos: Array<{

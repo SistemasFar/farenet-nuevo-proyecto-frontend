@@ -150,7 +150,7 @@ export default function TabClientesFacturacion() {
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-black text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {exportando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            {exportando ? 'EXPORTANDO...' : 'EXPORTAR EXCEL'}
+            {exportando ? 'Exportando...' : 'Exportar Excel'}
           </button>
         </div>
       </div>
@@ -173,8 +173,8 @@ export default function TabClientesFacturacion() {
           <option value="INACTIVO">Inactivos</option>
         </select>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={buscar} className="rounded-lg bg-[#052a79] px-3 py-2.5 text-xs font-black text-white">BUSCAR</button>
-          <button type="button" onClick={limpiar} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-black text-slate-700">LIMPIAR</button>
+          <button type="button" onClick={buscar} className="rounded-lg bg-[#052a79] px-3 py-2.5 text-xs font-black text-white">Buscar</button>
+          <button type="button" onClick={limpiar} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-black text-slate-700">Limpiar</button>
         </div>
       </div>
 

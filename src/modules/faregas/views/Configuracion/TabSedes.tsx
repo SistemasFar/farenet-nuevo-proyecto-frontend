@@ -146,9 +146,9 @@ export default function TabSedes() {
   return (
     <div>
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+        <div className="fg-encabezado flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
           <span className="font-semibold text-gray-700">Administración de Sedes / Categorías DMS</span>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             <label className="relative w-full sm:w-72">
               <span className="mb-1 block text-xs font-bold text-slate-600">Buscar por nombre de sede</span>
               <Search className="absolute bottom-2.5 left-3 h-4 w-4 text-slate-400" />
@@ -250,11 +250,9 @@ export default function TabSedes() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md">
-            <h3 className="text-xl font-bold mb-4">
-              {modalMode === 'CREATE' ? 'Nueva Sede' : 'Editar Sede'}
-            </h3>
+        <div className="fg-modal fixed inset-0 z-50">
+          <div className="fg-modal-panel fg-modal-panel--relleno max-w-md">
+            <div className="fg-modal-cabecera"><h3>{modalMode === 'CREATE' ? 'Nueva Sede' : 'Editar Sede'}</h3></div>
             <form onSubmit={modalMode === 'CREATE' ? handleCreateSede : handleEditSede}>
               <div className="space-y-4">
                 <div>
@@ -308,7 +306,7 @@ export default function TabSedes() {
                   />
                 </div>
               </div>
-              <div className="mt-6 flex justify-end gap-3">
+              <div className="fg-modal-pie">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}

@@ -1,5 +1,5 @@
 import { CombustibleOriginalSelect, type CombustibleOriginalSelectProps } from './CombustibleOriginalSelect';
-import React from 'react';
+import React, { useState } from 'react';
 import type { MaestroOption } from '@/types/maestros';
 import type { CampoVehiculoCertificado } from '../../faregas-certificado-campos';
 import { MensajeError, propsCampo, claseConError, type ErroresCampo } from '../../faregas-wizard-errores';
@@ -39,6 +39,22 @@ export function CamposVehiculoCertificado({
   combustibles,
   permitirCilindradaDecimal = false,
 }: Props) {
+  // Mientras se escribe en un conteo de dos dígitos se muestra tal cual, para poder borrarlo y volver a digitarlo.
+  // El formato 02 se aplica al salir del campo; al guardar, la vista previa y el PDF también lo aplican.
+  const [enEdicion, setEnEdicion] = useState<string | null>(null);
+  const dosDigitos = (nombre: string, crudo: string) =>
+    enEdicion === nombre ? normalizarEnteroCertificado(crudo) : formatearConteoDosDigitos(crudo);
+  const edicionDosDigitos = (nombre: string) => ({
+    onFocus: () => setEnEdicion(nombre),
+    onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
+      setEnEdicion(null);
+      const formateado = formatearConteoDosDigitos(event.target.value);
+      if (formateado !== event.target.value) {
+        onChange({ target: { name: nombre, value: formateado } } as React.ChangeEvent<HTMLInputElement>);
+      }
+    },
+  });
+
   const valor = (campo: CampoVehiculoCertificado) => {
     // La placa de Datos Iniciales tiene prioridad. Si aún no llegó, el valor
     // técnico evita que el texto "PENDIENTE" tape una placa ya válida.
@@ -85,7 +101,7 @@ export function CamposVehiculoCertificado({
                 ? normalizarEnteroCertificado(valorCrudo)
                 : valorCrudo;
               const valorSub = sub.formato === 'dos-digitos' && !tieneAsteriscos
-                ? formatearConteoDosDigitos(valorEntero)
+                ? dosDigitos(sub.campo, valorEntero)
                 : valorEntero;
               return (
                 <React.Fragment key={sub.campo}>
@@ -99,6 +115,7 @@ export function CamposVehiculoCertificado({
                       name={sub.campo}
                       value={valorSub}
                       onChange={onChange}
+                      {...(sub.formato === 'dos-digitos' ? edicionDosDigitos(sub.campo) : {})}
                       placeholder={sub.placeholder || sub.campo}
                       inputMode={esEntero && !tieneAsteriscos ? 'numeric' : esCilindradaDecimal && !tieneAsteriscos ? 'decimal' : undefined}
                       maxLength={sub.formato === 'dos-digitos' && !tieneAsteriscos ? 2 : undefined}
@@ -211,11 +228,12 @@ export function CamposVehiculoCertificado({
         <input
           name={campo.campo}
           value={campo.formato === 'dos-digitos' && !tieneAsteriscos
-            ? formatearConteoDosDigitos(valorCampoCrudo)
+            ? dosDigitos(campo.campo, valorCampoCrudo)
             : esEntero
               ? normalizarEnteroCertificado(valorCampoCrudo)
               : valorCampoCrudo}
           onChange={onChange}
+          {...(campo.formato === 'dos-digitos' ? edicionDosDigitos(campo.campo) : {})}
           inputMode={esEntero && !tieneAsteriscos ? 'numeric' : esCilindradaDecimal && !tieneAsteriscos ? 'decimal' : undefined}
           maxLength={campo.formato === 'dos-digitos' && !tieneAsteriscos ? 2 : undefined}
 

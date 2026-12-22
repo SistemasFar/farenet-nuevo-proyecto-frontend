@@ -887,6 +887,79 @@ export function obtenerColumnasReporteFinanciero(): ExcelColumn[] {
   return cols;
 }
 
+/**
+ * Datos comerciales y del vehículo que se agregan al final de Consolidado_Datos. Los encabezados
+ * son los mismos de la hoja Datos, para no repetir el título "Placa" que ya tiene esta hoja.
+ */
+const COLUMNAS_DATOS_RELACIONADOS = columnas(
+  ['ejecutivo', 'Ejecutivo (FT ,BV)', 26, 'text'], ['marcaVehiculo', 'Marca Vehículo (BV ,FT)', 22, 'text'],
+  ['modeloVehiculo', 'Modelo Vehículo (FT ,BV)', 22, 'text'], ['motorVehiculo', 'Motor Vehículo (FT ,BV)', 24, 'text'],
+  ['numeroCertificadoRelacionado', 'Numero Certificado (BV ,NC ,ND ,FT)', 40, 'text'],
+  ['placaRelacionada', 'Placa (FT ,BV)', 16, 'text'],
+  ['referenciaPago', 'Referencia de pago (ND ,BV ,FT ,NC)', 28, 'text'], ['telefono', 'Teléfono (ND ,FT ,BV ,NC)', 22, 'text'],
+  ['tipoVehiculo', 'Tipo Vehículo (BV ,FT)', 22, 'text']
+);
+
+const claveVenta = (row: Row): string => row.operacion_id ? `OP-${row.operacion_id}` : row.venta_id ? `VD-${row.venta_id}`
+  : row.certificado_id ? `CE-${row.certificado_id}` : '';
+
+/**
+ * Completa cada fila con los datos relacionados de su operación. Solo añade texto: no crea filas ni toca importes.
+ * Varios valores se unen con coma, sin repetir y en el orden en que se registraron.
+ * El certificado es el que se cobró en el comprobante; si después fue reemplazado se indica cuál está vigente.
+ */
+function agregarDatosRelacionados(
+  data: ReporteFinancieroResponse,
+  filas: Array<Record<string, ExcelCellValue>>,
+  cabeceras: Row[]
+): Array<Record<string, ExcelCellValue>> {
+  const agrupar = (rows: Row[] | undefined, clave: (row: Row) => string) => {
+    const grupos = new Map<string, Row[]>();
+    for (const row of rows || []) {
+      const key = clave(row);
+      if (key) grupos.set(key, [...(grupos.get(key) || []), row]);
+    }
+    return grupos;
+  };
+  const lineas = agrupar(data.lineas, claveVenta);
+  const docs = agrupar(data.comprobantes, (doc) => claveVenta(doc) || `F-${doc.id}`);
+  const referencias = agrupar(cabeceras, (doc) => claveVenta(doc) || (doc.facturacion_id ? `F-${doc.facturacion_id}` : ''));
+  const claveOrden = new Map((data.ordenes || []).map((orden) => [String(orden.id), claveVenta(orden)]));
+  const claveDoc = new Map((data.comprobantes || []).map((doc) => [String(doc.id), claveVenta(doc) || `F-${doc.id}`]));
+  const claveCertificado = new Map((data.lineas || []).filter((linea) => linea.certificado_id)
+    .map((linea) => [String(linea.certificado_id), claveVenta(linea)]));
+  const pagos = agrupar((data.pagos || []).filter(pagoConfirmado), (pago) => claveOrden.get(String(pago.orden_pago_id)) || claveVenta(pago));
+  const descuentos = agrupar((data.descuentos || []).filter((item) => estado(item.estado) === 'APLICADO'), (item) =>
+    claveOrden.get(String(item.orden_pago_id)) || claveDoc.get(String(item.facturacion_id))
+    || claveCertificado.get(String(item.certificado_id)) || claveVenta(item));
+
+  return filas.map((fila) => {
+    const clave = String(fila.operacion || '');
+    if (!clave) return fila;
+    const docsVenta = docs.get(clave) || [];
+    const lineasVenta = lineas.get(clave) || [];
+    // Las ventas sin detalle comercial toman el certificado y el vehículo del propio comprobante.
+    const origen = lineasVenta.length ? lineasVenta : docsVenta;
+    const descuentosVenta = descuentos.get(clave) || [];
+    return {
+      ...fila,
+      // Primero el asignado en el descuento; si no hay, quien atendió la venta, solo si está registrado como ejecutivo.
+      ejecutivo: textoUnico(descuentosVenta.map((item) => item.ejecutivo)) || textoUnico(origen.map((row) => row.ejecutivo_atencion)),
+      marcaVehiculo: textoUnico(origen.map((row) => row.vehiculo_marca)),
+      modeloVehiculo: textoUnico(origen.map((row) => row.vehiculo_modelo)),
+      motorVehiculo: textoUnico(origen.map((row) => row.vehiculo_motor)),
+      numeroCertificadoRelacionado: textoUnico(origen.map((row) => row.numero_certificado && row.numero_certificado_vigente
+        ? `${row.numero_certificado} (reemplazado por ${row.numero_certificado_vigente})` : row.numero_certificado)),
+      placaRelacionada: textoUnico(origen.map((row) => row.vehiculo_placa)),
+      referenciaPago: [...new Set((referencias.get(clave) || [])
+        .flatMap((doc) => String(doc.referencia_pago_detallada || '').split(' | ')).filter(Boolean))].join(' | ')
+        || textoUnico((pagos.get(clave) || []).map((pago) => pago.nrooperacionbanco || pago.nrooperaciontarjeta)),
+      telefono: textoUnico(docsVenta.map((doc) => doc.telefono)),
+      tipoVehiculo: textoUnico(origen.map((row) => row.vehiculo_tipo))
+    };
+  });
+}
+
 /** @deprecated Sustituido por construirHojaAnulados. Mantenido por compatibilidad retroactiva. */
 export function construirHojaHistorial(
   data: ReporteFinancieroResponse,
@@ -897,7 +970,8 @@ export function construirHojaHistorial(
 
 export function construirHojaConsolidado(
   data: ReporteFinancieroResponse,
-  nombre = 'Consolidado_Datos'
+  nombre = 'Consolidado_Datos',
+  cabeceras: Row[] = []
 ): ExcelSheetDefinition {
   const sedes = (data.sedes || []).map((sede) => sede.planta_nombre || sede.planta_key).filter(Boolean);
   const filasBase = construirFilasReporteFinancieroBase(data);
@@ -916,8 +990,8 @@ export function construirHojaConsolidado(
     ],
     headerRow: 7,
     totalsRow: true,
-    columns: obtenerColumnasReporteFinanciero(),
-    rows: filasVigentes
+    columns: [...obtenerColumnasReporteFinanciero(), ...COLUMNAS_DATOS_RELACIONADOS],
+    rows: agregarDatosRelacionados(data, filasVigentes, cabeceras)
   };
 }
 

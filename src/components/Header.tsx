@@ -130,7 +130,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-[#0033a0] text-white shadow-md">
-      <div className="flex min-h-[64px] items-center justify-between gap-2 px-3 py-2.5 sm:px-4 md:gap-4 md:px-6 md:py-3.5">
+      <div className="flex min-h-[64px] items-center justify-between gap-1.5 px-2.5 sm:gap-2 py-2.5 sm:px-4 md:gap-4 md:px-6 md:py-3.5">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3 md:gap-4">
           <button
             type="button"
@@ -153,7 +153,7 @@ export function Header({
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-          <div className="hidden items-center gap-3 sm:flex">
+          <div className={`items-center sm:gap-3 ${isFaregas ? 'flex gap-1' : 'hidden sm:flex'}`}>
             <NetworkStatus />
             <BackendStatus />
             <FaregasNotificationBell user={user} accessToken={faregasAccessToken || ''} />
@@ -172,13 +172,13 @@ export function Header({
                 className="transition-transform group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-amber-300"
               />
 
-              <span className="text-sm font-bold tracking-wide hidden md:inline">
+              <span className="text-sm font-bold tracking-wide hidden max-w-48 truncate md:inline">
                 {userName}
               </span>
             </button>
 
             {dropdownOpen && (
-              <div className="absolute right-0 z-50 mt-3 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+              <div className="faregas-header-popover absolute right-0 z-50 mt-3 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
                 <div className="px-3 py-2 border-b border-slate-100 mb-3 flex items-center gap-3">
                   <UserAvatar initial={userInitial} />
 
@@ -200,11 +200,12 @@ export function Header({
                 </div>
 
                 <div className="mb-3">
-                  <label className="block text-[11px] font-bold text-slate-500 capitalize mb-1">
+                  <label htmlFor="sede-operativa-header" className="block text-[11px] font-bold text-slate-500 capitalize mb-1">
                     Sede Operativa
                   </label>
 
                   <select
+                    id="sede-operativa-header"
                     disabled={changingPlanta}
                     value={plantaSeleccionada}
                     onChange={(e) => handleChangePlanta(e.target.value)}

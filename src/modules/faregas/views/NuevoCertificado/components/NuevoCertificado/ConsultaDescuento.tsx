@@ -136,7 +136,7 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
           <Tag className="h-5 w-5" />
         </div>
         <div>
-          <h4 className="text-sm font-bold capitalize tracking-wider text-slate-800">Descuentos y Convenios</h4>
+          <h4 className="text-sm font-bold tracking-wider text-slate-800">Descuentos y Convenios</h4>
           <p className="text-xs font-semibold text-slate-500">Consulta uno de los códigos vinculados en Administración de Descuentos</p>
         </div>
       </div>
@@ -191,7 +191,7 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
                 )}
               </div>
               <div className="text-right flex flex-col items-end">
-                <span className="text-xs font-bold capitalize tracking-wider text-slate-500">Nuevo Total a Pagar</span>
+                <span className="text-xs font-bold tracking-wider text-slate-500">Nuevo Total a Pagar</span>
                 <span className="text-3xl font-black text-[#052a79]">S/ {resultadoConsulta.importeFinal.toFixed(2)}</span>
                 <span className="text-xs font-semibold text-emerald-600 line-through decoration-red-500/50 ml-1">
                   Antes S/ {resultadoConsulta.tarifaOriginal.toFixed(2)}
@@ -202,12 +202,12 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
             <div className="flex items-center justify-between border-t border-[#052a79]/10 pt-4 mt-2">
               <div className="flex gap-4">
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold capitalize text-slate-500">Descuento</span>
+                  <span className="text-[10px] font-bold text-slate-500">Descuento</span>
                   <span className="text-sm font-black text-emerald-600">- S/ {resultadoConsulta.importeDescuento.toFixed(2)}</span>
                 </div>
                 {resultadoConsulta.usosDisponibles !== undefined && resultadoConsulta.usosDisponibles < 100 && (
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold capitalize text-slate-500">Usos Restantes</span>
+                    <span className="text-[10px] font-bold text-slate-500">Usos Restantes</span>
                     <span className="text-sm font-bold text-slate-700">{resultadoConsulta.usosDisponibles}</span>
                   </div>
                 )}

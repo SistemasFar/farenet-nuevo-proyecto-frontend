@@ -178,6 +178,11 @@ export const faregasCertificadosApi = {
   obtenerGlp: (id: number) => fetchWithToken(`/certificados/borradores/${id}/glp`),
   obtenerConformidad: (id: number) => fetchWithToken(`/certificados/borradores/${id}/conformidad`),
   obtenerPagos: (id: number) => fetchWithToken(`/certificados/borradores/${id}/pagos`),
+  revertirCobroBorrador: (id: number, pagoId: string, motivo: string) =>
+    fetchWithToken(`/certificados/borradores/${id}/pagos/${encodeURIComponent(pagoId)}/revertir`, {
+      method: 'POST',
+      body: JSON.stringify({ motivo, confirmado: true })
+    }),
   guardarPagos: (id: number, data: GuardarPagosFaregasRequest) => fetchWithToken(`/certificados/borradores/${id}/pagos`, {
     method: 'PUT',
     body: JSON.stringify(data)
@@ -186,6 +191,8 @@ export const faregasCertificadosApi = {
     recepcionConfirmada: true;
     idempotencia: string;
     pagosConfirmadosIds: string[];
+    /** El dinero ya se recibió por un medio externo: se registra aunque no haya correlativo disponible. */
+    registrarSinCupo?: boolean;
   }) => fetchWithToken(`/certificados/borradores/${id}/pagos/confirmar`, {
     method: 'POST',
     body: JSON.stringify(data),

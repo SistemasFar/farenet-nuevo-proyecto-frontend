@@ -19,6 +19,7 @@ interface PagoStepProps {
   pagosAgregados: PagoAgregado[];
   handleAgregarPago: () => void;
   eliminarPago: (index: number) => void;
+  revertirPago?: (index: number) => void;
   totalPagar: number;
   tarifaOriginal?: number;
   descuento?: number;
@@ -54,6 +55,7 @@ export function PagoStep({
   pagosAgregados,
   handleAgregarPago,
   eliminarPago,
+  revertirPago,
   totalPagar,
   tarifaOriginal = totalPagar,
   descuento = 0,
@@ -281,23 +283,19 @@ export function PagoStep({
                 </div>
               </div>
             )}
-            <div className="flex border-b border-slate-200 bg-slate-50">
+            <div className="border-b border-slate-200 p-3"><div className="fg-pestanas">
               {['EFECTIVO', 'TARJETA', 'BANCO'].map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   disabled={esCortesia}
                   onClick={() => setPagoTab(tab as TipoPago)}
-                  className={`flex-1 py-4 font-bold text-sm tracking-wider transition-colors ${
-                    pagoTab === tab
-                      ? 'bg-white text-[#052a79] border-b-2 border-b-[#f59e0b]'
-                      : 'text-slate-400 hover:text-slate-600'
-                  } ${esCortesia ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`fg-pestana ${esCortesia ? 'opacity-50 cursor-not-allowed' : ''}`} data-activa={pagoTab === tab}
                 >
                   {tab}
                 </button>
               ))}
-            </div>
+            </div></div>
 
             <div className={`${compact ? 'space-y-4 p-4' : 'space-y-6 p-6'} ${esCortesia ? 'opacity-50 pointer-events-none' : ''}`}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -457,6 +455,10 @@ export function PagoStep({
                         type="button"
                         onClick={() => {
                           if (p.id) {
+                            if (revertirPago) {
+                              revertirPago(idx);
+                              return;
+                            }
                             setAvisoPagoConfirmado('Este pago está confirmado en caja y no puede eliminarse desde el borrador. Requiere el proceso de anulación o ajuste autorizado por caja.');
                             return;
                           }
@@ -469,7 +471,7 @@ export function PagoStep({
                             ? 'text-slate-300 hover:text-amber-600 cursor-pointer'
                             : 'text-red-400 hover:text-red-600'
                         }`}
-                        title={p.id ? 'Pago confirmado en caja (protegido)' : 'Eliminar pago'}
+                        title={p.id ? (revertirPago ? 'Corregir cobro confirmado' : 'Pago confirmado en caja (protegido)') : 'Eliminar pago'}
                       >
                         <Trash2 className="w-5 h-5" />
                       </button>
@@ -540,7 +542,7 @@ export function PagoStep({
                 </div>
                 <div className={`h-px bg-slate-200 ${compact ? 'my-3' : 'my-4'}`} />
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-600 font-bold capitalize text-sm">Falta Pagar:</span>
+                  <span className="text-slate-600 font-bold text-sm">Falta Pagar:</span>
                   <span className={`font-black text-2xl ${pendiente <= 0.009 ? 'text-green-600' : 'text-red-600'}`}>
                     S/ {Math.max(0, pendiente).toFixed(2)}
                   </span>

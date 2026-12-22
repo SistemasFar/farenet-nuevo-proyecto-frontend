@@ -1,0 +1,147 @@
+/* Escala del Panel principal de operación. Valores en rem para respetar el zoom. */
+:root {
+  --fg-fuente: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --fg-titulo: 1.25rem;
+  --fg-titulo-linea: 1.75rem;
+  --fg-seccion: 1rem;
+  --fg-seccion-linea: 1.5rem;
+  --fg-texto: 0.875rem;
+  --fg-texto-linea: 1.25rem;
+  --fg-etiqueta: 0.75rem;
+  --fg-etiqueta-linea: 1rem;
+  --fg-normal: 400;
+  --fg-destacado: 600;
+  --fg-negrita: 700;
+  --fg-espacio-etiqueta: 0.25rem;
+  --fg-tabla-vertical: 0.75rem;
+  --fg-tabla-horizontal: 1rem;
+}
+
+:where(.faregas-shell, .faregas-screen) {
+  font-family: var(--fg-fuente);
+  font-size: var(--fg-texto);
+  line-height: var(--fg-texto-linea);
+}
+
+:where(.faregas-shell, .faregas-screen) :where(.font-mono, .font-serif) {
+  font-family: inherit;
+}
+
+/* Los tamaños compactos heredados pasan a la etiqueta legible del panel. */
+:where(.faregas-shell, .faregas-screen) :where(small, .text-xs,
+  [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]) {
+  font-size: var(--fg-etiqueta);
+  line-height: var(--fg-etiqueta-linea);
+}
+
+:where(.faregas-shell, .faregas-screen) :where([class~="text-[13px]"], [class~="text-[15px]"]) {
+  font-size: var(--fg-texto);
+  line-height: var(--fg-texto-linea);
+}
+
+/* El mismo tamaño para encabezados equivalentes, incluso en vistas embebidas. */
+:where(.faregas-shell, .faregas-screen) :where(h1, .faregas-titulo),
+body:has(.faregas-shell, .faregas-screen) .swal2-popup .swal2-title {
+  font-size: var(--fg-titulo);
+  line-height: var(--fg-titulo-linea);
+  font-weight: var(--fg-negrita);
+  letter-spacing: normal;
+}
+
+:where(.faregas-shell, .faregas-screen) :where(h2:not(.faregas-titulo), .faregas-titulo-seccion) {
+  font-size: var(--fg-seccion);
+  line-height: var(--fg-seccion-linea);
+  font-weight: var(--fg-destacado);
+  letter-spacing: normal;
+}
+
+:where(.faregas-shell, .faregas-screen) :where(h3, h4, h5, h6),
+:where(.faregas-shell) :where(.faregas-header-popover) h3 {
+  font-size: var(--fg-texto);
+  line-height: var(--fg-texto-linea);
+  font-weight: var(--fg-destacado);
+  letter-spacing: normal;
+}
+
+:where(.faregas-shell, .faregas-screen) :where(h1, h2, h3, .faregas-titulo) + p {
+  margin-block-start: 0;
+  font-size: var(--fg-texto);
+  line-height: var(--fg-texto-linea);
+  font-weight: var(--fg-normal);
+}
+
+:where(.faregas-shell) :where([role="dialog"], [aria-modal="true"], main .fixed.inset-0) :where(h2, h3):first-child {
+  font-size: var(--fg-titulo);
+  line-height: var(--fg-titulo-linea);
+  font-weight: var(--fg-negrita);
+}
+
+:where(.faregas-shell, .faregas-screen) :where(label, label > span:first-child) {
+  font-size: var(--fg-etiqueta);
+  line-height: var(--fg-etiqueta-linea);
+  font-weight: var(--fg-destacado);
+}
+
+:where(.faregas-shell, .faregas-screen) label > :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  margin-block-start: var(--fg-espacio-etiqueta);
+}
+
+:where(.faregas-shell, .faregas-screen) :where(button, [role="button"], input[type="submit"], input[type="reset"]),
+body:has(.faregas-shell, .faregas-screen) .swal2-popup .swal2-styled {
+  font-family: var(--fg-fuente);
+  font-size: var(--fg-texto);
+  line-height: var(--fg-texto-linea);
+  font-weight: var(--fg-destacado);
+  letter-spacing: normal;
+}
+
+:where(.faregas-shell, .faregas-screen) :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="submit"], [type="reset"]), select, textarea),
+body:has(.faregas-shell, .faregas-screen) .swal2-popup :where(input, select, textarea, .swal2-html-container, .swal2-validation-message) {
+  font-family: var(--fg-fuente);
+  font-size: var(--fg-texto);
+  line-height: var(--fg-texto-linea);
+  font-weight: var(--fg-normal);
+  letter-spacing: normal;
+}
+
+:where(.faregas-shell, .faregas-screen) :where([role="alert"], [role="status"], .faregas-mensaje, .faregas-notificacion-texto) {
+  font-size: var(--fg-texto);
+  line-height: var(--fg-texto-linea);
+}
+
+:where(.faregas-shell) :where(table, tbody, td, td p, td span, td a) {
+  font-size: var(--fg-texto-tabla, var(--fg-texto));
+  line-height: var(--fg-texto-linea);
+}
+
+:where(.faregas-shell) :where(thead, thead th, thead td, thead a, thead span) {
+  font-size: var(--fg-etiqueta);
+  line-height: var(--fg-etiqueta-linea);
+  font-weight: var(--fg-negrita);
+}
+
+:where(.faregas-shell) :where(th, td) {
+  padding-block: var(--fg-tabla-vertical);
+  padding-inline: var(--fg-tabla-horizontal);
+  vertical-align: middle;
+}
+
+:where(.faregas-shell) :where(th, td) :where(button, [role="button"], [role="status"], [role="alert"]) {
+  font-size: var(--fg-texto);
+  line-height: var(--fg-texto-linea);
+}
+
+body:has(.faregas-shell, .faregas-screen) .swal2-popup {
+  font-family: var(--fg-fuente);
+}
+
+@media (max-width: 767px) {
+  :where(.faregas-shell) :where(.faregas-tabla-desplazable, div:has(> table), section:has(> table)) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  :where(.faregas-shell) :where([role="dialog"], main .fixed.inset-0) :where(footer, .justify-end) {
+    flex-wrap: wrap;
+  }
+}

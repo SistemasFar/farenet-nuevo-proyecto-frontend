@@ -73,7 +73,7 @@ function ResumenTributario({ resumen }: { resumen: ResumenTributarioFaregas | nu
         <div className="flex items-center gap-2">
           <ReceiptText className={`h-5 w-5 ${listo ? 'text-green-700' : 'text-red-700'}`} />
           <div>
-            <h4 className="text-sm font-black capitalize text-slate-800">Resumen tributario antes de emitir</h4>
+            <h4 className="text-sm font-black text-slate-800">Resumen tributario antes de emitir</h4>
             <p className="text-xs font-medium text-slate-500">Información calculada por Faregas; no son campos editables.</p>
           </div>
         </div>
@@ -674,7 +674,7 @@ export const FacturacionStep = forwardRef<FacturacionStepHandle, FacturacionStep
         </div>
       )}
 
-      <div className="mx-auto max-w-full space-y-6 rounded-2xl border-2 border-slate-200 bg-white p-8">
+      <div className="w-full space-y-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
         {facturacion && (
           <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${estadoColor}`}>
             <div className="flex items-center gap-2 font-black"><CheckCircle2 className="h-5 w-5" /> ESTADO: {facturacion.estado}</div>
@@ -696,7 +696,7 @@ export const FacturacionStep = forwardRef<FacturacionStepHandle, FacturacionStep
           <div className="rounded-xl border-2 border-blue-100 bg-blue-50/50 p-5 md:col-span-2">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 pb-3">
               <div>
-                <h4 className="text-sm font-black capitalize text-[#052a79]">Cliente del comprobante</h4>
+                <h4 className="text-sm font-black text-[#052a79]">Cliente del comprobante</h4>
                 <p className="mt-1 text-xs font-medium text-slate-500">
                   {formFacturacion.usarTitularPrincipalFac
                     ? 'Se facturará al titular principal del certificado.'

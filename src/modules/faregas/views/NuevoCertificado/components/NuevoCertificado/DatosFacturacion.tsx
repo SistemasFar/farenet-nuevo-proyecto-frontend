@@ -48,6 +48,9 @@ export function DatosFacturacion({
   const [errorDocumentoConsulta, setErrorDocumentoConsulta] = useState<string | null>(null);
   const titularPrincipal = titulares.find((t: any) => t.esPrincipal) || titulares[0] || null;
   const facturarAlTitular = Boolean(titulares.length > 0 && formFacturacion.usarTitularPrincipalFac);
+  const titularSinDocumento = Boolean(titularPrincipal && !titularPrincipal.nroDocumento);
+  const documentoDelTitular = facturarAlTitular && !titularSinDocumento;
+  const direccionDelTitular = facturarAlTitular && Boolean(titularPrincipal?.direccion);
   const tipoDocumentoSeleccionado = normalizarTipoDocumento(formFacturacion.tipoDocumentoFac || (formFacturacion.tipoDocFac === 'FACTURA' ? 'RUC' : 'DNI'));
   const atributosNumeroDocumento = atributosDocumento(claveCatalogoDocumento(tipoDocumentoSeleccionado));
 
@@ -112,9 +115,9 @@ export function DatosFacturacion({
         ...prev,
         tipoDocFac: 'FACTURA',
         tipoDocumentoFac: 'RUC',
-        usarTitularPrincipalFac: titularEsRuc ? prev.usarTitularPrincipalFac : false,
+        usarTitularPrincipalFac: (titularEsRuc || titularSinDocumento) ? prev.usarTitularPrincipalFac : false,
         nroDocFac: eraIncompatible ? '' : prev.nroDocFac,
-        razonSocialFac: eraIncompatible ? '' : prev.razonSocialFac,
+        razonSocialFac: eraIncompatible && !(titularSinDocumento && prev.usarTitularPrincipalFac) ? '' : prev.razonSocialFac,
         direccionFac: eraIncompatible ? '' : prev.direccionFac,
       }));
       return;
@@ -135,9 +138,9 @@ export function DatosFacturacion({
         ...prev,
         tipoDocFac: 'BOLETA',
         tipoDocumentoFac: eraIncompatible ? 'DNI' : (prev.tipoDocumentoFac || 'DNI'),
-        usarTitularPrincipalFac: titularEsDniOCe ? prev.usarTitularPrincipalFac : false,
+        usarTitularPrincipalFac: (titularEsDniOCe || titularSinDocumento) ? prev.usarTitularPrincipalFac : false,
         nroDocFac: eraIncompatible ? '' : prev.nroDocFac,
-        razonSocialFac: eraIncompatible ? '' : prev.razonSocialFac,
+        razonSocialFac: eraIncompatible && !(titularSinDocumento && prev.usarTitularPrincipalFac) ? '' : prev.razonSocialFac,
         direccionFac: eraIncompatible ? '' : prev.direccionFac,
         condicionPagoFac: 'CONTADO',
         fechaVencimientoFac: '',
@@ -175,9 +178,9 @@ export function DatosFacturacion({
       ...prev,
       tipoDocumentoFac: tipoNormalizado,
       tipoDocFac: nuevoComprobante,
-      usarTitularPrincipalFac: titularEsCompatible ? prev.usarTitularPrincipalFac : false,
+      usarTitularPrincipalFac: (titularEsCompatible || titularSinDocumento) ? prev.usarTitularPrincipalFac : false,
       nroDocFac: eraIncompatible ? '' : prev.nroDocFac,
-      razonSocialFac: eraIncompatible ? '' : prev.razonSocialFac,
+      razonSocialFac: eraIncompatible && !(titularSinDocumento && prev.usarTitularPrincipalFac) ? '' : prev.razonSocialFac,
       direccionFac: eraIncompatible ? '' : prev.direccionFac,
       condicionPagoFac: nuevoComprobante === 'BOLETA' ? 'CONTADO' : prev.condicionPagoFac,
       fechaVencimientoFac: nuevoComprobante === 'BOLETA' ? '' : prev.fechaVencimientoFac,
@@ -363,7 +366,7 @@ export function DatosFacturacion({
           <select
             aria-label="Tipo de documento de facturación"
             value={tipoDocumentoSeleccionado}
-            disabled={facturarAlTitular || soloLectura}
+            disabled={documentoDelTitular || soloLectura}
             onChange={(event) => handleTipoDocumentoChange(event.target.value)}
             className={claseConError(
               'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-[#f59e0b] disabled:bg-slate-100 disabled:text-slate-500',
@@ -386,7 +389,7 @@ export function DatosFacturacion({
             <input
               aria-label="Número de documento de facturación"
               value={formFacturacion.nroDocFac}
-              readOnly={facturarAlTitular || soloLectura}
+              readOnly={documentoDelTitular || soloLectura}
               onChange={(event) => handleFacturacionChange('nroDocFac', event.target.value)}
               onBlur={() => setErrorDocumentoConsulta(
                 formFacturacion.nroDocFac
@@ -444,7 +447,7 @@ export function DatosFacturacion({
           <label className="mb-1 block text-xs font-bold text-slate-500">DIRECCIÓN FISCAL (OPCIONAL)</label>
           <input
             value={formFacturacion.direccionFac}
-            readOnly={facturarAlTitular || soloLectura}
+            readOnly={direccionDelTitular || soloLectura}
             onChange={(event) => handleFacturacionChange('direccionFac', event.target.value)}
             maxLength={100}
             className={claseConError(

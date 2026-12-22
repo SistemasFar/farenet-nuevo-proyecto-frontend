@@ -400,7 +400,7 @@ export function Sidebar({
     <aside
       onMouseEnter={onMouseEnterSidebar}
       onMouseLeave={onMouseLeaveSidebar}
-      className={`fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(82vw,300px)] flex-col overflow-hidden border-r border-blue-900 bg-[#052a79] px-4 shadow-2xl transition-[transform,width,padding] duration-300 ease-in-out md:relative md:z-auto md:h-screen md:translate-x-0 md:shadow-xl ${
+      className={`fixed inset-y-0 left-0 z-50 flex h-full w-[min(82vw,300px)] flex-col overflow-hidden border-r border-blue-900 bg-[#052a79] px-4 shadow-2xl transition-[transform,width,padding] duration-300 ease-in-out md:relative md:z-auto md:h-full md:translate-x-0 md:shadow-xl ${
         mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full md:visible'
       } ${
         collapsed ? 'md:w-[90px] md:px-2' : 'md:w-[290px] md:px-5'
@@ -432,14 +432,14 @@ export function Sidebar({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="absolute -right-1 top-2 flex h-10 w-10 items-center justify-center rounded-xl text-2xl text-white/80 transition hover:bg-white/10 hover:text-white md:hidden"
+          className="absolute -right-1 top-2 flex h-11 w-11 items-center justify-center rounded-xl text-2xl text-white/80 transition hover:bg-white/10 hover:text-white md:hidden"
           aria-label="Cerrar menú"
         >
           ×
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-1 py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <nav aria-label="Menú principal">
           <ul className="flex flex-col gap-1.5">
             {menuVisible.map((item) => {
