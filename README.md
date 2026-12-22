@@ -4,7 +4,16 @@
 
 Desarrollado para la gestión de operaciones de FAREGAS.
 
-> **Este repositorio corresponde al sistema FAREGAS. No debe confundirse con el proyecto independiente FARENET SISTEMA NUEVO ni con FARECOM.**
+> **Este repositorio es para FAREGAS.** Contiene el frontend de FAREGAS. Aunque su nombre dice "farenet", no es el sistema FARENET ni FARECOM.
+
+| | |
+|---|---|
+| Sistema | FAREGAS |
+| Parte | Frontend |
+| Rama actual | `test_final` |
+| Última actualización | 22 de diciembre de 2026 |
+| La otra parte | [Backend de FAREGAS](https://github.com/SistemasFar/farenet-nuevo-proyecto-backend/tree/test_final) |
+| Documentación | [Leer en GitHub](https://github.com/SistemasFar/farenet-nuevo-proyecto-backend/blob/test_final/DOCUMENTACION%20FAREGAS/fuente/README.md) |
 
 ## Frontend
 
