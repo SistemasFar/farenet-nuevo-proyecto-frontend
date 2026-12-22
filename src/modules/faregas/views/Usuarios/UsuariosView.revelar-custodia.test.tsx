@@ -30,6 +30,14 @@ const flushPromises = async () => {
   });
 };
 
+/** La credencial se consulta desde Editar; la columna de acciones ya no tiene el botón de la llave. */
+const botonCredencial = async (username: string) => {
+  const fila = Array.from(host.querySelectorAll('tr')).find((tr) => tr.textContent?.includes(username))!;
+  await act(async () => { (fila.querySelector('button[title="Editar"]') as HTMLButtonElement).click(); });
+  await flushPromises();
+  return host.querySelector(`[data-testid="btn-credencial-${username}"]`) as HTMLButtonElement;
+};
+
 const mockUsuarios = [
   {
     username: 'jsturt',
@@ -95,6 +103,12 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
     sessionStorage.clear();
   });
 
+  it('la columna de acciones conserva solo Editar y Eliminar', () => {
+    const fila = Array.from(host.querySelectorAll('tr')).find((tr) => tr.textContent?.includes('jsturt'))!;
+    expect(Array.from(fila.querySelectorAll('td:last-child button')).map((b) => b.getAttribute('title'))).toEqual(['Editar', 'Eliminar']);
+    expect(host.querySelector('[data-testid^="btn-credencial-"]')).toBeNull();
+  });
+
   it('1. El modal abre con campo enmascarado y botones Copiar / Descargar deshabilitados inicialmente', async () => {
     api.consultarCredencialAsignada.mockResolvedValue({
       username: 'jsturt',
@@ -109,8 +123,8 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       fechaAsignacion: '19/11/2026, 17:30:00'
     });
 
-    // Abrir modal de credencial pulsando el botón de la llave de jsturt
-    const btnLlave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    // Abrir modal de credencial desde la edición de jsturt
+    const btnLlave = await botonCredencial('jsturt');
     expect(btnLlave).not.toBeNull();
 
     await act(async () => {
@@ -170,7 +184,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       fechaActualizacion: new Date().toISOString()
     });
 
-    const btnLlave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    const btnLlave = await botonCredencial('jsturt');
     await act(async () => { btnLlave.click(); });
     await flushPromises();
 
@@ -219,7 +233,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       creadoPor: 'gibarra'
     });
 
-    const btnLlave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    const btnLlave = await botonCredencial('jsturt');
     await act(async () => { btnLlave.click(); });
     await flushPromises();
 
@@ -266,7 +280,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       password: 'JsturtCustodiada2026!'
     });
 
-    const btnLlave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    const btnLlave = await botonCredencial('jsturt');
     await act(async () => { btnLlave.click(); });
     await flushPromises();
 
@@ -303,7 +317,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       password: 'JsturtCustodiada2026!'
     });
 
-    const btnLlave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    const btnLlave = await botonCredencial('jsturt');
     await act(async () => { btnLlave.click(); });
     await flushPromises();
 
@@ -320,7 +334,8 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
     expect(host.querySelector('#input-contrasenha-administrada')).toBeNull();
 
     // Reabrir modal
-    await act(async () => { btnLlave.click(); });
+    const reabrir = await botonCredencial('jsturt');
+    await act(async () => { reabrir.click(); });
     await flushPromises();
 
     // Nuevamente enmascarada y sin contraseña previa en memoria
@@ -344,7 +359,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
 
     api.revelarCredencialCustodiada.mockRejectedValue(new Error('Límite de consultas excedido por seguridad. Intente más tarde.'));
 
-    const btnLlave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    const btnLlave = await botonCredencial('jsturt');
     await act(async () => { btnLlave.click(); });
     await flushPromises();
 
@@ -365,7 +380,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       username: 'jsturt', vigente: true, custodiada: true, puedeRevelar: false, puedeRestablecer: true,
       motivo: 'La contraseña actual no está disponible para visualización. Puede restablecerla de forma segura.'
     });
-    const llave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    const llave = await botonCredencial('jsturt');
     await act(async () => { llave.click(); });
     await flushPromises();
     expect(host.textContent).toContain('Puede restablecerla de forma segura');
@@ -379,7 +394,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
     });
     api.generarCredencialTemporal.mockResolvedValue({ username: 'jsturt', password: 'fixture-temporal' });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const llave = host.querySelector('[data-testid="btn-credencial-jsturt"]') as HTMLButtonElement;
+    const llave = await botonCredencial('jsturt');
     await act(async () => { llave.click(); });
     await flushPromises();
     const generar = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.includes('Generar nueva contraseña temporal'))!;
@@ -404,7 +419,7 @@ describe('Gestión de Credencial Administrada - Flujo Simplificado del Ícono de
       estadoCredencial: 'Cuenta protegida'
     });
 
-    const btnLlaveGibarra = host.querySelector('[data-testid="btn-credencial-gibarra"]') as HTMLButtonElement;
+    const btnLlaveGibarra = await botonCredencial('gibarra');
     expect(btnLlaveGibarra).not.toBeNull();
     await act(async () => { btnLlaveGibarra.click(); });
     await flushPromises();

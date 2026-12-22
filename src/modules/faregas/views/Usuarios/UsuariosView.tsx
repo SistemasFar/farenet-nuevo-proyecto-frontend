@@ -2,6 +2,7 @@ import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useState, useEffect, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, Download, Edit, Eye, EyeOff, FileSpreadsheet, Key, Loader2, Lock, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react';
 import { faregasUsuariosApi } from '../../services/faregas-usuarios.api';
+import { fechaArchivoLima, nombreArchivo, nombreDescargado } from '../../utils/nombre-archivo';
 import type { MaestroUsuario } from '../../types/faregas-api';
 import { EditorPermisosPerfil, EditorSedesPerfil, type ModuloPermisos, type OpcionPermiso, type SedePerfil } from './EditorAsignacionesPerfil';
 import {
@@ -203,7 +204,7 @@ export function UsuariosView() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'faregas_credenciales_renovadas.xlsx';
+      a.download = nombreDescargado(blob, `Credenciales_Usuarios_FAREGAS_${fechaArchivoLima()}.xlsx`);
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -296,7 +297,7 @@ export function UsuariosView() {
     const url = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
     const enlace = document.createElement('a');
     enlace.href = url;
-    enlace.download = 'comprobante-custodia-faregas.txt';
+    enlace.download = `${nombreArchivo('Comprobante_Consulta_Custodia', datos.username, fechaArchivoLima())}.txt`;
     try { enlace.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   };
 
@@ -398,7 +399,7 @@ ${separador}
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `COMPROBANTE_CREDENCIAL_${datos.username}.txt`;
+    a.download = `${nombreArchivo('Comprobante_Credencial', datos.username, fechaArchivoLima())}.txt`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1063,17 +1064,6 @@ ${separador}
                         )}
                       </td>
                       <td className="px-4 py-3 flex gap-2">
-                        {puedeGestionarCredenciales && (
-                          <button
-                            type="button"
-                            data-testid={`btn-credencial-${u.username}`}
-                            onClick={() => consultarCredencialUsuario(u.username)}
-                            title="Consultar / entregar credencial administrada"
-                            className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-base text-amber-700 hover:bg-amber-100 transition-colors cursor-pointer"
-                          >
-                            <Key size={18} />
-                          </button>
-                        )}
                         <button onClick={() => handleOpenUsuario(u)} title="Editar" className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-blue-100 transition-colors">
                           <Edit size={18} />
                         </button>
@@ -1713,6 +1703,13 @@ ${separador}
                               />
                               <span>Crear nueva contraseña</span>
                             </label>
+                            {puedeGestionarCredenciales && selectedUsername && (
+                              <button type="button" data-testid={`btn-credencial-${selectedUsername}`}
+                                onClick={() => { setShowModal(false); void consultarCredencialUsuario(selectedUsername); }}
+                                className="mt-2 text-sm font-semibold text-[#052A79] underline">
+                                Consultar credencial asignada
+                              </button>
+                            )}
                           </div>
                         )}
 
