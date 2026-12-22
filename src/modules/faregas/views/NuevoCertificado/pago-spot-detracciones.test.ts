@@ -35,7 +35,7 @@ describe('FAREGAS — SPOT Detracciones (SUNAT RS 183-2004) en Wizard de Pagos',
     expect(erroresCompleto.pagos).toBeUndefined();
   });
 
-  it('2. Caso FACTURA de S/ 1,260.00: Aplica SPOT 12%, detracción S/ 151.00 y neto S/ 1,109.00', () => {
+  it('2. Caso FACTURA de S/ 1,260.00: Aplica SPOT 12%, detracción S/ 151.00, y al contado se cobra el total', () => {
     const evaluacion = evaluarSpotWizard({
       tipoComprobante: 'FACTURA',
       total: 1260.00,
@@ -50,25 +50,18 @@ describe('FAREGAS — SPOT Detracciones (SUNAT RS 183-2004) en Wizard de Pagos',
     // 1260 - 151 = 1109.00
     expect(evaluacion.netoCobrar).toBe(1109.00);
 
-    // Validación: Pagar el neto de S/ 1,109.00 completa la operación ordinaria sin exigir 1,260.00
-    const erroresNeto = validarPasoPago({
+    // Procedimiento vigente al contado: el cliente paga el total en caja y la empresa deposita la detracción (S/ 151.00).
+    const validarContado = (importe: number) => validarPasoPago({
       tipoComprobante: 'FACTURA',
       condicionPago: 'CONTADO',
-      pagos: [{ importe: 1109.00 }],
+      pagos: [{ importe }],
       precioTotal: 1260.00,
       spotServicio: servicioSpot037,
     });
-    expect(erroresNeto.pagos).toBeUndefined();
+    expect(validarContado(1260.00).pagos).toBeUndefined();
 
-    // Si paga menos de 1109, por ejemplo 1000 -> Falta pagar 109
-    const erroresMenor = validarPasoPago({
-      tipoComprobante: 'FACTURA',
-      condicionPago: 'CONTADO',
-      pagos: [{ importe: 1000.00 }],
-      precioTotal: 1260.00,
-      spotServicio: servicioSpot037,
-    });
-    expect(erroresMenor.pagos).toContain('Saldo pendiente: S/ 109.00.');
+    // Pagar solo el neto deja pendiente la detracción.
+    expect(validarContado(1109.00).pagos).toContain('El pago debe completar S/ 1260.00. Saldo pendiente: S/ 151.00.');
   });
 
   it('3. Caso FACTURA a CRÉDITO puro con SPOT: financia el neto sin pago inicial', () => {
