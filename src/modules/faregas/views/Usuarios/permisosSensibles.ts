@@ -27,6 +27,7 @@ export const PERMISOS_SENSIBLES = [
   'FAREGAS_CORRELATIVOS_CERRAR',
   'FAREGAS_CORRELATIVOS_ACTIVAR',
   'FAREGAS_CORRELATIVOS_CONFIGURAR',
+  'FAREGAS_CORRELATIVOS_RECTIFICAR',
   // Certificación por esquela: ningún perfil los recibe automáticamente.
   'FAREGAS_ESQUELA_REGISTRAR',
   'FAREGAS_ESQUELA_EMITIR',
@@ -70,6 +71,7 @@ export const OPERACIONES_CORRELATIVOS: Record<string, string> = {
   FAREGAS_CORRELATIVOS_CERRAR: 'Cerrar rangos, eliminar (anular) recepciones y archivar rangos',
   FAREGAS_CORRELATIVOS_ACTIVAR: 'Activar sedes y regularizar rangos mixtos',
   FAREGAS_CORRELATIVOS_CONFIGURAR: 'Configurar hojas y stickers por certificado (todas las sedes)',
+  FAREGAS_CORRELATIVOS_RECTIFICAR: 'Corregir un rango mal registrado. Para certificados ya emitidos exige además los permisos de anulación o nota de crédito',
 };
 
 /** Se muestra junto a Correlativos, pero es independiente: se puede avisar a un perfil que no entra al submódulo. */

@@ -90,7 +90,7 @@ export const MODULOS_PERMISOS: readonly DefinicionModuloPermisos[] = [
     ],
     sensibles: [
       'FAREGAS_CORRELATIVOS_AJUSTAR', 'FAREGAS_CORRELATIVOS_COMPENSAR', 'FAREGAS_CORRELATIVOS_CERRAR',
-      'FAREGAS_CORRELATIVOS_ACTIVAR', 'FAREGAS_CORRELATIVOS_CONFIGURAR',
+      'FAREGAS_CORRELATIVOS_ACTIVAR', 'FAREGAS_CORRELATIVOS_CONFIGURAR', 'FAREGAS_CORRELATIVOS_RECTIFICAR',
       'FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR', 'FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR',
     ],
   },
@@ -154,6 +154,7 @@ export const NOMBRES_FUNCIONALES: Record<string, string> = {
   FAREGAS_CORRELATIVOS_CERRAR: 'Cerrar, anular y archivar rangos',
   FAREGAS_CORRELATIVOS_ACTIVAR: 'Activar sedes y regularizar rangos mixtos',
   FAREGAS_CORRELATIVOS_CONFIGURAR: 'Configurar hojas y stickers (todas las sedes)',
+  FAREGAS_CORRELATIVOS_RECTIFICAR: 'Rectificar correlativos',
   FAREGAS_CORRELATIVOS_CENTRAL_VER: 'Correlativos: Almacén central',
   FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR: 'Registrar recepciones centrales de correlativos y materiales',
   FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR: 'Distribuir correlativos y materiales a las sedes',

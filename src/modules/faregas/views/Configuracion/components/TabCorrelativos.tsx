@@ -7,6 +7,7 @@ import { PanelAlmacenCentral } from './correlativos/PanelAlmacenCentral';
 import { PanelDisponibilidad } from './correlativos/PanelDisponibilidad';
 import { PanelKardex } from './correlativos/PanelKardex';
 import { PanelRecepciones } from './correlativos/PanelRecepciones';
+import { PanelRectificar } from './correlativos/PanelRectificar';
 import { campo, useConsulta } from './correlativos/utilidades';
 
 /**
@@ -15,6 +16,7 @@ import { campo, useConsulta } from './correlativos/utilidades';
  *  - Kardex por sede: disponibilidad con semáforo, movimientos, exportación y ajustes autorizados.
  *  - Almacén / Recepción por sede: ingreso de correlativos, hojas y stickers, y gestión de sus rangos.
  *  - Almacén central (con su permiso): saldos centrales y por sede, recepción general, distribución y Kardex propio.
+ *  - Rectificar correlativos (con su permiso): corrige un rango mal registrado y resuelve sus certificados y comprobantes.
  * En los dos primeros siempre se consulta una sola sede: la activa del usuario o la que elija entre las suyas. El material por conciliar y el historial siguen registrándose en la base
  * y en la auditoría, pero no se muestran. Los tipos y sus códigos salen del catálogo.
  */
@@ -23,6 +25,7 @@ const SECCIONES = [
   { id: 'KARDEX', texto: 'Kardex por sede', Panel: PanelDisponibilidad },
   { id: 'RECEPCIONES', texto: 'Almacén / Recepción por sede', Panel: PanelRecepciones },
   { id: 'CENTRAL', texto: 'Almacén central', Panel: PanelAlmacenCentral },
+  { id: 'RECTIFICAR', texto: 'Rectificar correlativos', Panel: PanelRectificar },
 ] as const;
 
 /** `sede` y `serie` llegan desde la campanita para ubicar el registro del aviso. */
@@ -65,7 +68,8 @@ export default function TabCorrelativos({ sede = null, serie = null }: { sede?: 
     if (desplazar) refKardex.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
   const panelProps = { catalogo, plantaKey, destacar: codigoKardex || null, version, refrescar: () => setVersion((v) => v + 1) };
-  const secciones = SECCIONES.filter((s) => s.id !== 'CENTRAL' || catalogo.central?.ver);
+  const secciones = SECCIONES.filter((s) => (s.id === 'CENTRAL' ? catalogo.central?.ver
+    : s.id !== 'RECTIFICAR' || (catalogo.rectificacion?.instalado && catalogo.rectificacion.permitido)));
   const { Panel } = secciones.find((s) => s.id === seccion) ?? secciones[0];
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 space-y-4 duration-500">
@@ -78,7 +82,7 @@ export default function TabCorrelativos({ sede = null, serie = null }: { sede?: 
             </button>
           ))}
         </div>
-        {seccion !== 'CENTRAL' && (
+        {!['CENTRAL', 'RECTIFICAR'].includes(seccion) && (
           <div className="min-w-64">
             <Etiqueta texto="Sede">
               <select value={plantaKey} onChange={(e) => cambiarSede(e.target.value)} className={campo}>

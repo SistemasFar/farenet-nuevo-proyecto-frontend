@@ -6,7 +6,7 @@ import { Etiqueta, FiltroFechas, Paginador, Tabla } from './comun';
 import { ModalMovimientoCentral } from './ModalMovimientoCentral';
 import { botonIcono, botonPrimario, botonSecundario, campo, CLAVES, fechaHora, mensajeError, nombreSerie, pedirMotivo, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
 
-const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Recepción general', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de recepción', DEVOLUCION: 'Devolución de una sede' };
+const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Recepción general', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de recepción', DEVOLUCION: 'Devolución de una sede', RECTIFICACION: 'Rectificación de correlativos' };
 
 /**
  * Almacén central de correlativos, hojas y stickers. No es una sede: lo que está aquí no sirve para emitir hasta que se

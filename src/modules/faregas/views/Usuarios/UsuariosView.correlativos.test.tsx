@@ -14,7 +14,7 @@ vi.mock('../../services/faregas-usuarios.api', () => ({
 }));
 
 const api = vi.mocked(faregasUsuariosApi);
-const OPERACIONES = ['AJUSTAR', 'COMPENSAR', 'CERRAR', 'ACTIVAR', 'CONFIGURAR'].map((p) => `FAREGAS_CORRELATIVOS_${p}`);
+const OPERACIONES = ['AJUSTAR', 'COMPENSAR', 'CERRAR', 'ACTIVAR', 'CONFIGURAR', 'RECTIFICAR'].map((p) => `FAREGAS_CORRELATIVOS_${p}`);
 const AVISOS = 'FAREGAS_NOTIFICACION_CORRELATIVOS_RECIBIR';
 const CATALOGO = ['MENU_CONFIGURACION', 'MENU_CONFIGURACION_SEDES', 'MENU_CONFIGURACION_CORRELATIVOS', ...OPERACIONES, AVISOS]
   .map((clave) => ({ clave, nombre: clave }));
@@ -58,12 +58,12 @@ describe('permisos de Correlativos en la gestión de perfiles', () => {
   it('agrupa los permisos de Correlativos dentro de Configuración, una sola vez cada uno y con nombre legible', async () => {
     await abrir([]);
     const grupo = host.querySelector('[data-modulo="configuracion"]')!;
-    // Casilla del módulo en el título + 2 submódulos + aviso + 5 operaciones sensibles.
-    expect(grupo.querySelectorAll('input')).toHaveLength(9);
+    // Casilla del módulo en el título + 2 submódulos + aviso + 6 operaciones sensibles.
+    expect(grupo.querySelectorAll('input')).toHaveLength(10);
     expect(grupo.textContent).not.toContain('FAREGAS_');
     expect(grupo.textContent).not.toContain('MENU_');
     expect(host.querySelectorAll('input[type="checkbox"][class*="accent-[#052a79]"]').length).toBeGreaterThan(0);
-    for (const texto of ['Ajustes, pérdidas', 'Compensar movimientos', 'Cerrar, anular', 'Activar sedes', 'Configurar hojas', 'Recibir alertas de stock']) {
+    for (const texto of ['Ajustes, pérdidas', 'Compensar movimientos', 'Cerrar, anular', 'Activar sedes', 'Configurar hojas', 'Rectificar correlativos', 'Recibir alertas de stock']) {
       expect([...host.querySelectorAll('label')].filter((l) => l.textContent?.startsWith(texto)), texto).toHaveLength(1);
     }
   });

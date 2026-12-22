@@ -17,7 +17,7 @@ export type Nivel = 'VERDE' | 'AMBAR' | 'ROJO';
 export type Recurso = 'CORRELATIVO' | 'HOJA' | 'STICKER';
 export type EstadoRecepcion = 'VIGENTE' | 'ACTIVO' | 'AGOTADO' | 'CERRADO' | 'ANULADO';
 export type TipoAjuste = 'AJUSTE' | 'PERDIDA' | 'DETERIORO' | 'INUTILIZACION';
-export type TipoMovimiento = TipoAjuste | 'RECEPCION' | 'SALDO_INICIAL' | 'CONSUMO' | 'ANULACION' | 'CIERRE' | 'COMPENSACION';
+export type TipoMovimiento = TipoAjuste | 'RECEPCION' | 'SALDO_INICIAL' | 'CONSUMO' | 'ANULACION' | 'CIERRE' | 'COMPENSACION' | 'RECTIFICACION';
 
 export interface TipoCorrelativo {
   clave: string;
@@ -41,6 +41,8 @@ export interface CatalogoCorrelativos {
   permisos: Record<'ajustar' | 'compensar' | 'cerrar' | 'activar' | 'configurar', boolean>;
   /** Almacén central (migración 020). Sin `ver`, la sección no se muestra. */
   central?: Record<'instalado' | 'ver' | 'recibir' | 'distribuir', boolean>;
+  /** Rectificación de correlativos (migración 022). Sin `permitido`, la sección no se muestra. */
+  rectificacion?: Record<'instalado' | 'permitido', boolean>;
 }
 
 /** Lo que el Almacén central puede entregar hoy de un código DG. */
@@ -67,7 +69,7 @@ export interface MovimientoCentral {
   serie: string;
   tipoNombre: string;
   recurso: Recurso;
-  tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION' | 'DEVOLUCION';
+  tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION' | 'DEVOLUCION' | 'RECTIFICACION';
   entrada: number;
   salida: number;
   saldoAnterior: number;
@@ -315,6 +317,92 @@ export interface CupoCorrelativo {
   faltantes?: Recurso[];
 }
 
+export type DestinoRectificacion = 'MISMAS_SEDES' | 'CENTRAL';
+export type ViaDocumento = 'NINGUNA' | 'ANULACION' | 'NOTA_CREDITO' | 'MANUAL';
+export type EstadoDocumentoRectificacion = 'PENDIENTE' | 'EN_PROCESO' | 'RESUELTO' | 'ERROR' | 'REQUIERE_INTERVENCION';
+
+export interface DatosRectificacion {
+  tipoCertificado: string;
+  originalInicio: number;
+  originalFin: number;
+  nuevoInicio: number;
+  nuevoFin: number;
+  destino?: DestinoRectificacion;
+}
+
+interface RangoNumeros { desde: number; hasta: number }
+
+/** Lo que pasaría al confirmar. `huella` identifica exactamente lo que se revisó: si algo cambia, hay que verlo otra vez. */
+export interface VistaRectificacion {
+  tipoCertificado: string;
+  serie: string;
+  original: RangoNumeros & { cantidad: number };
+  nuevo: RangoNumeros & { cantidad: number };
+  destino: DestinoRectificacion;
+  mismaCantidad: boolean;
+  tramos: (RangoNumeros & {
+    plantaKey: string | null; sede: string; estado: string; consumidos: number; disponibles: number; nuevoDesde: number | null; nuevoHasta: number | null;
+  })[];
+  totales: Record<'enCentral' | 'enSedes' | 'consumidos' | 'certificados' | 'comprobantes' | 'yaResueltos' | 'porAnular' | 'porNotaCredito' | 'manuales', number>;
+  documentos: {
+    certificadoId: number; numero: string; sede: string; placa: string | null; estadoCertificado: string; comprobante: string | null;
+    estadoComprobante: string | null; fechaComprobante: string | null; importe: number | null; via: ViaDocumento; mensaje: string | null;
+  }[];
+  impacto: {
+    central: Record<'saldo' | 'salida' | 'entrada' | 'distribuidos' | 'saldoFinal', number>;
+    sedes: ({ plantaKey: string; sede: string } & Record<'saldo' | 'salida' | 'entrada' | 'saldoFinal' | 'hojas' | 'stickers' | 'reservados' | 'enEspera', number>)[];
+  };
+  permisosFaltantes: string[];
+  huella: string;
+}
+
+export interface Rectificacion {
+  id: number;
+  serie: string;
+  tipoCertificado: string;
+  original: RangoNumeros;
+  nuevo: RangoNumeros;
+  destino: DestinoRectificacion;
+  motivo: string;
+  estado: 'EN_PROCESO' | 'COMPLETADA';
+  error: string | null;
+  usuario: string;
+  creadaEn: string;
+  completadaPor: string | null;
+  completadaEn: string | null;
+}
+export type RectificacionResumen = Rectificacion & { documentos: number; resueltos: number; sedes: string };
+
+export type ProgresoRectificacion = Record<'total' | 'resueltos' | 'pendientes' | 'enProceso' | 'errores' | 'intervencion', number>;
+export interface DocumentoRectificacion {
+  id: number;
+  certificadoId: number;
+  numero: string;
+  sede: string;
+  comprobante: string | null;
+  via: ViaDocumento;
+  estado: EstadoDocumentoRectificacion;
+  solicitudId: number | null;
+  intentos: number;
+  codigo: string | null;
+  mensaje: string | null;
+  actualizadoEn: string;
+  notaCredito: string | null;
+}
+export interface DetalleRectificacion extends Rectificacion {
+  tramos: (RangoNumeros & { plantaKey: string | null; sede: string; consumidos: number; retirados: number; nuevoDesde: number | null; nuevoHasta: number | null })[];
+  documentos: DocumentoRectificacion[];
+  eventos: { id: number; evento: string; detalle: string | null; numero: string | null; usuario: string; registradoEn: string }[];
+  movimientos: (RangoNumeros & { registradoEn: string; lugar: string; tipo: TipoMovimiento | MovimientoCentral['tipo']; entrada: number; salida: number; saldo: number; usuario: string })[];
+  progreso: ProgresoRectificacion;
+}
+export interface AvanceRectificacion {
+  estado: Rectificacion['estado'];
+  progreso: ProgresoRectificacion;
+  procesados: number;
+  error?: { codigo: string; mensaje: string } | null;
+}
+
 const BASE = '/certificados/correlativos-sede';
 
 const consulta = (filtros: FiltrosCorrelativos) => {
@@ -328,6 +416,14 @@ const enviar = async <T>(ruta: string, method: 'POST' | 'PUT' | 'PATCH', cuerpo:
   (await fetchWithToken(ruta, { method, body: JSON.stringify(cuerpo) })).data;
 
 export const faregasCorrelativosSedeApi = {
+  rectificaciones: () => leer<RectificacionResumen[]>(`${BASE}/rectificaciones`),
+  rectificacion: (id: number) => leer<DetalleRectificacion>(`${BASE}/rectificaciones/${id}`),
+  vistaPreviaRectificacion: (datos: DatosRectificacion) => enviar<VistaRectificacion>(`${BASE}/rectificaciones/vista-previa`, 'POST', datos),
+  rectificar: (datos: DatosRectificacion & { huella: string; motivo: string; confirmacion: true; aceptaManuales: boolean; idempotencia: string }) =>
+    enviar<{ id: number; estado: Rectificacion['estado'] }>(`${BASE}/rectificaciones`, 'POST', datos),
+  /** Procesa un lote corto y devuelve el avance. Se repite mientras queden pendientes; también retoma lo interrumpido. */
+  procesarRectificacion: (id: number, datos: { reintentar?: boolean; documentoId?: number } = {}) =>
+    enviar<AvanceRectificacion>(`${BASE}/rectificaciones/${id}/procesar`, 'POST', datos),
   almacenCentral: () => leer<SerieCentral[]>(`${BASE}/almacen-central`),
   movimientosCentral: (filtros: FiltrosCorrelativos) => leer<Pagina<MovimientoCentral>>(`${BASE}/almacen-central/movimientos${consulta(filtros)}`),
   recibirEnCentral: (datos: DatosCentral) => enviar<unknown>(`${BASE}/almacen-central/recepciones`, 'POST', datos),

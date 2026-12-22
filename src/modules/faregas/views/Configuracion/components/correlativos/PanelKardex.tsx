@@ -2,16 +2,17 @@ import { useCallback, useState } from 'react';
 import { Download, SlidersHorizontal, Undo2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { exportarExcel } from '../../../../utils/exportar-excel';
+import { nombreArchivo } from '../../../../utils/nombre-archivo';
 import {
   faregasCorrelativosSedeApi as api, LIMITE_EXPORTACION, MIXTO,
   type CatalogoCorrelativos, type Movimiento, type OrigenMovimiento, type Recurso, type TipoAjuste, type TipoMovimiento,
 } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, FiltroFechas, Modal, Paginador, Tabla } from './comun';
-import { botonIcono, botonPrimario, botonSecundario, campo, codigoError, fechaHora, mensajeError, nombreSerie, pedirMotivo, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { botonIcono, botonPrimario, botonSecundario, campo, codigoError, fechaHora, filtrosArchivo, mensajeError, nombreSerie, pedirMotivo, useConsulta, useFiltros, type PanelProps } from './utilidades';
 
 const MOVIMIENTOS: Record<TipoMovimiento, string> = {
   RECEPCION: 'Recepción', SALDO_INICIAL: 'Saldo inicial', CONSUMO: 'Consumo', ANULACION: 'Anulación de certificado', AJUSTE: 'Ajuste',
-  PERDIDA: 'Pérdida', DETERIORO: 'Deterioro', INUTILIZACION: 'Inutilización', CIERRE: 'Cierre de rango', COMPENSACION: 'Compensación',
+  PERDIDA: 'Pérdida', DETERIORO: 'Deterioro', INUTILIZACION: 'Inutilización', CIERRE: 'Cierre de rango', COMPENSACION: 'Compensación', RECTIFICACION: 'Rectificación de correlativos',
 };
 const RECURSOS: Record<Recurso, string> = { CORRELATIVO: 'Correlativo', HOJA: 'Hoja', STICKER: 'Sticker' };
 const ORIGENES: Record<OrigenMovimiento, string> = {
@@ -140,7 +141,7 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
   const exportar = async () => {
     try {
       const { filas, total } = await api.movimientos({ ...filtros, plantaKey, pagina: 1, limite: LIMITE_EXPORTACION });
-      exportarExcel('kardex_correlativos', 'Kardex', COLUMNAS_EXCEL, filas.map((m) => ({
+      exportarExcel(nombreArchivo('Kardex_Correlativos', ...filtrosArchivo(filtros, plantaKey, catalogo)), 'Kardex', COLUMNAS_EXCEL, filas.map((m) => ({
         fecha: fechaHora(m.registradoEn), sede: m.sede, tipo: m.serie === MIXTO ? 'Mixto histórico' : m.tipoNombre, dg: m.serie === MIXTO ? '' : m.serie,
         recurso: RECURSOS[m.recurso], movimiento: MOVIMIENTOS[m.tipo], origen: m.origen ? ORIGENES[m.origen] : '', entrada: m.entrada, salida: m.salida, anterior: m.saldoAnterior,
         posterior: m.saldoPosterior, desde: m.numeroDesde, hasta: m.numeroHasta, certificado: m.numeroCertificado,

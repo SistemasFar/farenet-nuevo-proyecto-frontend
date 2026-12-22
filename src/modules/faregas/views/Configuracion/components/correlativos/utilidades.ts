@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
+import { periodoArchivo } from '../../../../utils/nombre-archivo';
 import { MIXTO, type CatalogoCorrelativos, type FiltrosCorrelativos, type Nivel, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
 
 export interface PanelProps {
@@ -79,6 +80,13 @@ export function useFiltros(inicial: FiltrosCorrelativos = {}) {
 export const UMBRAL_HOJAS = 20;
 export const UMBRAL_HOJAS_VERDE = 40;
 export const nivelHojas = (disponibles: number): Nivel => (disponibles < UMBRAL_HOJAS ? 'ROJO' : disponibles < UMBRAL_HOJAS_VERDE ? 'AMBAR' : 'VERDE');
+
+/** Sede, tipo, período y demás filtros aplicados, para nombrar el archivo exportado. */
+export const filtrosArchivo = (filtros: FiltrosCorrelativos, plantaKey: string, catalogo: CatalogoCorrelativos) => {
+  const { serie, desde, hasta, ...otros } = filtros;
+  return [catalogo.sedes.find((s) => s.key === plantaKey)?.nombre || plantaKey, serie && (serie === MIXTO ? serie : `DG-${serie}`),
+    periodoArchivo(desde, hasta), ...Object.values(otros).filter((v) => typeof v === 'string')];
+};
 
 export const RECURSOS: Record<Recurso, string> = { CORRELATIVO: 'Correlativos', HOJA: 'Hojas', STICKER: 'Stickers' };
 export const CLAVES = Object.keys(RECURSOS) as Recurso[];

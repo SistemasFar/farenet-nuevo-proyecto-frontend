@@ -2,12 +2,13 @@ import Swal from 'sweetalert2';
 import { useCallback, useState } from 'react';
 import { Download, Edit, Plus, Trash2 } from 'lucide-react';
 import { exportarExcel } from '../../../../utils/exportar-excel';
+import { nombreArchivo } from '../../../../utils/nombre-archivo';
 import { faregasCorrelativosSedeApi as api, LIMITE_EXPORTACION, MIXTO, type EstadoRecepcion, type Recepcion } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, FiltroFechas, FiltroTipo, Paginador, Tabla } from './comun';
 import { ModalEliminar } from './ModalEliminar';
 import { ModalEdicion } from './ModalesRecepcion';
 import { ModalMovimientoCentral } from './ModalMovimientoCentral';
-import { botonIcono, botonIconoRojo, botonPrimario, botonSecundario, campo, fechaCorta, fechaHora, mensajeError, nombreSerie, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { botonIcono, botonIconoRojo, botonPrimario, botonSecundario, campo, fechaCorta, fechaHora, filtrosArchivo, mensajeError, nombreSerie, useConsulta, useFiltros, type PanelProps } from './utilidades';
 
 const ESTADOS: Record<EstadoRecepcion, { texto: string; clases: string }> = {
   VIGENTE: { texto: 'Vigente', clases: 'border-green-200 bg-green-100 text-green-700' },
@@ -43,7 +44,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
   const exportar = async () => {
     try {
       const { filas, total } = await api.recepciones({ ...filtros, plantaKey, pagina: 1, limite: LIMITE_EXPORTACION });
-      exportarExcel('recepciones_correlativos', 'Recepciones', COLUMNAS_EXCEL, filas.map((r) => ({
+      exportarExcel(nombreArchivo('Recepciones_Correlativos', ...filtrosArchivo(filtros, plantaKey, catalogo)), 'Recepciones', COLUMNAS_EXCEL, filas.map((r) => ({
         sede: r.sede, tipo: r.serie === MIXTO ? 'Mixto histórico' : r.tipoNombre, dg: r.serie === MIXTO ? '' : r.serie,
         fecha: fechaCorta(r.fechaRecepcion), responsable: r.responsable, desde: r.rangoInicio, hasta: r.rangoFin, cantidad: r.cantidad,
         restantes: r.restantes, inutilizados: r.inutilizados, hojas: r.hojas, stickers: r.stickers, estado: ESTADOS[r.estado].texto,
