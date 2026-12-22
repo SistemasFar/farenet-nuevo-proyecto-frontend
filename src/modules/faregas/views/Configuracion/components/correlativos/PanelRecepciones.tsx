@@ -5,7 +5,8 @@ import { exportarExcel } from '../../../../utils/exportar-excel';
 import { faregasCorrelativosSedeApi as api, LIMITE_EXPORTACION, MIXTO, type EstadoRecepcion, type Recepcion } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, FiltroFechas, FiltroTipo, Paginador, Tabla } from './comun';
 import { ModalEliminar } from './ModalEliminar';
-import { ModalEdicion, ModalRecepcion } from './ModalesRecepcion';
+import { ModalEdicion } from './ModalesRecepcion';
+import { ModalMovimientoCentral } from './ModalMovimientoCentral';
 import { botonIcono, botonIconoRojo, botonPrimario, botonSecundario, campo, fechaCorta, fechaHora, mensajeError, nombreSerie, useConsulta, useFiltros, type PanelProps } from './utilidades';
 
 const ESTADOS: Record<EstadoRecepcion, { texto: string; clases: string }> = {
@@ -73,8 +74,11 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
         <FiltroFechas filtros={filtros} cambiar={cambiar} />
         <div className="flex-1" />
         <button type="button" onClick={() => { void exportar(); }} className={botonSecundario}><Download size={16} /> Excel</button>
-        <button type="button" onClick={() => setModal({ tipo: 'nueva' })} className={botonPrimario}><Plus size={16} /> Registrar recepción</button>
+        <button type="button" onClick={() => setModal({ tipo: 'nueva' })} className={botonPrimario}><Plus size={16} /> Recibir del Almacén central</button>
       </div>
+      <p className="text-sm text-slate-600">
+        Una sede solo recibe lo que hay en el Almacén central. Lo que el central ya le distribuyó aparece en esta lista y no se registra de nuevo.
+      </p>
       <Tabla columnas={['Sede', 'Tipo', 'Recepción', 'Rango', 'Cantidad', 'Sin entregar', 'Hojas', 'Stickers', 'Estado', 'Acciones']}
         cargando={cargando} error={error} vacio="No hay recepciones con estos filtros." filas={datos?.filas.length || 0}>
         {datos?.filas.map((r) => (
@@ -108,8 +112,8 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
         ))}
       </Tabla>
       {datos && <Paginador pagina={datos.pagina} limite={datos.limite} total={datos.total} onChange={(pagina) => cambiar({ pagina })} />}
-      {modal?.tipo === 'nueva' && <ModalRecepcion catalogo={catalogo} plantaKey={plantaKey} onCerrar={cerrarModal} onListo={listo} />}
-      {modal?.tipo === 'editar' && <ModalEdicion rango={modal.rango} puedeCorregir={catalogo.permisos.cerrar} onCerrar={cerrarModal} onListo={listo} />}
+      {modal?.tipo === 'nueva' && <ModalMovimientoCentral accion="recibir-en-sede" sedes={catalogo.sedes} plantaKey={plantaKey} onCerrar={cerrarModal} onListo={listo} />}
+      {modal?.tipo === 'editar' && <ModalEdicion rango={modal.rango} onCerrar={cerrarModal} onListo={listo} />}
       {modal?.tipo === 'eliminar' && <ModalEliminar rango={modal.rango} onCerrar={cerrarModal} onListo={listo} />}
     </div>
   );

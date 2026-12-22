@@ -7,6 +7,8 @@ const errorMessage = (error: unknown) => error instanceof Error ? error.message 
 
 const NOMBRES: Record<string, string> = {
   RECEPCION: 'Recepción física',
+  DEVOLUCION: 'Devolución al Almacén central',
+  REVERSION: 'Reversión de recepción sin origen',
   CONSOLIDACION: 'Consolidación de códigos',
   INGRESO: 'Ingreso de chips identificados',
   VENTA: 'Venta o uso en certificado',

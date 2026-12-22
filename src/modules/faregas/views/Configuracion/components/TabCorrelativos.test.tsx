@@ -256,35 +256,65 @@ describe('Configuración, Correlativos', () => {
     expect(consultas().every((p) => p.ruta.includes('plantaKey=P1'))).toBe(true);
   });
 
-  it('registra una recepción de 200 números, calcula la cantidad y solo ofrece tipos con numeración', async () => {
+  const disponible = [
+    { serie: '41', tipoCertificado: 'GLP_ANUAL', nombre: 'GLP Anual', recibe: true, central: { CORRELATIVO: 200, HOJA: 150, STICKER: 10 }, tramos: [{ desde: 70521, hasta: 70720, cantidad: 200 }] },
+    { serie: '39', tipoCertificado: 'CONFORMIDAD', nombre: 'Conformidad', recibe: true, central: { CORRELATIVO: 0, HOJA: 0, STICKER: 0 }, tramos: [] },
+    { serie: 'T1', tipoCertificado: 'TALLER_GLP', nombre: 'Taller GLP', recibe: false, central: { CORRELATIVO: 0, HOJA: 0, STICKER: 0 }, tramos: [] },
+  ];
+  const abrirRecepcion = async (central: unknown = disponible) => {
+    respuestas['central-disponible'] = central;
     await montar();
     await pulsar(boton('Almacén / Recepción por sede'));
-    await pulsar(boton('Registrar recepción'));
-    const formulario = host.querySelector('form')!;
-    const tipos = [...(campo('Tipo de certificado', formulario) as unknown as HTMLSelectElement).options].map((o) => o.value);
-    expect(tipos).toEqual(['', 'GLP_ANUAL']);
-    await escribir(campo('Sede', formulario), 'P1');
-    await escribir(campo('Tipo de certificado', formulario), 'GLP_ANUAL');
+    await pulsar(boton('Recibir del Almacén central'));
+    return host.querySelector('form')!;
+  };
+  const guardarRecepcion = (formulario: HTMLFormElement) => formulario.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+  it('la recepción de sede muestra lo que tiene el central, fija la sede y descuenta correlativos y hojas', async () => {
+    const formulario = await abrirRecepcion();
+    expect((campo('Sede de destino', formulario)).value).toBe('P1');
+    expect([...(campo('Tipo de certificado', formulario) as unknown as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', '41', '39']);
+    await escribir(campo('Tipo de certificado', formulario), '41');
+    expect(formulario.textContent).toContain('Disponible en el Almacén central: 200 correlativos (70521 - 70720), 150 hojas y 10 stickers.');
     await escribir(campo('Número inicial', formulario), '70521');
-    await escribir(campo('Número final', formulario), '70720');
-    await escribir(campo('Stickers recibidos', formulario), '0');
-    expect(formulario.textContent).toContain('Hojas calculadas: 200');
+    await escribir(campo('Número final', formulario), '70620');
+    expect(campo('Hojas', formulario).value).toBe('100');
+    expect(guardarRecepcion(formulario).disabled).toBe(false);
     await enviar();
-    const { cuerpo } = peticiones.find((p) => p.metodo === 'POST')!;
-    expect(cuerpo).toMatchObject({ plantaKey: 'P1', tipoCertificado: 'GLP_ANUAL', rangoInicio: 70521, rangoFin: 70720, stickers: 0 });
+    const { ruta, cuerpo } = peticiones.find((p) => p.metodo === 'POST')!;
+    expect(ruta).toBe('/certificados/correlativos-sede');
+    expect(cuerpo).toMatchObject({ plantaKey: 'P1', tipoCertificado: 'GLP_ANUAL', rangoInicio: 70521, rangoFin: 70620, hojas: 100, stickers: null });
     expect(host.querySelector('form')).toBeNull();
   });
 
-  it('un reintento de la misma recepción conserva la clave de idempotencia y los datos escritos', async () => {
-    respuestas['POST /certificados/correlativos-sede'] = { status: 409, codigo: 'RANGO_SOLAPADO', message: 'El rango se cruza con otro del mismo tipo.' };
-    await montar();
-    await pulsar(boton('Almacén / Recepción por sede'));
-    await pulsar(boton('Registrar recepción'));
-    const formulario = host.querySelector('form')!;
-    for (const [c, v] of [['Sede', 'P1'], ['Tipo de certificado', 'GLP_ANUAL'], ['Número inicial', '1'], ['Número final', '40']]) await escribir(campo(c, formulario), v);
+  it.each([
+    ['otro tipo sin saldo', { 'Tipo de certificado': '39', Stickers: '1' }, 'no tiene material DG-39'],
+    ['números fuera del central', { 'Tipo de certificado': '41', 'Número inicial': '70700', 'Número final': '70730' }, 'no están completos'],
+    ['más hojas que las disponibles', { 'Tipo de certificado': '41', Hojas: '151' }, 'solo tiene 150 hojas DG-41'],
+    ['más stickers que los disponibles', { 'Tipo de certificado': '41', Stickers: '11' }, 'solo tiene 10 stickers DG-41'],
+    ['más correlativos que los disponibles', { 'Tipo de certificado': '41', 'Número inicial': '1', 'Número final': '999' }, 'solo tiene 200 correlativos DG-41'],
+  ])('no permite recibir %s: el botón se deshabilita y nada se envía', async (_caso, datos, mensaje) => {
+    const formulario = await abrirRecepcion();
+    for (const [c, v] of Object.entries(datos)) await escribir(campo(c, formulario), v);
+    expect(formulario.querySelector('[role="alert"]')!.textContent).toContain(mensaje);
+    expect(guardarRecepcion(formulario).disabled).toBe(true);
     await enviar();
-    expect(swal.mock.lastCall?.[1]).toContain('se cruza con otro');
-    expect(campo('Número final', formulario).value).toBe('40');
+    expect(peticiones.some((p) => p.metodo === 'POST')).toBe(false);
+  });
+
+  it('con el central en cero no hay nada que recibir', async () => {
+    const formulario = await abrirRecepcion([disponible[1]]);
+    expect(formulario.textContent).toContain('El Almacén central no tiene material disponible');
+    expect(guardarRecepcion(formulario).disabled).toBe(true);
+  });
+
+  it('un reintento de la misma recepción conserva la clave de idempotencia y los datos escritos', async () => {
+    respuestas['POST /certificados/correlativos-sede'] = { status: 409, codigo: 'CENTRAL_SALDO_INSUFICIENTE', message: 'Otra sede recibió ese material.' };
+    const formulario = await abrirRecepcion();
+    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70521'], ['Número final', '70560']]) await escribir(campo(c, formulario), v);
+    await enviar();
+    expect(swal.mock.lastCall?.[1]).toContain('Otra sede recibió');
+    expect(campo('Número final', formulario).value).toBe('70560');
     await enviar();
     const claves = peticiones.filter((p) => p.metodo === 'POST').map((p) => p.cuerpo!.idempotencia);
     expect(claves).toHaveLength(2);
@@ -292,13 +322,10 @@ describe('Configuración, Correlativos', () => {
   });
 
   it('no envía un rango invertido', async () => {
-    await montar();
-    await pulsar(boton('Almacén / Recepción por sede'));
-    await pulsar(boton('Registrar recepción'));
-    const formulario = host.querySelector('form')!;
-    for (const [c, v] of [['Sede', 'P1'], ['Tipo de certificado', 'GLP_ANUAL'], ['Número inicial', '50'], ['Número final', '40']]) await escribir(campo(c, formulario), v);
+    const formulario = await abrirRecepcion();
+    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70560'], ['Número final', '70521']]) await escribir(campo(c, formulario), v);
     await enviar();
-    expect(swal.mock.lastCall?.[0]).toBe('Rango inválido');
+    expect(swal.mock.lastCall?.[1]).toContain('El final no puede ser menor que el inicial');
     expect(peticiones.some((p) => p.metodo === 'POST')).toBe(false);
   });
 
@@ -498,32 +525,41 @@ describe('Configuración, Correlativos', () => {
     expect([...host.querySelectorAll('tbody tr')].some((tr) => tr.textContent!.includes('Mixto'))).toBe(false);
   });
 
-  it('corrige número inicial, final y stickers de una recepción sin uso; las hojas se recalculan', async () => {
+  it('la edición no ofrece cambiar números, hojas ni stickers: solo la fecha y la observación', async () => {
     await montar();
     await pulsar(boton('Almacén / Recepción por sede'));
     await pulsar(boton('Editar'));
     const formulario = host.querySelector('form')!;
-    await escribir(campo('Número inicial', formulario), '70525');
-    await escribir(campo('Número final', formulario), '70570');
-    await escribir(campo('Stickers recibidos', formulario), '50');
-    expect(formulario.textContent).toContain('Hojas: 46');
+    expect(campo('Número inicial', formulario).disabled).toBe(true);
+    expect(campo('Número final', formulario).disabled).toBe(true);
+    expect(formulario.textContent).toContain('vuelve al Almacén central');
+    await escribir(campo('Observaciones', formulario), 'Caja 3');
     await enviar();
-    expect(peticiones.find((p) => p.metodo === 'PATCH')).toMatchObject({ ruta: '/certificados/correlativos-sede/7',
-      cuerpo: { rangoInicio: 70525, rangoFin: 70570, stickers: 50 } });
+    expect(peticiones.find((p) => p.metodo === 'PATCH')).toEqual({ ruta: '/certificados/correlativos-sede/7', metodo: 'PATCH',
+      cuerpo: { fechaRecepcion: '2026-11-16', observacion: 'Caja 3' } });
   });
 
-  it('sin permiso o con uso, la edición no ofrece corregir números ni stickers', async () => {
-    respuestas.recepciones = pagina([recepcion({ numeroActual: 70521, restantes: 39 })]);
+  it('un ajuste de hojas solo puede descontar', async () => {
     await montar();
-    await pulsar(boton('Almacén / Recepción por sede'));
-    await pulsar(boton('Editar'));
+    await pulsar(boton('Registrar ajuste'));
     const formulario = host.querySelector('form')!;
-    expect(campo('Número final', formulario).disabled).toBe(true);
-    expect(campo('Stickers recibidos', formulario).disabled).toBe(true);
+    for (const [c, v] of [['Recurso', 'HOJA'], ['Tipo de certificado', '41'], ['Movimiento', 'AJUSTE'], ['Cantidad', '5'], ['Motivo', 'Conteo']]) await escribir(campo(c, formulario), v);
+    expect(formulario.textContent).not.toContain('Agrega');
     await enviar();
-    const cuerpo = peticiones.find((p) => p.metodo === 'PATCH')!.cuerpo!;
-    expect(cuerpo).not.toHaveProperty('rangoFin');
-    expect(cuerpo).not.toHaveProperty('stickers');
+    expect(peticiones.find((p) => p.metodo === 'POST')!.cuerpo).toMatchObject({ recurso: 'HOJA', cantidad: 5, sentido: 'SALIDA' });
+  });
+
+  it('las hojas sueltas recibidas del central se pueden devolver; una recepción con rango no se compensa aquí', async () => {
+    respuestas.movimientos = pagina([movimiento({ id: 8, tipo: 'RECEPCION', recurso: 'HOJA', entrada: 20, salida: 0, numeroDesde: null, numeroHasta: null, devolvible: true })]);
+    await montar();
+    await pulsar(boton('Devolver al Almacén central'));
+    expect(peticiones.find((p) => p.metodo === 'POST')!.ruta).toBe('/certificados/correlativos-sede/movimientos/8/compensar');
+    await act(async () => { root.unmount(); });
+    host.remove();
+    respuestas.movimientos = pagina([movimiento({ id: 9, tipo: 'RECEPCION', devolvible: false })]);
+    await montar();
+    expect(boton('Devolver al Almacén central')).toBeUndefined();
+    expect(boton('Compensar movimiento')).toBeUndefined();
   });
 
   it('un ajuste que afecta certificados cobrados pide confirmación y reutiliza la clave', async () => {
@@ -551,16 +587,10 @@ describe('Configuración, Correlativos', () => {
 
   it('al registrar la primera recepción por tipo informa que la sede ya emite por tipo', async () => {
     respuestas['POST /certificados/correlativos-sede'] = { id: 9, atendidas: 0, activada: true };
-    await montar();
-    await pulsar(boton('Almacén / Recepción por sede'));
-    await pulsar(boton('Registrar recepción'));
-    const formulario = host.querySelector('form')!;
-    for (const [c, v] of [['Sede', 'P1'], ['Tipo de certificado', 'GLP_ANUAL'], ['Número inicial', '1'], ['Número final', '30']]) await escribir(campo(c, formulario), v);
+    const formulario = await abrirRecepcion();
+    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70521'], ['Número final', '70550']]) await escribir(campo(c, formulario), v);
     await enviar();
-    const cuerpo = peticiones.find((p) => p.metodo === 'POST')!.cuerpo!;
-    expect(cuerpo).not.toHaveProperty('responsable');
-    expect(cuerpo).not.toHaveProperty('hojas');
-    expect(swal.mock.calls.at(-1)![1]).toContain('30 correlativos y 30 hojas');
+    expect(swal.mock.calls.at(-1)![1]).toContain('30 correlativos (70521 - 70550), 30 hojas');
     expect(swal.mock.calls.at(-1)![1]).toContain('ya emite con correlativos por tipo');
   });
 });

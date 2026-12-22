@@ -94,6 +94,16 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
   const lote = parseChipScan(entrada);
   const destinoRequerido = operacion === 'transferencias' || operacion === 'identificados';
   const usaCodigos = operacion === 'consolidaciones' || operacion === 'identificados';
+  const central = resumen?.centralDisponible ?? 0;
+  const pendientes = resumen?.saldos.pendiente ?? 0;
+  // Una recepción sale del Almacén central; una transferencia o una consolidación, de los pendientes de la propia sede.
+  const limite = operacion === 'recepciones' ? central : operacion === 'identificados' ? Infinity : pendientes;
+  const unidades = usaCodigos ? lote.validos.length : Number(cantidad);
+  const sinSaldo = !resumen || limite === 0 || unidades > limite;
+  const avisoSaldo = !resumen || !sinSaldo ? '' : operacion === 'recepciones'
+    ? (central === 0 ? 'El Almacén central no tiene chips disponibles. No se pueden registrar recepciones.' : `El Almacén central solo tiene ${central} chips disponibles.`)
+    : pendientes === 0 ? 'La sede no tiene chips pendientes de consolidar.' : `La sede solo tiene ${pendientes} chips pendientes de consolidar.`;
+  const ultimaDelCentral = resumen?.movimientos?.find(m => m.tipo === 'RECEPCION' && m.desde_central);
   const puedeMover = Boolean(sedeKey) && SEDES_OPERATIVAS.includes(sedeKey) && resumen?.stockPermitido;
   const sedes = sedesDestino.filter(s => s.key !== sedeKey);
   const nombreSede = (key: string | null) => [...sedesDestino, ...(sedesPropias || [])].find(s => s.key === key)?.nombre || key || '';
@@ -170,10 +180,9 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
 
   const guardar = async (event: FormEvent) => {
     event.preventDefault();
-    if (!puedeMover || guardando || importando || !resumen) return;
+    if (!puedeMover || guardando || importando || !resumen || sinSaldo) return;
     setError('');
     setMensaje('');
-    const unidades = usaCodigos ? lote.validos.length : Number(cantidad);
     if (!Number.isSafeInteger(unidades) || unidades < 1 ||
         (usaCodigos && (unidades > 1000 || lote.duplicados.length || lote.errores.length
           || (operacion === 'consolidaciones' && lote.validos.some(codigo => codigo.length > 40))))) {
@@ -190,7 +199,9 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
       if (operacion === 'identificados') await faregasChipsApi.transferir(resumen.productoId, destinoKey, lote.validos, undefined, sedeKey);
       else await faregasChipsApi.moverInventarioFisico(operacion, { ...payload, solicitud: solicitud.current.id });
       solicitud.current = null;
-      setMensaje(`Movimiento registrado correctamente en ${nombreSede(sedeKey)}.`);
+      setMensaje(operacion === 'recepciones'
+        ? `${nombreSede(sedeKey)} recibió ${unidades} chips del Almacén central. Quedaron pendientes de consolidar.`
+        : `Movimiento registrado correctamente en ${nombreSede(sedeKey)}.`);
       setEntrada('');
       setCantidad('');
       setPagina(1);
@@ -219,17 +230,23 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
         <fieldset disabled={guardando || importando} className="space-y-3">
           <legend className="font-semibold">Registrar movimiento en {nombreSede(sedeKey)}</legend>
           <label className="block">Tipo de movimiento<select className={campo} aria-label="Operación de inventario" value={operacion} onChange={e => { setOperacion(e.target.value as Operacion); setEntrada(''); setCantidad(''); setError(''); }}>
-            <option value="recepciones">Registrar recepción física</option><option value="consolidaciones">Consolidar códigos</option>
+            <option value="recepciones">Recibir del Almacén central</option><option value="consolidaciones">Consolidar códigos</option>
             <option value="identificados">Transferir chips identificados</option><option value="transferencias">Transferir chips pendientes</option>
           </select></label>
+          {operacion === 'recepciones' && <div className="space-y-1 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
+            <p>Disponibles en el Almacén central: <b className="tabular-nums">{central}</b> chips. Sede de destino: <b>{nombreSede(sedeKey)}</b>.</p>
+            <p className="text-xs">Si el Almacén central ya distribuyó los chips a esta sede, ya están sumados: no los registre otra vez.
+              {ultimaDelCentral && ` Último ingreso desde el central: ${ultimaDelCentral.cantidad} chips, ${new Date(ultimaDelCentral.fecha).toLocaleString('es-PE', { timeZone: 'America/Lima' })}.`}</p>
+          </div>}
           {destinoRequerido && <label className="block">Sede de destino<select className={campo} required value={destinoKey} onChange={e => setDestinoKey(e.target.value)}>
             <option value="">Seleccione la sede</option>{sedes.map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
           </select></label>}
           {usaCodigos ? <>
             {operacion === 'consolidaciones' && <label className="block">Importar códigos Excel o CSV<input className={campo} type="file" accept=".xlsx,.csv" onChange={importar} /></label>}
             <ChipScannerInput value={entrada} onChange={setEntrada} placeholder="Escanee o escriba un código por línea" />
-          </> : <label className="block">Cantidad de chips<input className={campo} type="number" min="1" step="1" required value={cantidad} onChange={e => setCantidad(e.target.value)} /></label>}
-          <button className={boton} type="submit">{guardando ? 'Registrando…' : operacion === 'recepciones' ? 'Registrar recepción' : operacion === 'consolidaciones' ? 'Consolidar códigos' : 'Transferir chips'}</button>
+          </> : <label className="block">Cantidad de chips<input className={campo} type="number" min="1" max={limite} step="1" required value={cantidad} onChange={e => setCantidad(e.target.value)} /></label>}
+          {avisoSaldo && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{avisoSaldo}</p>}
+          <button className={boton} type="submit" disabled={sinSaldo}>{guardando ? 'Registrando…' : operacion === 'recepciones' ? 'Registrar recepción' : operacion === 'consolidaciones' ? 'Consolidar códigos' : 'Transferir chips'}</button>
         </fieldset>
       </form>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}

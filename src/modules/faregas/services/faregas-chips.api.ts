@@ -143,16 +143,6 @@ export interface CrearProductoInventariablePayload {
   }>;
 }
 
-export interface PropuestaCodigosDisponibles {
-  token: string;
-  prefijo: string;
-  cantidad: number;
-  digitos: number;
-  codigos: string[];
-  omitidos: string[];
-  venceEn: string | null;
-}
-
 export interface ChipDisponibilidad {
   id?: number;
   numeroChip: string;
@@ -371,10 +361,12 @@ const filtrarInventarioOperativo = (productos: ProductoInventariable[]) =>
 export type InventarioFisicoChips = {
   productoId: number;
   stockPermitido: boolean;
+  /** Lo máximo que cualquier sede puede recibir ahora. */
+  centralDisponible: number;
   saldos: Record<'fisico' | 'disponibles' | 'pendiente' | 'reservados' | 'vendidos', number>;
   movimientos: {
     solicitud: string; fecha: string; usuario: string; cantidad: number;
-    tipo: 'RECEPCION' | 'CONSOLIDACION' | 'TRANSFERENCIA';
+    tipo: 'RECEPCION' | 'CONSOLIDACION' | 'TRANSFERENCIA' | 'DEVOLUCION' | 'REVERSION';
     sede_origen: string; sede_destino: string | null;
     /** La recepción llegó del Almacén central. */
     desde_central?: boolean;
@@ -398,7 +390,7 @@ export type AlmacenCentralChips = {
   sedes: { key: string; nombre: string; pendiente: number; disponibles: number; reservados: number; fisico: number }[];
 };
 export type MovimientoCentralChips = {
-  id: number; solicitud: string; fecha: string; tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION'; cantidad: number; saldoAnterior: number; saldoPosterior: number;
+  id: number; solicitud: string; fecha: string; tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION' | 'DEVOLUCION'; cantidad: number; saldoAnterior: number; saldoPosterior: number;
   sedeDestino: string | null; destino: string | null; documento: string | null; observacion: string | null; usuario: string; anulado: boolean;
 };
 export type KardexCentralChips = { total: number; page: number; limit: number; totalPages: number; movimientos: MovimientoCentralChips[] };
@@ -415,6 +407,9 @@ export const faregasChipsApi = {
   }) => faregasFetch('/chips/almacen-central/' + accion, { method: 'POST', body: JSON.stringify(datos) }),
   anularRecepcionCentral: (recepcion: string, observacion: string) =>
     faregasFetch('/chips/almacen-central/recepciones/' + recepcion + '/anular', { method: 'POST', body: JSON.stringify({ solicitud: crypto.randomUUID(), observacion }) }),
+  /** Corrige una distribución o una recepción de sede: los chips que siguen pendientes vuelven al Almacén central. */
+  anularDistribucionCentral: (distribucion: string, observacion: string) =>
+    faregasFetch('/chips/almacen-central/distribuciones/' + distribucion + '/anular', { method: 'POST', body: JSON.stringify({ solicitud: crypto.randomUUID(), observacion }) }),
   kardex: (filtros: { plantaKey: string; tipo?: string; desde?: string; hasta?: string; page?: number; pageSize?: number }) => {
     const params = new URLSearchParams({ plantaKey: filtros.plantaKey });
     if (filtros.tipo) params.set('tipo', filtros.tipo);
@@ -482,12 +477,9 @@ export const faregasChipsApi = {
     const query=params.toString();
     return (await faregasFetch(`/chips/disponibilidad/${encodeURIComponent(numeroChip)}${query?`?${query}`:''}`)).chip as ChipDisponibilidad;
   },
-  ingresar: async (productoInventariableId:number,numeros:string[],referencia?:string, propuesta?:{modoCodigo:'GENERADOS';tokenPropuesta:string}) => faregasFetch('/chips/ingresos',{method:'POST',body:JSON.stringify({productoInventariableId,numeros,referencia,...propuesta})}),
-  proponerCodigosDisponibles: async (productoInventariableId:number, solicitud:{prefijo:string;cantidad:number;digitos:number;minimo?:number|string}) => (await faregasFetch('/chips/ingresos/proponer-codigos',{method:'POST',body:JSON.stringify({productoInventariableId,...solicitud})})).propuesta as PropuestaCodigosDisponibles,
   transferir: async (productoInventariableId:number,destinoKey:string,numeros:string[],referencia?:string,origenKey?:string) => faregasFetch('/chips/transferencias',{method:'POST',body:JSON.stringify({productoInventariableId,destinoKey,numeros,referencia,...(origenKey ? { origenKey } : {})})}),
   baja: async (numeroChip:string,referencia:string) => faregasFetch('/chips/bajas',{method:'POST',body:JSON.stringify({numeroChip,referencia})}),
   validarVentaDirecta: async (entrada: string[] | { productoInventariableId: number; cantidad: number }): Promise<ValidacionVentaDirectaResponse> => faregasFetch('/chips/venta-directa/validar', { method: 'POST', body: JSON.stringify(Array.isArray(entrada) ? { chips: entrada } : entrada) }) as Promise<ValidacionVentaDirectaResponse>,
-  ingresarCantidad: async (productoInventariableId:number,cantidad:number,referencia?:string) => faregasFetch('/chips/inventario-cantidad/ingresos',{method:'POST',body:JSON.stringify({productoInventariableId,cantidad,referencia})}) as Promise<{success:boolean;movimiento:MovimientoInventarioCantidad & {stock:number}}>,
   listarMovimientosCantidad: async (productoInventariableId:number) => (await faregasFetch(`/chips/inventario-cantidad/${productoInventariableId}/movimientos`)).movimientos as MovimientoInventarioCantidad[],
   ventaDirecta: async (payload: VentaDirectaPayload): Promise<VentaDirectaResponse> => faregasFetch('/chips/venta-directa', { method: 'POST', body: JSON.stringify(payload) }) as Promise<VentaDirectaResponse>,
   /**

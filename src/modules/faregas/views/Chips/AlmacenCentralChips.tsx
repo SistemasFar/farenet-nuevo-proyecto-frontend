@@ -8,7 +8,7 @@ const boton = 'rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-whit
 const celda = 'px-3 py-2';
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
 const TIPOS: Record<MovimientoCentralChips['tipo'], string> = {
-  RECEPCION: 'Recepción general', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de recepción',
+  RECEPCION: 'Recepción general', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de recepción', DEVOLUCION: 'Devolución de una sede',
 };
 /** Número interno del movimiento y, si los tiene, su documento histórico y su observación. */
 const referencia = (m: MovimientoCentralChips) => [`Mov. ${m.id}`, m.documento, m.observacion].filter(Boolean).join('. ');
@@ -24,6 +24,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
     ['recepciones', 'Registrar recepción general', 'FAREGAS_CHIPS_CENTRAL_RECIBIR'],
     ['distribuciones', 'Distribuir a una sede', 'FAREGAS_CHIPS_CENTRAL_DISTRIBUIR'],
   ] as const).filter(([, , permiso]) => permisos.includes(permiso));
+  const puedeDistribuir = permisos.includes('FAREGAS_CHIPS_CENTRAL_DISTRIBUIR');
   const puedeRecibir = permisos.includes('FAREGAS_CHIPS_CENTRAL_RECIBIR');
   const [accion, setAccion] = useState<Accion | undefined>(acciones[0]?.[0]);
   const [resumen, setResumen] = useState<Resumen | null>(null);
@@ -52,6 +53,8 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
 
   const cambiar = (clave: keyof typeof FORMULARIO) => (e: { target: { value: string } }) => setForm({ ...form, [clave]: e.target.value });
   const filtrar = (cambio: Partial<typeof filtros>) => { setPagina(1); setFiltros({ ...filtros, ...cambio }); };
+  const entraAlCentral = (m: MovimientoCentralChips) => m.tipo === 'RECEPCION' || m.tipo === 'DEVOLUCION';
+  const sinSaldo = accion === 'distribuciones' && Boolean(resumen) && (resumen!.saldo === 0 || Number(form.cantidad) > resumen!.saldo);
   const nombreSede = (key: string) => resumen?.sedes.find(s => s.key === key)?.nombre || key;
 
   const guardar = async (event: FormEvent) => {
@@ -80,16 +83,20 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
   };
 
   const anular = async (m: MovimientoCentralChips) => {
+    const distribucion = m.tipo === 'DISTRIBUCION';
+    const titulo = distribucion ? 'Anular distribución' : 'Anular recepción';
     const r = await Swal.fire({
-      title: 'Anular recepción', text: `Se descontarán ${m.cantidad} chips del Almacén central. El movimiento original se conserva.`, icon: 'warning',
+      title: titulo, text: distribucion
+        ? `Los ${m.cantidad} chips vuelven de ${m.destino} al Almacén central. Solo es posible si la sede todavía los tiene pendientes de consolidar. El movimiento original se conserva.`
+        : `Se descontarán ${m.cantidad} chips del Almacén central. El movimiento original se conserva.`, icon: 'warning',
       input: 'textarea', inputLabel: 'Motivo', inputValidator: valor => (valor?.trim() ? null : 'Indique el motivo.'),
-      showCancelButton: true, confirmButtonText: 'Anular recepción', cancelButtonText: 'Cancelar', confirmButtonColor: '#052A79', reverseButtons: true,
+      showCancelButton: true, confirmButtonText: titulo, cancelButtonText: 'Cancelar', confirmButtonColor: '#052A79', reverseButtons: true,
     });
     if (!r.isConfirmed) return;
     setError(''); setMensaje('');
     try {
-      await faregasChipsApi.anularRecepcionCentral(m.solicitud, String(r.value).trim());
-      setMensaje('Recepción anulada.');
+      await faregasChipsApi[distribucion ? 'anularDistribucionCentral' : 'anularRecepcionCentral'](m.solicitud, String(r.value).trim());
+      setMensaje(distribucion ? 'Distribución anulada. Los chips volvieron al Almacén central.' : 'Recepción anulada.');
       setVersion(v => v + 1);
     } catch (e) { setError(errorMessage(e)); }
   };
@@ -126,14 +133,17 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
             <label>Tipo de movimiento<select className={campo} value={accion} onChange={e => { setAccion(e.target.value as Accion); setError(''); setMensaje(''); }}>
               {acciones.map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
             </select></label>
-            <label>Cantidad de chips<input className={campo} type="number" min="1" step="1" value={form.cantidad} onChange={cambiar('cantidad')} /></label>
+            <label>Cantidad de chips<input className={campo} type="number" min="1" max={accion === 'distribuciones' ? resumen.saldo : undefined} step="1" value={form.cantidad} onChange={cambiar('cantidad')} /></label>
             {accion === 'distribuciones' && <label>Sede de destino<select className={campo} value={form.plantaKey} onChange={cambiar('plantaKey')}>
               <option value="">Seleccione la sede</option>{resumen.sedes.map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
             </select></label>}
             {accion === 'distribuciones' && <label>Documento (opcional)<input className={campo} maxLength={100} value={form.documento} onChange={cambiar('documento')} /></label>}
             <label>Observación (opcional)<input className={campo} maxLength={500} value={form.observacion} onChange={cambiar('observacion')} /></label>
           </div>
-          <button className={boton} type="submit">{guardando ? 'Registrando…' : accion === 'recepciones' ? 'Registrar recepción' : 'Distribuir chips'}</button>
+          {accion === 'distribuciones' && <p role={sinSaldo ? 'alert' : undefined} className={`rounded-lg p-3 text-sm ${sinSaldo ? 'bg-amber-50 text-amber-900' : 'bg-blue-50 text-blue-900'}`}>
+            {sinSaldo ? `El Almacén central solo tiene ${resumen.saldo} chips.` : `Disponibles en el Almacén central: ${resumen.saldo} chips. Al distribuir se suman a la sede: allí no se registran de nuevo.`}
+          </p>}
+          <button className={boton} type="submit" disabled={sinSaldo}>{guardando ? 'Registrando…' : accion === 'recepciones' ? 'Registrar recepción' : 'Distribuir chips'}</button>
         </fieldset>
       </form>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
@@ -157,14 +167,14 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
                 {kardex.movimientos.map(m => <tr key={m.solicitud} className="border-t border-slate-100">
                   <td className={celda}>{new Date(m.fecha).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</td>
                   <td className={`${celda} font-semibold text-slate-700`}>{TIPOS[m.tipo]}{m.anulado && ' (anulada)'}</td>
-                  <td className={celda}>{m.tipo === 'RECEPCION' ? 'Ingreso externo' : 'Almacén central'}</td>
-                  <td className={celda}>{m.tipo === 'RECEPCION' ? 'Almacén central' : m.destino || '-'}</td>
-                  <td className={`${celda} text-emerald-700`}>{m.tipo === 'RECEPCION' ? m.cantidad : ''}</td>
-                  <td className={`${celda} text-red-700`}>{m.tipo === 'RECEPCION' ? '' : m.cantidad}</td>
+                  <td className={celda}>{m.tipo === 'RECEPCION' ? 'Ingreso externo' : m.tipo === 'DEVOLUCION' ? m.destino || '-' : 'Almacén central'}</td>
+                  <td className={celda}>{entraAlCentral(m) ? 'Almacén central' : m.destino || '-'}</td>
+                  <td className={`${celda} text-emerald-700`}>{entraAlCentral(m) ? m.cantidad : ''}</td>
+                  <td className={`${celda} text-red-700`}>{entraAlCentral(m) ? '' : m.cantidad}</td>
                   <td className={`${celda} font-bold text-slate-800`}>{m.saldoPosterior}</td>
                   <td className={`${celda} max-w-[260px] truncate`} title={referencia(m)}>{referencia(m)}</td>
                   <td className={celda}>{m.usuario}</td>
-                  <td className={celda}>{puedeRecibir && m.tipo === 'RECEPCION' && !m.anulado
+                  <td className={celda}>{((puedeRecibir && m.tipo === 'RECEPCION') || (puedeDistribuir && m.tipo === 'DISTRIBUCION')) && !m.anulado
                     && <button type="button" className="text-blue-700 underline" onClick={() => void anular(m)}>Anular</button>}</td>
                 </tr>)}
                 {!kardex.movimientos.length && <tr><td colSpan={10} className="p-6 text-center">Sin movimientos para estos filtros.</td></tr>}

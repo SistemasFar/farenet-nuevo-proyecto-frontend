@@ -43,8 +43,8 @@ export interface CatalogoCorrelativos {
   central?: Record<'instalado' | 'ver' | 'recibir' | 'distribuir', boolean>;
 }
 
-/** Saldos de un código DG en el Almacén central y en las sedes del usuario. */
-export interface SerieCentral {
+/** Lo que el Almacén central puede entregar hoy de un código DG. */
+export interface DisponibleCentral {
   serie: string;
   tipoCertificado: string;
   nombre: string;
@@ -53,6 +53,10 @@ export interface SerieCentral {
   central: Record<Recurso, number>;
   /** Números que siguen en el Almacén central. */
   tramos: { desde: number; hasta: number; cantidad: number }[];
+}
+
+/** Saldos de un código DG en el Almacén central y en las sedes del usuario. */
+export interface SerieCentral extends DisponibleCentral {
   sedes: { plantaKey: string; sede: string; saldos: Record<Recurso, number> }[];
 }
 
@@ -63,7 +67,7 @@ export interface MovimientoCentral {
   serie: string;
   tipoNombre: string;
   recurso: Recurso;
-  tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION';
+  tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION' | 'DEVOLUCION';
   entrada: number;
   salida: number;
   saldoAnterior: number;
@@ -84,7 +88,7 @@ export interface DatosCentral {
   rangoFin?: number;
   hojas: number | null;
   stickers: number | null;
-  /** Solo en distribuciones y opcional: la recepción se identifica por su movimiento, fecha y usuario. */
+  /** Solo al entregar a una sede y opcional: la recepción general se identifica por su movimiento, fecha y usuario. */
   documento?: string;
   observacion: string;
   idempotencia: string;
@@ -213,6 +217,8 @@ export interface Movimiento {
   usuario: string;
   responsable: string | null;
   compensado: boolean;
+  /** Hojas o stickers sueltos recibidos del Almacén central, que pueden volver a él. */
+  devolvible?: boolean;
 }
 
 export interface ReservaCorrelativo {
@@ -342,12 +348,11 @@ export const faregasCorrelativosSedeApi = {
   consultarNumero: (numero: string) => leer<SituacionNumero>(`/certificados/numeros/${encodeURIComponent(numero)}`),
   cupo: (borradorId: number) => leer<CupoCorrelativo>(`/certificados/borradores/${borradorId}/cupo-correlativo`),
 
-  recibir: (datos: {
-    plantaKey: string; tipoCertificado: string; rangoInicio: number; rangoFin: number; fechaRecepcion: string; responsable?: string;
-    hojas?: number | null; stickers: number | null; documento?: string; observacion: string; idempotencia: string;
-  }) => enviar<{ id: number; atendidas: number; activada?: boolean }>(BASE, 'POST', datos),
+  centralDisponible: () => leer<DisponibleCentral[]>(`${BASE}/central-disponible`),
+  /** Recibe en una sede. El servidor descuenta lo mismo del Almacén central en la misma operación. */
+  recibir: (datos: DatosCentral & { plantaKey: string }) => enviar<{ id: number; atendidas: number; activada?: boolean }>(BASE, 'POST', datos),
   editar: (id: number, datos: {
-    rangoInicio?: number; rangoFin?: number; fechaRecepcion?: string; stickers?: number | null; documento?: string; observacion?: string;
+    rangoInicio?: number; rangoFin?: number; fechaRecepcion?: string; documento?: string; observacion?: string;
   }) => enviar<unknown>(`${BASE}/${id}`, 'PATCH', datos),
   cerrar: (id: number, motivo: string) => enviar<unknown>(`${BASE}/${id}/cerrar`, 'PATCH', { motivo }),
   evaluarEliminacion: (id: number) => leer<EvaluacionEliminacion>(`${BASE}/${id}/eliminacion`),
@@ -360,7 +365,7 @@ export const faregasCorrelativosSedeApi = {
   }) => enviar<unknown>(`${BASE}/${id}/regularizar`, 'POST', datos),
 
   ajustar: (datos: {
-    plantaKey: string; serie: string; recurso: Recurso; tipo: TipoAjuste; sentido?: 'ENTRADA' | 'SALIDA'; cantidad?: number;
+    plantaKey: string; serie: string; recurso: Recurso; tipo: TipoAjuste; sentido?: 'SALIDA'; cantidad?: number;
     numeroDesde?: number; numeroHasta?: number; motivo: string; documento: string; idempotencia: string; aceptarReservasAfectadas?: boolean;
   }) => enviar<{ id: number; degradadas: number }>(`${BASE}/ajustes`, 'POST', datos),
   compensar: (id: number, motivo: string) => enviar<unknown>(`${BASE}/movimientos/${id}/compensar`, 'POST', { motivo }),

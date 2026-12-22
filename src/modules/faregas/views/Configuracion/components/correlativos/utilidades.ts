@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
-import { MIXTO, type CatalogoCorrelativos, type FiltrosCorrelativos, type Nivel } from '../../../../services/faregas-correlativos-sede.api';
+import { MIXTO, type CatalogoCorrelativos, type FiltrosCorrelativos, type Nivel, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
 
 export interface PanelProps {
   catalogo: CatalogoCorrelativos;
@@ -79,3 +79,7 @@ export function useFiltros(inicial: FiltrosCorrelativos = {}) {
 export const UMBRAL_HOJAS = 20;
 export const UMBRAL_HOJAS_VERDE = 40;
 export const nivelHojas = (disponibles: number): Nivel => (disponibles < UMBRAL_HOJAS ? 'ROJO' : disponibles < UMBRAL_HOJAS_VERDE ? 'AMBAR' : 'VERDE');
+
+export const RECURSOS: Record<Recurso, string> = { CORRELATIVO: 'Correlativos', HOJA: 'Hojas', STICKER: 'Stickers' };
+export const CLAVES = Object.keys(RECURSOS) as Recurso[];
+export const rango = (desde: number, hasta: number) => (desde === hasta ? String(desde) : `${desde} - ${hasta}`);

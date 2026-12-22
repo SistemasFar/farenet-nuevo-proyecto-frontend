@@ -37,7 +37,7 @@ const COLUMNAS_EXCEL = [
 
 function ModalAjuste({ catalogo, plantaKey, onCerrar, onListo }: { catalogo: CatalogoCorrelativos; plantaKey: string; onCerrar: () => void; onListo: () => void }) {
   const [form, setForm] = useState({
-    plantaKey, serie: '', recurso: 'CORRELATIVO' as Recurso, tipo: 'INUTILIZACION' as TipoAjuste, sentido: 'SALIDA' as 'ENTRADA' | 'SALIDA',
+    plantaKey, serie: '', recurso: 'CORRELATIVO' as Recurso, tipo: 'INUTILIZACION' as TipoAjuste,
     desde: '', hasta: '', cantidad: '', documento: '', motivo: '',
   });
   const [idempotencia] = useState(() => crypto.randomUUID());
@@ -55,7 +55,7 @@ function ModalAjuste({ catalogo, plantaKey, onCerrar, onListo }: { catalogo: Cat
       const r = await api.ajustar({
         plantaKey: form.plantaKey, serie: form.serie, recurso: form.recurso, tipo: form.tipo, motivo: form.motivo, documento: form.documento,
         idempotencia, aceptarReservasAfectadas,
-        ...(form.tipo === 'AJUSTE' ? { sentido: correlativo ? 'SALIDA' as const : form.sentido } : {}),
+        ...(form.tipo === 'AJUSTE' ? { sentido: 'SALIDA' as const } : {}),
         ...(correlativo ? { numeroDesde: Number(form.desde), numeroHasta: Number(form.hasta || form.desde) } : { cantidad: Number(form.cantidad) }),
       });
       onListo();
@@ -107,17 +107,11 @@ function ModalAjuste({ catalogo, plantaKey, onCerrar, onListo }: { catalogo: Cat
             <Etiqueta texto="Hasta el número"><input type="number" min={1} placeholder="El mismo" value={form.hasta} onChange={cambiar('hasta')} className={campo} /></Etiqueta>
           </>
         ) : (
-          <>
-            <Etiqueta texto="Cantidad"><input type="number" min={1} value={form.cantidad} onChange={cambiar('cantidad')} className={campo} /></Etiqueta>
-            {form.tipo === 'AJUSTE' && (
-              <Etiqueta texto="Efecto en el saldo">
-                <select value={form.sentido} onChange={cambiar('sentido')} className={campo}><option value="SALIDA">Descuenta</option><option value="ENTRADA">Agrega</option></select>
-              </Etiqueta>
-            )}
-          </>
+          <Etiqueta texto="Cantidad"><input type="number" min={1} value={form.cantidad} onChange={cambiar('cantidad')} className={campo} /></Etiqueta>
         )}
       </div>
       {correlativo && <p className="text-xs text-slate-500">Los números indicados no se usarán en ningún certificado. Solo se aceptan números que aún no se entregaron.</p>}
+      <p className="text-xs text-slate-500">Un ajuste siempre descuenta. Para sumar material a la sede, recíbelo del Almacén central.</p>
       <Etiqueta texto="Documento"><input value={form.documento} onChange={cambiar('documento')} className={campo} /></Etiqueta>
       <Etiqueta texto="Motivo"><textarea rows={2} value={form.motivo} onChange={cambiar('motivo')} className={campo} /></Etiqueta>
     </Modal>
@@ -131,7 +125,9 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
   const { datos, error, cargando } = useConsulta(consultar, version);
 
   const compensar = async (m: Movimiento) => {
-    const motivo = await pedirMotivo('Compensar movimiento', 'El movimiento original se conserva y se registra otro que lo revierte.', 'Compensar');
+    const motivo = m.devolvible
+      ? await pedirMotivo('Devolver al Almacén central', `${m.entrada} ${RECURSOS[m.recurso].toLowerCase()}(s) salen de ${m.sede} y vuelven al Almacén central. El movimiento original se conserva.`, 'Devolver')
+      : await pedirMotivo('Compensar movimiento', 'El movimiento original se conserva y se registra otro que lo revierte.', 'Compensar');
     if (!motivo) return;
     try {
       await api.compensar(m.id, motivo);
@@ -210,8 +206,8 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
             </td>
             <td className="p-3 text-xs">{m.usuario}</td>
             <td className="p-3">
-              {catalogo.permisos.compensar && COMPENSABLES.includes(m.tipo) && !m.compensado && (
-                <button type="button" title="Compensar movimiento" onClick={() => { void compensar(m); }} className={botonIcono}><Undo2 size={16} /></button>
+              {catalogo.permisos.compensar && (m.devolvible || COMPENSABLES.includes(m.tipo)) && !m.compensado && (
+                <button type="button" title={m.devolvible ? 'Devolver al Almacén central' : 'Compensar movimiento'} onClick={() => { void compensar(m); }} className={botonIcono}><Undo2 size={16} /></button>
               )}
             </td>
           </tr>

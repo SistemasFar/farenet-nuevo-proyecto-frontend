@@ -51,14 +51,6 @@ export const faregasCertificadosApi = {
     return fetchWithToken(`/certificados/correlativos?${params.toString()}`);
   },
   obtenerRangoActivo: (plantaKey: string, tipo: string) => fetchWithToken(`/certificados/correlativos/${plantaKey}/${tipo}`),
-  crearRangoCorrelativo: (data: { plantaKey: string; tipoCertificadoClave: string; nroInicio: number; nroMaximo: number }) => fetchWithToken('/certificados/correlativos', {
-    method: 'POST',
-    body: JSON.stringify(data)
-  }),
-  actualizarRangoCorrelativo: (id: number, data: { nroInicio: number; nroMaximo: number }) => fetchWithToken(`/certificados/correlativos/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data)
-  }),
   cerrarRangoCorrelativo: (id: number) => fetchWithToken(`/certificados/correlativos/${id}/cerrar`, {
     method: 'PATCH'
   }),
@@ -79,7 +71,6 @@ export const faregasCertificadosApi = {
   },
   auditarCorrelativos: async () => fetchWithToken('/certificados/correlativos-plan/auditoria'),
   obtenerPlanCorrelativos: async () => fetchWithToken('/certificados/correlativos-plan/plan'),
-  normalizarCorrelativos: async () => fetchWithToken('/certificados/correlativos-plan/aplicar', { method: 'POST' }),
   obtenerTipos: () => fetchWithToken('/certificados/tipos'),
   obtenerVehiculo: (placa: string, excludeCertificadoId?: number | null, tipoCertificado?: string, modalidad?: string) => {
     const params = new URLSearchParams();

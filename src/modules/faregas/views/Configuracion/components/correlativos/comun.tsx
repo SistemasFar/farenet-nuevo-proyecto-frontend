@@ -59,8 +59,8 @@ export function Paginador({ pagina, limite, total, onChange }: { pagina: number;
   );
 }
 
-export function Modal({ titulo, guardando, textoGuardar, onCerrar, onGuardar, children, peligro = false, soloLectura = false }: {
-  peligro?: boolean; soloLectura?: boolean; titulo: string; guardando: boolean; textoGuardar: string; onCerrar: () => void; onGuardar: () => void; children: ReactNode;
+export function Modal({ titulo, guardando, textoGuardar, onCerrar, onGuardar, children, peligro = false, soloLectura = false, bloqueado = false }: {
+  peligro?: boolean; soloLectura?: boolean; bloqueado?: boolean; titulo: string; guardando: boolean; textoGuardar: string; onCerrar: () => void; onGuardar: () => void; children: ReactNode;
 }) {
   return (
     <div className="fg-modal fixed inset-0 z-50">
@@ -73,7 +73,7 @@ export function Modal({ titulo, guardando, textoGuardar, onCerrar, onGuardar, ch
         <div className="fg-modal-cuerpo space-y-4">{children}</div>
         <div className="fg-modal-pie">
           <button type="button" disabled={guardando} onClick={onCerrar} className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50">{soloLectura ? 'Volver' : 'Cancelar'}</button>
-          {!soloLectura && <button type="submit" disabled={guardando} className={peligro ? botonPeligro : botonPrimario}>{guardando ? 'Guardando...' : textoGuardar}</button>}
+          {!soloLectura && <button type="submit" disabled={guardando || bloqueado} className={peligro ? botonPeligro : botonPrimario}>{guardando ? 'Guardando...' : textoGuardar}</button>}
         </div>
       </form>
     </div>

@@ -65,7 +65,7 @@ export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; 
       else if (accion === 'ARCHIVAR') await Swal.fire('Rango archivado', 'Ya no aparece en el listado habitual. Para consultarlo, elige Archivado en el filtro Estado.', 'success');
       else await Swal.fire('Recepción eliminada', declarar
         ? 'Quedó anulada y ya no aparece en el listado habitual. Sus números no vuelven a estar disponibles.'
-        : 'Quedó anulada y su saldo se descontó. El registro se conserva en el kardex y en el historial.', 'success');
+        : 'Quedó anulada y su saldo se descontó. Lo que vino del Almacén central volvió a él. El registro se conserva en el kardex y en el historial.', 'success');
     } catch (fallo) {
       setGuardando(false);
       await Swal.fire('No se realizó el cambio', mensajeError(fallo), 'error');
@@ -119,7 +119,7 @@ export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; 
               : cierre
               ? `Esta recepción ya se usó, así que no se puede eliminar. Puedes cerrar los ${datos.restantes} correlativos que quedan: no se volverán a usar y los certificados emitidos no cambian.${
                 rango.hojas || rango.stickers ? ' Las hojas y los stickers sobrantes siguen en el inventario del tipo; si también se retiran, registra un ajuste en Kardex.' : ''}`
-              : `Se descontarán ${rango.cantidad} correlativos${rango.hojas ? `, ${rango.hojas} hojas` : ''}${rango.stickers ? `, ${rango.stickers} stickers` : ''} del saldo disponible. El registro queda como anulado y no se puede recuperar.`}
+              : `Se descontarán ${rango.cantidad} correlativos${rango.hojas ? `, ${rango.hojas} hojas` : ''}${rango.stickers ? `, ${rango.stickers} stickers` : ''} del saldo de la sede. Lo que vino del Almacén central vuelve a él. El registro queda como anulado y no se puede recuperar.`}
           </p>
           {declarar && (
             <label className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

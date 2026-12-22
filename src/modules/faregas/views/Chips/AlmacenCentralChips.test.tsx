@@ -3,7 +3,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const api = vi.hoisted(() => ({ almacenCentral: vi.fn(), kardexAlmacenCentral: vi.fn(), moverAlmacenCentral: vi.fn(), anularRecepcionCentral: vi.fn() }));
+const api = vi.hoisted(() => ({ almacenCentral: vi.fn(), kardexAlmacenCentral: vi.fn(), moverAlmacenCentral: vi.fn(), anularRecepcionCentral: vi.fn(), anularDistribucionCentral: vi.fn() }));
+vi.mock('sweetalert2', () => ({ default: { fire: vi.fn(async () => ({ isConfirmed: true, value: ' Sede equivocada ' })) } }));
 vi.mock('../../services/faregas-chips.api', () => ({ faregasChipsApi: api }));
 
 import { AlmacenCentralChips } from './AlmacenCentralChips';
@@ -56,6 +57,7 @@ describe('Almacén central de chips', () => {
     await enviar();
     expect(api.moverAlmacenCentral).not.toHaveBeenCalled();
     expect(host.textContent).toContain('El Almacén central solo tiene 60 chips.');
+    expect(host.querySelector<HTMLButtonElement>('form button')!.disabled).toBe(true);
     await fijar('Cantidad', '25');
     await enviar();
     expect(api.moverAlmacenCentral).toHaveBeenCalledWith('distribuciones', expect.objectContaining({ plantaKey: '13', cantidad: 25, solicitud: expect.any(String) }));
@@ -82,5 +84,24 @@ describe('Almacén central de chips', () => {
     await enviar();
     const [a, b] = api.moverAlmacenCentral.mock.calls.map(([, datos]) => datos.solicitud);
     expect(a).toBe(b);
+  });
+
+  it('una distribución equivocada se anula con el permiso de distribuir y vuelve al central', async () => {
+    await montar([TODOS[0], TODOS[2]]);
+    const anular = [...host.querySelectorAll('button')].filter((b) => b.textContent === 'Anular');
+    expect(anular).toHaveLength(1);
+    await act(async () => { anular[0].click(); });
+    await esperar();
+    expect(api.anularDistribucionCentral).toHaveBeenCalledWith('s2', 'Sede equivocada');
+    expect(api.anularRecepcionCentral).not.toHaveBeenCalled();
+    expect(host.textContent).toContain('Los chips volvieron al Almacén central');
+  });
+
+  it('la devolución de una sede suma en el Kardex del central', async () => {
+    api.kardexAlmacenCentral.mockResolvedValue({ total: 1, page: 1, limit: 50, totalPages: 1, movimientos: [
+      { id: 3, solicitud: 's3', fecha: '2026-12-22T16:00:00Z', tipo: 'DEVOLUCION', cantidad: 40, saldoAnterior: 60, saldoPosterior: 100, sedeDestino: '98', destino: 'SURCO', documento: null, observacion: null, usuario: 'ana', anulado: false }] });
+    await montar([TODOS[0]]);
+    const fila = host.querySelector('table[aria-label="Kardex del Almacén central"] tbody tr')!;
+    expect([...fila.children].slice(1, 7).map((c) => c.textContent)).toEqual(['Devolución de una sede', 'SURCO', 'Almacén central', '40', '', '100']);
   });
 });

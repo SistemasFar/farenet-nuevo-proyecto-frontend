@@ -1,88 +1,12 @@
 import { useCallback, useState } from 'react';
 import Swal from 'sweetalert2';
 import { Plus, Send, Undo2 } from 'lucide-react';
-import { faregasCorrelativosSedeApi as api, type MovimientoCentral, type Recurso, type SerieCentral } from '../../../../services/faregas-correlativos-sede.api';
-import { Etiqueta, FiltroFechas, Modal, Paginador, Tabla } from './comun';
-import { botonIcono, botonPrimario, botonSecundario, campo, fechaHora, mensajeError, nombreSerie, pedirMotivo, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { faregasCorrelativosSedeApi as api, type MovimientoCentral } from '../../../../services/faregas-correlativos-sede.api';
+import { Etiqueta, FiltroFechas, Paginador, Tabla } from './comun';
+import { ModalMovimientoCentral } from './ModalMovimientoCentral';
+import { botonIcono, botonPrimario, botonSecundario, campo, CLAVES, fechaHora, mensajeError, nombreSerie, pedirMotivo, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
 
-const RECURSOS: Record<Recurso, string> = { CORRELATIVO: 'Correlativos', HOJA: 'Hojas', STICKER: 'Stickers' };
-const CLAVES = Object.keys(RECURSOS) as Recurso[];
-const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Recepción general', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de recepción' };
-const rango = (desde: number, hasta: number) => (desde === hasta ? String(desde) : `${desde} - ${hasta}`);
-
-function ModalMovimiento({ accion, series, sedes, onCerrar, onListo }: {
-  accion: 'recibir' | 'distribuir'; series: SerieCentral[]; sedes: { key: string; nombre: string }[]; onCerrar: () => void; onListo: () => void;
-}) {
-  const distribuir = accion === 'distribuir';
-  const [form, setForm] = useState({ serie: '', plantaKey: '', desde: '', hasta: '', hojas: '', stickers: '', documento: '', observacion: '' });
-  const [idempotencia] = useState(() => crypto.randomUUID());
-  const [guardando, setGuardando] = useState(false);
-  const cambiar = (clave: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [clave]: e.target.value });
-  const elegida = series.find((s) => s.serie === form.serie);
-  const cantidad = form.desde && form.hasta ? Number(form.hasta) - Number(form.desde) + 1 : 0;
-
-  const guardar = async () => {
-    const conRango = Boolean(form.desde || form.hasta);
-    const falta = !elegida ? 'Selecciona el tipo de certificado.'
-      : distribuir && !form.plantaKey ? 'Selecciona la sede de destino.'
-        : conRango && !(cantidad > 0) ? 'Completa el número inicial y el final. El final no puede ser menor que el inicial.'
-          : !conRango && !Number(form.hojas) && !Number(form.stickers) ? 'Indica un rango de correlativos, hojas o stickers.' : '';
-    if (falta || !elegida) { await Swal.fire('Faltan datos', falta, 'warning'); return; }
-    setGuardando(true);
-    try {
-      const datos = {
-        tipoCertificado: elegida.tipoCertificado, idempotencia, observacion: form.observacion,
-        ...(conRango ? { rangoInicio: Number(form.desde), rangoFin: Number(form.hasta) } : {}),
-        hojas: form.hojas ? Number(form.hojas) : null, stickers: form.stickers ? Number(form.stickers) : null,
-      };
-      if (distribuir) await api.distribuirDesdeCentral({ ...datos, plantaKey: form.plantaKey, documento: form.documento });
-      else await api.recibirEnCentral(datos);
-      onListo();
-    } catch (error) {
-      setGuardando(false);
-      await Swal.fire('No se pudo registrar', mensajeError(error), 'error');
-    }
-  };
-
-  return (
-    <Modal titulo={distribuir ? 'Distribuir a una sede' : 'Registrar recepción general'} textoGuardar={distribuir ? 'Distribuir' : 'Registrar'}
-      guardando={guardando} onCerrar={onCerrar} onGuardar={() => { void guardar(); }}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Etiqueta texto="Tipo de certificado">
-          <select value={form.serie} onChange={cambiar('serie')} className={campo}>
-            <option value="">Selecciona el tipo</option>
-            {series.filter((s) => (distribuir ? CLAVES.some((r) => s.central[r]) : s.recibe)).map((s) => <option key={s.serie} value={s.serie}>{nombreSerie(s.serie, s.nombre)}</option>)}
-          </select>
-        </Etiqueta>
-        {distribuir && (
-          <Etiqueta texto="Sede de destino">
-            <select value={form.plantaKey} onChange={cambiar('plantaKey')} className={campo}>
-              <option value="">Selecciona la sede</option>
-              {sedes.map((s) => <option key={s.key} value={s.key}>{s.nombre}</option>)}
-            </select>
-          </Etiqueta>
-        )}
-      </div>
-      {distribuir && elegida && (
-        <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-900">
-          Disponible en el Almacén central: {elegida.central.CORRELATIVO} correlativos{elegida.tramos.length > 0 && ` (${elegida.tramos.map((x) => rango(x.desde, x.hasta)).join(', ')})`},
-          {' '}{elegida.central.HOJA} hojas y {elegida.central.STICKER} stickers.
-        </p>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Etiqueta texto="Número inicial"><input type="number" min={1} value={form.desde} onChange={cambiar('desde')} className={campo} /></Etiqueta>
-        <Etiqueta texto="Número final"><input type="number" min={1} value={form.hasta} onChange={cambiar('hasta')} className={campo} /></Etiqueta>
-        <Etiqueta texto="Hojas"><input type="number" min={0} value={form.hojas} onChange={cambiar('hojas')} className={campo} /></Etiqueta>
-        <Etiqueta texto="Stickers"><input type="number" min={0} value={form.stickers} onChange={cambiar('stickers')} className={campo} /></Etiqueta>
-      </div>
-      <p className="text-xs text-slate-500">
-        {cantidad > 0 ? `Correlativos: ${cantidad}. ` : ''}Cada recurso se controla por separado: deja en blanco lo que no {distribuir ? 'distribuyas' : 'recibas'}.
-      </p>
-      {distribuir && <Etiqueta texto="Documento (opcional)"><input maxLength={100} value={form.documento} onChange={cambiar('documento')} className={campo} /></Etiqueta>}
-      <Etiqueta texto="Observación"><textarea rows={2} maxLength={500} value={form.observacion} onChange={cambiar('observacion')} className={campo} /></Etiqueta>
-    </Modal>
-  );
-}
+const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Recepción general', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de recepción', DEVOLUCION: 'Devolución de una sede' };
 
 /**
  * Almacén central de correlativos, hojas y stickers. No es una sede: lo que está aquí no sirve para emitir hasta que se
@@ -162,7 +86,7 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
               <td className="p-3">{nombreSerie(m.serie, m.tipoNombre)}</td>
               <td className="p-3">{RECURSOS[m.recurso]}</td>
               <td className="p-3 font-semibold">{MOVIMIENTOS[m.tipo]}{m.anulado && <span className="block text-xs font-normal text-slate-500">Anulada</span>}</td>
-              <td className="p-3 font-bold">{m.tipo === 'RECEPCION' ? 'Almacén central' : m.destino || '-'}</td>
+              <td className="p-3 font-bold">{['RECEPCION', 'DEVOLUCION'].includes(m.tipo) ? 'Almacén central' : m.destino || '-'}</td>
               <td className="p-3 font-bold text-green-700">{m.entrada || '-'}</td>
               <td className="p-3 font-bold text-red-700">{m.salida || '-'}</td>
               <td className="p-3" title={`Saldo anterior: ${m.saldoAnterior}`}><b>{m.saldoPosterior}</b></td>
@@ -179,7 +103,7 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
         </Tabla>
         {kardex.datos && <Paginador pagina={kardex.datos.pagina} limite={kardex.datos.limite} total={kardex.datos.total} onChange={(pagina) => cambiar({ pagina })} />}
       </section>
-      {modal && <ModalMovimiento accion={modal} series={series} sedes={catalogo.sedes} onCerrar={() => setModal(null)} onListo={listo} />}
+      {modal && <ModalMovimientoCentral accion={modal} series={series} sedes={catalogo.sedes} onCerrar={() => setModal(null)} onListo={listo} />}
     </div>
   );
 }
