@@ -44,7 +44,7 @@ const descargarPlantilla = (tarifas: TarifaPlantilla[]) => {
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.href = url; link.download = 'plantilla_vinculacion_fiscal_faregas.csv'; link.click();
+  link.href = url; link.download = 'Plantilla_Vinculacion_Fiscal_Tarifas_FAREGAS.csv'; link.click();
   URL.revokeObjectURL(url);
 };
 

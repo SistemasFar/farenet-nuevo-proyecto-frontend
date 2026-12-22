@@ -6,6 +6,7 @@ import type { ProductoInventariable, ValidacionVentaDirectaResponse, VentaDirect
 import { faregasClientesApi } from '../../services/faregas-clientes.api';
 import { ChipScannerInput } from './ChipScannerInput';
 import { parseChipScan } from './chips-ingreso-masivo';
+import { abrirDocumentoElectronico } from '../../services/faregas-comprobante-visor.service';
 import { esComprobanteReintentable } from './facturacionReintento';
 import { PagoStep } from '../NuevoCertificado/components/NuevoCertificado/PagoStep';
 import { actualizarVencimientosCuotas } from '../components/GestorCuotasCredito';
@@ -810,7 +811,7 @@ export function ModalVentaChips({
             <p className="mt-1 text-sm text-slate-600">Operación #{resultadoVenta.operacionId} · Estado: {resultadoVenta.facturacionEstado}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {resultadoVenta.facturacion?.enlacePdf && (
-                <a href={resultadoVenta.facturacion.enlacePdf} target="_blank" rel="noreferrer" className="inline-flex rounded-lg bg-[#052A79] px-3 py-2 text-xs font-bold text-white">VER COMPROBANTE</a>
+                <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', resultadoVenta.facturacion!.id, 'pdf')} className="inline-flex rounded-lg bg-[#052A79] px-3 py-2 text-xs font-bold text-white">VER COMPROBANTE</button>
               )}
               {esComprobanteReintentable(resultadoVenta?.facturacion) && (
                 <button

@@ -1,4 +1,6 @@
 import { faregasFetch, faregasFetchBlob } from './faregas-http-client';
+import { descargarBlobComoArchivo } from './faregas-comprobante-visor.service';
+import { nombreDescargado } from '../utils/nombre-archivo';
 
 /** Permisos propios de la certificación por esquela. Ninguno se asigna automáticamente. */
 export const PERMISOS_ESQUELA = {
@@ -194,14 +196,7 @@ export const faregasEsquelaApi = {
 /** Descarga como archivo; nunca lo abre en el navegador. */
 export const guardarDocumentoEsquela = async (documento: Pick<DocumentoEsquela, 'id' | 'nombre'>) => {
   const blob = await faregasEsquelaApi.descargarDocumento(documento.id);
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement('a');
-  enlace.href = url;
-  enlace.download = documento.nombre;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  descargarBlobComoArchivo(blob, nombreDescargado(blob, documento.nombre));
 };
 
 export const formatoSoles = (valor: number | null | undefined) =>

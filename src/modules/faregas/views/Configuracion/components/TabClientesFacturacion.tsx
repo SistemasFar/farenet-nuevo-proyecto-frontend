@@ -88,7 +88,7 @@ export default function TabClientesFacturacion() {
       }
 
       exportarExcel(
-        'clientes_faregas',
+        'Clientes_Facturacion_FAREGAS',
         'Clientes FAREGAS',
         [
           { key: 'nombre', header: 'CLIENTE / RAZÓN SOCIAL', width: 38 },

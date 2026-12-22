@@ -60,7 +60,7 @@ export const mapearProductosParaExcel = (
 
 export const exportarProductosFiscales = (productos: ProductoFacturacion[]) => {
   exportarExcel(
-    'faregas_productos',
+    'Productos_FAREGAS',
     'Productos',
     COLUMNAS_PRODUCTOS_FISCALES,
     mapearProductosParaExcel(productos)

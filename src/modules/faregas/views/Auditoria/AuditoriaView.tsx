@@ -2,6 +2,7 @@ import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useEffect, useState, useMemo } from 'react';
 import { Eye, Download, Search, RotateCcw, AlertTriangle, Layers } from 'lucide-react';
 import { Paginacion } from '../components/Paginacion';
+import { nombreDescargado } from '../../utils/nombre-archivo';
 import { faregasAuditoriaApi, type AuditoriaAccesoFaregas } from '../../services/faregas-auditoria.api';
 
 type GrupoModulo = 'TODOS' | 'OPERACIONES' | 'FACTURACION_PAGOS' | 'INVENTARIO' | 'ADMINISTRACION' | 'CONFIGURACION';
@@ -354,8 +355,7 @@ export function AuditoriaView() {
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            const modNom = modulo === 'TODOS' ? 'TODOS' : modulo;
-            link.setAttribute('download', `Auditoria_FAREGAS_${modNom}_${fechaInicio}_a_${fechaFin}.csv`);
+            link.setAttribute('download', nombreDescargado(blob, `Auditoria_FAREGAS_${modulo}_${fechaInicio}_a_${fechaFin}.csv`));
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);

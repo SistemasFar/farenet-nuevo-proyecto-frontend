@@ -1,4 +1,6 @@
 import { faregasFetchWithStatus as fetchWithToken, faregasFetchBlob } from './faregas-http-client';
+import { descargarBlobComoArchivo } from './faregas-comprobante-visor.service';
+import { nombreDescargado } from '../utils/nombre-archivo';
 
 export type DatosPropuestosRectificacion = Record<string, unknown>;
 
@@ -146,17 +148,6 @@ export interface HistorialRectificacion {
   }>;
 }
 
-const descargarBlob = (blob: Blob, filename: string) => {
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement('a');
-  enlace.href = url;
-  enlace.download = filename;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
-  URL.revokeObjectURL(url);
-};
-
 export const faregasRectificacionesApi = {
   obtenerContexto: (certificadoId: number) =>
     fetchWithToken(`/certificados/${certificadoId}/rectificacion/contexto`),
@@ -201,6 +192,6 @@ export const faregasRectificacionesApi = {
 
   descargarPdfVersion: async (certificadoId: number, versionId: number, filename?: string) => {
     const blob = await faregasFetchBlob(`/certificados/${certificadoId}/rectificacion/versiones/${versionId}/pdf`);
-    descargarBlob(blob, filename || `CERTIFICADO-${certificadoId}-v${versionId}.pdf`);
+    descargarBlobComoArchivo(blob, nombreDescargado(blob, filename || `Certificado_${certificadoId}_Version_${versionId}.pdf`));
   }
 };

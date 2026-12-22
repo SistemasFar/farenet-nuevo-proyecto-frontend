@@ -3,7 +3,7 @@ import { ExternalLink, FileSearch, Loader2, RefreshCw, X, Receipt } from 'lucide
 import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { faregasCertificadosApi } from '../../../services/faregas-certificados.api';
-import { abrirPdfFaregas } from '../../../services/faregas-comprobante-visor.service';
+import { abrirDocumentoElectronico, abrirPdfFaregas } from '../../../services/faregas-comprobante-visor.service';
 import {
   faregasFacturacionAdminApi,
   type DocumentoFacturacionAdmin,
@@ -189,7 +189,7 @@ export default function TabDocumentosFacturacion() {
           <button type="button" onClick={() => navigate(`/faregas/certificados/${documento.certificadoId}/continuar`)} className={`${claseAccion} border-blue-200 bg-white text-blue-800`}>Certificado</button>
         )}
         {documento.enlacePdf && (
-          <a href={documento.enlacePdf} target="_blank" rel="noreferrer" className={`${claseAccion} border-slate-200 bg-white text-slate-700`}>PDF NubeFact <ExternalLink className="h-3 w-3" /></a>
+          <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', documento.id, 'pdf')} className={`${claseAccion} border-slate-200 bg-white text-slate-700`}>PDF NubeFact <ExternalLink className="h-3 w-3" /></button>
         )}
         {(documento.enlacePdf || documento.enlacePdfFaregas) && (documento.certificadoId != null || documento.id != null) && (
           <button
@@ -534,7 +534,7 @@ function DetalleModal({ detalle, onClose, onActualizado }: { detalle: DetalleSta
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {docDetalle.enlacePdf && <a target="_blank" rel="noreferrer" href={docDetalle.enlacePdf} className="rounded-lg bg-[#052a79] px-4 py-2 font-bold text-white">PDF NubeFact</a>}
+            {docDetalle.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', docDetalle.id, 'pdf')} className="rounded-lg bg-[#052a79] px-4 py-2 font-bold text-white">PDF NubeFact</button>}
             {(docDetalle.enlacePdf || docDetalle.enlacePdfFaregas) && (docDetalle.certificadoId != null || docDetalle.id != null) && (
               <button
                 type="button"
@@ -545,8 +545,8 @@ function DetalleModal({ detalle, onClose, onActualizado }: { detalle: DetalleSta
                 PDF comercial FAREGAS
               </button>
             )}
-            {docDetalle.enlaceXml && <a target="_blank" rel="noreferrer" href={docDetalle.enlaceXml} className="rounded-lg border px-4 py-2 font-bold">XML</a>}
-            {docDetalle.enlaceCdr && <a target="_blank" rel="noreferrer" href={docDetalle.enlaceCdr} className="rounded-lg border px-4 py-2 font-bold">CDR</a>}
+            {docDetalle.enlaceXml && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', docDetalle.id, 'xml')} className="rounded-lg border px-4 py-2 font-bold">XML</button>}
+            {docDetalle.enlaceCdr && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', docDetalle.id, 'cdr')} className="rounded-lg border px-4 py-2 font-bold">CDR</button>}
           </div>
         </div>
       </div>

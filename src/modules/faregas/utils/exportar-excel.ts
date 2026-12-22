@@ -1,3 +1,4 @@
+import { fechaArchivoLima } from './nombre-archivo';
 export type ExcelCellValue = string | number | boolean | null | undefined;
 
 export interface ExcelColumn {
@@ -297,7 +298,7 @@ export function exportarExcel(
   const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
-  const date = new Date().toISOString().slice(0, 10);
+  const date = fechaArchivoLima();
   anchor.href = url;
   anchor.download = `${safeFileName(fileName)}_${date}.xlsx`;
   document.body.appendChild(anchor);
@@ -314,7 +315,7 @@ export function exportarExcelVariasHojas(
   const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
-  const date = new Date().toISOString().slice(0, 10);
+  const date = fechaArchivoLima();
   anchor.href = url;
   anchor.download = `${safeFileName(fileName)}_${date}.xlsx`;
   document.body.appendChild(anchor);

@@ -246,7 +246,7 @@ export default function TabCategorias() {
             <button
               type="button"
               disabled={loading || filtradas.length === 0}
-              onClick={() => exportarExcel('faregas_tipos_certificado', 'Tipos de certificado', [
+              onClick={() => exportarExcel('Tipos_Certificado_FAREGAS', 'Tipos de certificado', [
                 { key: 'codigo', header: 'CÓDIGO', width: 24 },
                 { key: 'nombre', header: 'NOMBRE', width: 28 },
                 { key: 'descripcion', header: 'DESCRIPCIÓN', width: 60 },

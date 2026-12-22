@@ -1,5 +1,6 @@
 import type { ResumenMensualFacturacionResponse } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelSheetDefinition } from './exportar-excel';
+import { nombreArchivo } from './nombre-archivo';
 
 type Doc = Record<string, any>;
 const clase = (doc: Doc) => String(doc.tipo_comprobante || 'SIN TIPO').trim();
@@ -78,7 +79,7 @@ export function construirResumenMensualFacturacion(data: ResumenMensualFacturaci
   return sheets;
 }
 
-export function exportarResumenMensualFacturacion(data: ResumenMensualFacturacionResponse, periodo: string) {
+export function exportarResumenMensualFacturacion(data: ResumenMensualFacturacionResponse, periodo: string, sede?: string) {
   if (!Array.isArray(data?.cabeceras)) throw new Error('El servidor no devolvió los documentos del período.');
-  exportarExcelVariasHojas(`faregas_resumen_mensual_facturacion_${periodo}`, construirResumenMensualFacturacion(data, periodo));
+  exportarExcelVariasHojas(nombreArchivo('Resumen_Mensual_Facturacion', sede, periodo), construirResumenMensualFacturacion(data, periodo));
 }

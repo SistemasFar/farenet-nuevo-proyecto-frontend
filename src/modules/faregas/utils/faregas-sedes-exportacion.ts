@@ -38,5 +38,5 @@ export const mapearSedesParaExcel = (
 }));
 
 export const exportarSedesCatalogo = (sedes: Sede[]) => {
-  exportarExcel('faregas_sedes', 'Sedes', COLUMNAS_SEDES, mapearSedesParaExcel(sedes));
+  exportarExcel('Sedes_FAREGAS', 'Sedes', COLUMNAS_SEDES, mapearSedesParaExcel(sedes));
 };

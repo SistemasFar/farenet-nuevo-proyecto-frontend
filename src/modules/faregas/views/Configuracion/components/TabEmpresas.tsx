@@ -124,7 +124,7 @@ export default function TabEmpresas() {
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="fg-encabezado flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
         <div><h3 className="font-bold text-slate-700">Administración de Empresas</h3><p className="text-xs text-slate-500">{empresas.length} empresas registradas</p></div>
-        <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportarExcel('faregas_empresas', 'Empresas', [
+        <div className="flex flex-wrap gap-2"><button type="button" onClick={() => exportarExcel('Empresas_Emisoras_FAREGAS', 'Empresas', [
           { key: 'codigo', header: 'CÓDIGO', width: 18 },
           { key: 'nombre', header: 'RAZÓN SOCIAL', width: 42 },
           { key: 'ruc', header: 'RUC', width: 18 },

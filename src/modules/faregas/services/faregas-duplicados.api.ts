@@ -1,5 +1,6 @@
 import { faregasFetch, faregasFetchBlob } from './faregas-http-client';
 import { descargarBlobComoArchivo } from './faregas-comprobante-visor.service';
+import { nombreDescargado } from '../utils/nombre-archivo';
 
 export interface ClienteDuplicado {
   tipoDocumento: string;
@@ -183,11 +184,11 @@ export const faregasDuplicadosApi = {
 
   descargarCertificado: async (duplicadoId: number, numeroCertificado: string): Promise<void> => {
     const blob = await faregasFetchBlob(`/duplicados/${duplicadoId}/pdf`);
-    descargarBlobComoArchivo(blob, `DUPLICADO-${numeroCertificado || duplicadoId}.pdf`);
+    descargarBlobComoArchivo(blob, nombreDescargado(blob, `Certificado_Duplicado_${numeroCertificado || duplicadoId}.pdf`));
   },
 
   descargarComprobante: async (duplicadoId: number): Promise<void> => {
     const blob = await faregasFetchBlob(`/duplicados/${duplicadoId}/comprobante/pdf`);
-    descargarBlobComoArchivo(blob, `COMPROBANTE-DUPLICADO-${duplicadoId}.pdf`);
+    descargarBlobComoArchivo(blob, nombreDescargado(blob, `Comprobante_Duplicado_${duplicadoId}.pdf`));
   },
 };

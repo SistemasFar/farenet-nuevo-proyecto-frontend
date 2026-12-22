@@ -2,6 +2,7 @@ import {
   exportarExcelVariasHojas,
   type ExcelSheetDefinition,
 } from '../../utils/exportar-excel';
+import { nombreArchivo } from '../../utils/nombre-archivo';
 import { perfilTieneAccesoGlobalSedes } from './acceso-global-sedes';
 
 export interface UsuarioParaExportar {
@@ -119,6 +120,6 @@ export const descargarExcelUsuariosFaregas = (
   usuarios: UsuarioParaExportar[],
   perfiles: PerfilParaExportar[],
   filtros: { estado?: string; busqueda?: string } = {},
-) => exportarExcelVariasHojas('USUARIOS_FAREGAS', [
+) => exportarExcelVariasHojas(nombreArchivo('Usuarios_FAREGAS', filtros.estado, filtros.busqueda && `busqueda-${filtros.busqueda}`), [
   construirHojaUsuariosFaregas(usuarios, perfiles, filtros),
 ]);

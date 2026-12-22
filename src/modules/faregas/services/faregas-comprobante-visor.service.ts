@@ -1,5 +1,6 @@
 import Swal from 'sweetalert2';
 import { faregasFetchBlob } from './faregas-http-client';
+import { nombreDescargado } from '../utils/nombre-archivo';
 
 export interface AbrirPdfNubefactOptions {
   /**
@@ -101,10 +102,81 @@ export function descargarBlobComoArchivo(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
+/**
+ * Muestra el PDF en la pestaña con su nombre real como título. El visor del navegador guardaría un `blob:` con un
+ * código al azar, así que la barra ofrece la descarga y la impresión con el nombre del documento.
+ */
+function mostrarPdf(blob: Blob, nombre: string, ventana: Window | null): void {
+  if (ventana && !ventana.closed && typeof ventana.document?.write === 'function') {
+    const documento = ventana.document;
+    // La URL pertenece a la pestaña nueva: sigue sirviendo aunque se cierre o recargue FAREGAS.
+    const url = ((ventana as Window & typeof globalThis).URL || URL).createObjectURL(blob);
+    documento.open();
+    documento.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title></title><style>
+html,body{margin:0;height:100%;font-family:Arial,sans-serif}body{display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;background:#052a79;color:#fff}
+strong{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+a,button{border:0;border-radius:8px;padding:8px 14px;background:#fff;color:#052a79;font:bold 13px Arial;text-decoration:none;cursor:pointer}
+iframe{flex:1;width:100%;border:0}</style></head><body><header><strong></strong><a>Descargar</a><button type="button">Imprimir</button></header><iframe title="Documento"></iframe></body></html>`);
+    documento.close();
+    documento.title = nombre;
+    const marco = documento.querySelector('iframe')!;
+    const enlace = documento.querySelector('a')!;
+    documento.querySelector('strong')!.textContent = nombre;
+    enlace.href = url;
+    enlace.download = nombre;
+    marco.src = `${url}#toolbar=0&view=FitH`;
+    documento.querySelector('button')!.addEventListener('click', () => {
+      marco.contentWindow?.focus();
+      marco.contentWindow?.print();
+    });
+    return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  if (ventana && !ventana.closed) {
+    ventana.location.href = url;
+  } else if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.target = '_blank';
+    enlace.rel = 'noopener noreferrer';
+    enlace.click();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export type OrigenDocumentoElectronico = 'facturacion' | 'credito' | 'debito';
+export type FormatoDocumentoElectronico = 'pdf' | 'xml' | 'cdr';
+
+/**
+ * Entrega el PDF, XML o CDR del proveedor con el número real del comprobante. El PDF se abre en otra pestaña; los
+ * demás formatos se descargan.
+ */
+export async function abrirDocumentoElectronico(
+  origen: OrigenDocumentoElectronico,
+  documentoId: number,
+  formato: FormatoDocumentoElectronico,
+): Promise<boolean> {
+  const ventana = formato === 'pdf' ? window.open('', '_blank') : null;
+  if (ventana) ventana.opener = null;
+  try {
+    const blob = await faregasFetchBlob(`/certificados/facturacion/documentos/${origen}/${documentoId}/${formato}`);
+    const nombre = nombreDescargado(blob, `Comprobante_${documentoId}.${formato === 'cdr' ? 'xml' : formato}`);
+    if (formato === 'pdf') mostrarPdf(blob, nombre, ventana);
+    else descargarBlobComoArchivo(blob, nombre);
+    return true;
+  } catch (error) {
+    ventana?.close();
+    await Swal.fire('No se pudo abrir', error instanceof Error ? error.message : 'El documento no está disponible.', 'error');
+    return false;
+  }
+}
+
 export async function descargarPdfNubefact(certificadoId: number): Promise<boolean> {
   try {
     const blob = await faregasFetchBlob(`/certificados/borradores/${certificadoId}/facturacion/pdf-nubefact`);
-    descargarBlobComoArchivo(blob, `COMPROBANTE-NUBEFACT-${certificadoId}.pdf`);
+    descargarBlobComoArchivo(blob, nombreDescargado(blob, `Comprobante_${certificadoId}.pdf`));
     return true;
   } catch (error) {
     await Swal.fire(
@@ -130,7 +202,7 @@ export async function descargarPdfFaregas(
       ? `/certificados/facturacion/${id}/pdf`
       : `/certificados/borradores/${id}/facturacion/pdf`;
     const blob = await faregasFetchBlob(endpoint);
-    descargarBlobComoArchivo(blob, `REPRESENTACION-COMERCIAL-FAREGAS-${id}.pdf`);
+    descargarBlobComoArchivo(blob, nombreDescargado(blob, `Comprobante_FAREGAS_${id}.pdf`));
     return true;
   } catch (error) {
     await Swal.fire(
@@ -145,7 +217,7 @@ export async function descargarPdfFaregas(
 export async function descargarCertificadoFaregas(certificadoId: number): Promise<boolean> {
   try {
     const blob = await faregasFetchBlob(`/certificados/borradores/${certificadoId}/certificado/pdf`);
-    descargarBlobComoArchivo(blob, `CERTIFICADO-FAREGAS-${certificadoId}.pdf`);
+    descargarBlobComoArchivo(blob, nombreDescargado(blob, `Certificado_${certificadoId}.pdf`));
     return true;
   } catch (error) {
     await Swal.fire(
@@ -169,23 +241,7 @@ export async function abrirPdfNubefact(
 
   try {
     const blob = await faregasFetchBlob(`/certificados/borradores/${certificadoId}/facturacion/pdf-nubefact`);
-    const url = URL.createObjectURL(blob);
-    if (ventana && !ventana.closed) {
-      ventana.location.href = url;
-    } else if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.target = '_blank';
-      enlace.rel = 'noopener noreferrer';
-      enlace.click();
-    }
-    setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url);
-      } catch {
-        // Ignorar error al revocar
-      }
-    }, 60_000);
+    mostrarPdf(blob, nombreDescargado(blob, `Comprobante_${certificadoId}.pdf`), ventana);
     return true;
   } catch (error) {
     ventana?.close();
@@ -221,23 +277,7 @@ export async function abrirPdfFaregas(
       ? `/certificados/facturacion/${id}/pdf`
       : `/certificados/borradores/${id}/facturacion/pdf`;
     const blob = await faregasFetchBlob(endpoint);
-    const url = URL.createObjectURL(blob);
-    if (ventana && !ventana.closed) {
-      ventana.location.href = url;
-    } else if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.target = '_blank';
-      enlace.rel = 'noopener noreferrer';
-      enlace.click();
-    }
-    setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url);
-      } catch {
-        // Ignorar error al revocar
-      }
-    }, 60_000);
+    mostrarPdf(blob, nombreDescargado(blob, `Comprobante_FAREGAS_${id}.pdf`), ventana);
     return true;
   } catch (error) {
     ventana?.close();
@@ -268,23 +308,7 @@ export async function abrirPdfNotaCreditoNubefact(
     const blob = await faregasFetchBlob(
       `/certificados/borradores/${certificadoId}/facturacion/notas/credito/${notaCreditoId}/pdf`,
     );
-    const url = URL.createObjectURL(blob);
-    if (ventana && !ventana.closed) {
-      ventana.location.href = url;
-    } else if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.target = '_blank';
-      enlace.rel = 'noopener noreferrer';
-      enlace.click();
-    }
-    setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url);
-      } catch {
-        // Ignorar error al revocar
-      }
-    }, 60_000);
+    mostrarPdf(blob, nombreDescargado(blob, `Nota_Credito_${notaCreditoId}.pdf`), ventana);
     return true;
   } catch (error) {
     ventana?.close();

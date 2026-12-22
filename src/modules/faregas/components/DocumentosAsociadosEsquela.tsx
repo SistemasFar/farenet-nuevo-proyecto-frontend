@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { faregasFetchBlob } from '../services/faregas-http-client';
 import { descargarBlobComoArchivo } from '../services/faregas-comprobante-visor.service';
+import { nombreDescargado } from '../utils/nombre-archivo';
 
 export function DocumentosAsociadosEsquela({ certificadoId, nuevo, anterior, comprobante, adjunto, autorizado }: {
   certificadoId: number;
@@ -27,7 +28,7 @@ export function DocumentosAsociadosEsquela({ certificadoId, nuevo, anterior, com
       const blob = await faregasFetchBlob(`/certificados/esquelas/${certificadoId}/descargas/${tipo}`);
       if (!blob.size || (tipo !== 'adjunto' && await blob.slice(0, 5).text() !== '%PDF-')
         || /text\/html|application\/json/.test(blob.type)) throw new Error('El servidor no devolvió un archivo válido.');
-      descargarBlobComoArchivo(blob, archivo);
+      descargarBlobComoArchivo(blob, nombreDescargado(blob, archivo));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo descargar el documento.');
     } finally {

@@ -56,5 +56,5 @@ export const mapearSeriesParaExcel = (
 }));
 
 export const exportarSeriesMaestro = (series: SerieMaestro[]) => {
-  exportarExcel('faregas_series_dms', 'Series', COLUMNAS_SERIES_DMS, mapearSeriesParaExcel(series));
+  exportarExcel('Series_Facturacion_FAREGAS', 'Series', COLUMNAS_SERIES_DMS, mapearSeriesParaExcel(series));
 };

@@ -1,5 +1,6 @@
 import type { DocumentosEmitidosExtendidoResponse, ReporteFinancieroResponse } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelCellValue, type ExcelColumn, type ExcelSheetDefinition } from './exportar-excel';
+import { nombreArchivo, periodoArchivo } from './nombre-archivo';
 import {
   construirHojaConsolidado,
   construirHojaAnulados,
@@ -452,10 +453,10 @@ export function construirHojasUnificadas(
   return [...hojasExtendido, hojaConsolidado, hojaAnulados, hojaNotasCredito];
 }
 
-export function exportarDocumentosEmitidosExtendido(data: DocumentosEmitidosExtendidoResponse, desde: string, hasta: string, consolidado?: ReporteFinancieroResponse | null) {
+export function exportarDocumentosEmitidosExtendido(data: DocumentosEmitidosExtendidoResponse, desde: string, hasta: string, consolidado?: ReporteFinancieroResponse | null, sede?: string) {
   if (!Array.isArray(data?.cabeceras) || !Array.isArray(data?.lineas)) throw new Error('El servidor no devolvió los documentos emitidos.');
   const hojas = consolidado
     ? construirHojasUnificadas(data, consolidado, desde, hasta)
     : construirHojasDocumentosEmitidosExtendido(data, desde, hasta);
-  exportarExcelVariasHojas(`faregas_documentos_emitidos_extendido_${desde}_${hasta}`, hojas);
+  exportarExcelVariasHojas(nombreArchivo('Documentos_Emitidos', sede, periodoArchivo(desde, hasta)), hojas);
 }

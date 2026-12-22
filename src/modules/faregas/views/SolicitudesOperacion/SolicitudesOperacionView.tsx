@@ -17,6 +17,7 @@ import {
   type SolicitudOperacion,
   type TipoSolicitudOperacion,
 } from '../../services/faregas-solicitudes-operacion.api';
+import { abrirDocumentoElectronico } from '../../services/faregas-comprobante-visor.service';
 import { faregasRectificacionesApi } from '../../services/faregas-rectificaciones.api';
 import { DocumentosAsociadosEsquela } from '../../components/DocumentosAsociadosEsquela';
 import { tienePermisoRectificacion } from '../../utils/faregas-permisos-rectificacion';
@@ -587,7 +588,7 @@ function DetalleSolicitud({
 
           <div className="fg-modal-pie">
             <button type="button" onClick={onCerrar} className="rounded-lg border px-4 py-2 text-sm font-semibold">Cerrar</button>
-            {enlaceComprobante && !esEsquela && <a href={enlaceComprobante} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"><FileText size={16} /> Ver comprobante</a>}
+            {enlaceComprobante && !esEsquela && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', estadoFiscalActual!.facturacionId, 'pdf')} className="flex items-center gap-1 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"><FileText size={16} /> Ver comprobante</button>}
             {!esRectificacion && solicitud.certificadoId && ['EN_EJECUCION', 'REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) && <button type="button" disabled={sincronizando} onClick={() => void sincronizarEstadoFiscal()} className="flex items-center gap-1 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">{sincronizando ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar estado fiscal</button>}
             {puedeEjecutar && <button type="button" disabled={procesando} onClick={() => void (esRectificacion ? ejecutarRectificacion() : ejecutarAnulacion())} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : esRectificacion ? 'bg-red-700' : 'bg-[#052A79]'}`}>{esAutoejecucion ? <ShieldAlert size={16} /> : esRectificacion ? <FileText size={16} /> : <PlayCircle size={16} />} {esAutoejecucion ? 'Autoejecutar (excepcional)' : esRectificacion ? 'Ejecutar rectificación' : ['REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) ? 'Reintentar ejecución' : esBajaVenta ? 'Enviar baja del comprobante' : 'Ejecutar anulación total'}</button>}
             {(esBajaVenta || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && <button type="button" disabled={procesando} onClick={() => void decidir('cancelar')} className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700">Cancelar mi solicitud</button>}

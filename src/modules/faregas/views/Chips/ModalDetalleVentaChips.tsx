@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, FileText, Loader2, RefreshCw, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { faregasChipsApi, type DetalleVentaChip } from '../../services/faregas-chips.api';
+import { abrirDocumentoElectronico } from '../../services/faregas-comprobante-visor.service';
 import { esComprobanteReintentable } from './facturacionReintento';
 
 const money = (value: number | null | undefined) => `S/ ${Number(value || 0).toFixed(2)}`;
@@ -197,7 +198,7 @@ export function ModalDetalleVentaChips({
                         </div>
                       </div>
                     )}
-                    {detalle.facturacion.enlacePdf && <a href={detalle.facturacion.enlacePdf} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"><FileText className="h-4 w-4" /> VER COMPROBANTE</a>}
+                    {detalle.facturacion.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"><FileText className="h-4 w-4" /> VER COMPROBANTE</button>}
                     {errorReintento && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{errorReintento}</p>}
                     {esComprobanteReintentable(detalle.facturacion) && (
                       <div>
@@ -224,7 +225,7 @@ export function ModalDetalleVentaChips({
 
         {!loading && !error && detalle && (
           <div className="fg-modal-pie">
-            {detalle.facturacion?.enlacePdf && <a href={detalle.facturacion.enlacePdf} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"><FileText className="h-4 w-4" /> VER COMPROBANTE</a>}
+            {detalle.facturacion?.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"><FileText className="h-4 w-4" /> VER COMPROBANTE</button>}
             <button type="button" onClick={onClose} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-bold text-white">Cerrar</button>
           </div>
         )}

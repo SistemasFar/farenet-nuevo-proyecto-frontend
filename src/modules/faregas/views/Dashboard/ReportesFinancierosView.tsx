@@ -33,6 +33,10 @@ export const ReportesFinancierosView: React.FC = () => {
   const mensajeRango = rangoValido ? '' : (validacionRango.mensaje || 'El rango de fechas no es válido. Selecciona un rango de máximo 30 días calendario (inclusivos).');
   const habilitado = Boolean(reporteSeleccionado?.disponible && puedeExportar && rangoValido);
 
+  const sedeArchivo = plantaKey || !puedeVerGlobal
+    ? context.plantasDisponibles.find((planta) => planta.key === (plantaKey || context.plantaKey))?.nombre || context.plantaNombre
+    : 'Todas-las-sedes';
+
   const filtrosPeriodo = (): FiltrosDashboard => ({
     alcance: puedeVerGlobal ? 'GLOBAL' : 'SEDE', desde, hasta,
     ...(plantaKey ? { plantaKey } : {})
@@ -44,7 +48,7 @@ export const ReportesFinancierosView: React.FC = () => {
     setTipoExportacion('dashboard');
     try {
       const datos = await faregasDashboardApi.obtenerVentasEmitidas({ ...filtros, usuario: usuarioEmisor.trim() }, { exportar: true });
-      exportarResumenDashboard(datos, filtros);
+      exportarResumenDashboard(datos, filtros, sedeArchivo);
     } catch (error) {
       window.alert(`No se pudo exportar el Resumen Dashboard: ${error instanceof Error ? error.message : 'Error inesperado.'}`);
     } finally { setTipoExportacion(null); }
@@ -62,7 +66,7 @@ export const ReportesFinancierosView: React.FC = () => {
         faregasDashboardApi.obtenerDocumentosEmitidosExtendido(filtros),
         faregasDashboardApi.obtenerReporteFinanciero(filtros)
       ]);
-      exportarDocumentosEmitidosExtendido(extendido, desde, hasta, consolidado);
+      exportarDocumentosEmitidosExtendido(extendido, desde, hasta, consolidado, sedeArchivo);
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : 'Error inesperado al exportar documentos.';
       window.alert(`No se pudo exportar documentos emitidos: ${mensaje}`);
@@ -78,7 +82,7 @@ export const ReportesFinancierosView: React.FC = () => {
     try {
       const datos = await faregasDashboardApi.obtenerResumenMensualFacturacion(filtros);
       const periodo = desde.slice(0, 7) === hasta.slice(0, 7) ? desde.slice(0, 7) : `${desde} a ${hasta}`;
-      exportarResumenMensualFacturacion(datos as any, periodo);
+      exportarResumenMensualFacturacion(datos as any, periodo, sedeArchivo);
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : 'Error inesperado al exportar el resumen mensual.';
       window.alert(`No se pudo exportar el resumen mensual: ${mensaje}`);

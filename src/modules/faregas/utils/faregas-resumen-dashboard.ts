@@ -1,5 +1,6 @@
 import type { FiltrosDashboard, VentasEmitidasDashboard } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelColumn, type ExcelSheetDefinition } from './exportar-excel';
+import { nombreArchivo, periodoArchivo } from './nombre-archivo';
 
 const columnas = (...items: Array<[string, string, number?, ExcelColumn['format']?]>): ExcelColumn[] =>
   items.map(([key, header, width, format]) => ({ key, header, width, format }));
@@ -44,7 +45,7 @@ export function construirHojasResumenDashboard(data: VentasEmitidasDashboard): E
   ];
 }
 
-export function exportarResumenDashboard(data: VentasEmitidasDashboard, filtros: FiltrosDashboard) {
+export function exportarResumenDashboard(data: VentasEmitidasDashboard, filtros: FiltrosDashboard, sede?: string) {
   if (!data?.totales) throw new Error('El servidor no devolvió el resumen del Dashboard.');
-  exportarExcelVariasHojas(`faregas_resumen_dashboard_${filtros.alcance || 'SEDE'}_${filtros.desde || ''}_${filtros.hasta || ''}`, construirHojasResumenDashboard(data));
+  exportarExcelVariasHojas(nombreArchivo('Resumen_Dashboard', sede || filtros.plantaKey || filtros.alcance, periodoArchivo(filtros.desde, filtros.hasta)), construirHojasResumenDashboard(data));
 }

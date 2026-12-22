@@ -158,11 +158,11 @@ describe('faregas-comprobante-visor.service', () => {
   });
 
   it.each([
-    ['PDF NubeFact', descargarPdfNubefact, '/certificados/borradores/91/facturacion/pdf-nubefact', 'COMPROBANTE-NUBEFACT-91.pdf'],
-    ['PDF comercial FAREGAS', descargarPdfFaregas, '/certificados/borradores/91/facturacion/pdf', 'REPRESENTACION-COMERCIAL-FAREGAS-91.pdf'],
-    ['certificado', descargarCertificadoFaregas, '/certificados/borradores/91/certificado/pdf', 'CERTIFICADO-FAREGAS-91.pdf'],
+    ['PDF NubeFact', descargarPdfNubefact, '/certificados/borradores/91/facturacion/pdf-nubefact', 'Factura_F001-00001234.pdf'],
+    ['PDF comercial FAREGAS', descargarPdfFaregas, '/certificados/borradores/91/facturacion/pdf', 'Factura_F001-00001234_Representacion_FAREGAS.pdf'],
+    ['certificado', descargarCertificadoFaregas, '/certificados/borradores/91/certificado/pdf', 'Certificado_DG-22-0800001.pdf'],
   ])('descarga automáticamente %s', async (_nombre, descargar, endpoint, filename) => {
-    const mockBlob = new Blob(['%PDF-1.4 test'], { type: 'application/pdf' });
+    const mockBlob = new File(['%PDF-1.4 test'], filename, { type: 'application/pdf' });
     const spyFetchBlob = vi.spyOn(httpClient, 'faregasFetchBlob').mockResolvedValue(mockBlob);
     const click = vi.fn();
     const remove = vi.fn();
@@ -229,5 +229,23 @@ describe('faregas-comprobante-visor.service', () => {
       expect(resultado).toContain('@page { size: A4 portrait; margin: 0; }');
       expect(resultado).toContain('<h1>Certificado Emitido</h1>');
     });
+  });
+});
+
+describe('pestaña del PDF', () => {
+  it('muestra el documento con su número y ofrece descargarlo con ese nombre', async () => {
+    vi.restoreAllMocks();
+    vi.spyOn(httpClient, 'faregasFetchBlob').mockResolvedValue(new File(['%PDF'], 'Factura_F001-00001234.pdf', { type: 'application/pdf' }));
+    const marco = document.createElement('iframe');
+    document.body.appendChild(marco);
+    const ventana = marco.contentWindow!;
+    Object.assign((ventana as Window & typeof globalThis).URL, { createObjectURL: () => 'blob:prueba' });
+
+    expect(await abrirPdfNubefact(123, { ventanaPrevia: ventana })).toBe(true);
+
+    expect(ventana.document.title).toBe('Factura_F001-00001234.pdf');
+    expect(ventana.document.querySelector('a')!.download).toBe('Factura_F001-00001234.pdf');
+    expect(ventana.document.querySelector('iframe')!.src).toContain('blob:prueba');
+    marco.remove();
   });
 });

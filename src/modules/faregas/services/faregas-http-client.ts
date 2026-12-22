@@ -1,3 +1,4 @@
+import { nombreDesdeEncabezado } from '../utils/nombre-archivo';
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export type FaregasHttpError = Error & {
@@ -117,7 +118,11 @@ async function request(endpoint: string, options: FaregasRequestInit = {}, desca
     window.dispatchEvent(new CustomEvent('unauthorized-error'));
   }
   if (!response.ok) throw await leerErrorFaregas(response);
-  if (descarga) return response.blob();
+  if (descarga) {
+    const blob = await response.blob();
+    const nombre = nombreDesdeEncabezado(response.headers?.get('Content-Disposition'));
+    return nombre ? new File([blob], nombre, { type: blob.type }) : blob;
+  }
   if (response.status === 204) return null;
   return response.json();
 }
