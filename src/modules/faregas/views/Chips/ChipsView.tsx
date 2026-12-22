@@ -236,7 +236,7 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
           {operacion === 'recepciones' && <div className="space-y-1 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
             <p>Disponibles en el Almacén central: <b className="tabular-nums">{central}</b> chips. Sede de destino: <b>{nombreSede(sedeKey)}</b>.</p>
             <p className="text-xs">Si el Almacén central ya distribuyó los chips a esta sede, ya están sumados: no los registre otra vez.
-              {ultimaDelCentral && ` Último ingreso desde el central: ${ultimaDelCentral.cantidad} chips, ${new Date(ultimaDelCentral.fecha).toLocaleString('es-PE', { timeZone: 'America/Lima' })}.`}</p>
+              {ultimaDelCentral && ` Último ingreso desde el central: ${ultimaDelCentral.cantidad} chips, ${new Date(ultimaDelCentral.fecha).toLocaleString('es-PE', { timeZone: 'America/Lima' })}`}</p>
           </div>}
           {destinoRequerido && <label className="block">Sede de destino<select className={campo} required value={destinoKey} onChange={e => setDestinoKey(e.target.value)}>
             <option value="">Seleccione la sede</option>{sedes.map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
