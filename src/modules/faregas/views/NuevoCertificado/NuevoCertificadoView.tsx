@@ -893,8 +893,9 @@ function NuevoCertificadoWizard() {
         `,
         confirmButtonColor: '#052a79',
         confirmButtonText: 'Entendido, voy a corregir',
-      }).then(() => {
-        window.setTimeout(enfocarPrimerError, 100);
+        // El aviso devolvía el foco al botón «Siguiente Paso» y dejaba el campo fuera de la vista.
+        returnFocus: false,
+        didClose: enfocarPrimerError,
       });
       return true;
     }
@@ -2196,8 +2197,8 @@ function NuevoCertificadoWizard() {
       `,
       confirmButtonColor: '#052a79',
       confirmButtonText: 'Entendido, voy a corregir',
-    }).then(() => {
-      window.setTimeout(enfocarPrimerError, 100);
+      returnFocus: false,
+      didClose: enfocarPrimerError,
     });
 
     return true;
