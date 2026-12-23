@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Swal from 'sweetalert2';
+import { Ban } from 'lucide-react';
+import { botonIconoRojo } from '../components/botones-accion';
 import { Paginacion } from '../components/Paginacion';
 import { faregasChipsApi, type AlmacenCentralChips as Resumen, type KardexCentralChips, type MovimientoCentralChips } from '../../services/faregas-chips.api';
 
@@ -161,7 +163,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
           <div className="overflow-x-auto">
             <table className="w-full whitespace-nowrap text-left text-xs text-slate-600" aria-label="Kardex del Almacén central">
               <thead className="bg-slate-50 text-slate-500"><tr>
-                {['Fecha y hora', 'Movimiento', 'Origen', 'Destino', 'Entrada', 'Salida', 'Saldo', 'Referencia', 'Usuario', ''].map(c => <th key={c} className={celda}>{c}</th>)}
+                {['Fecha y hora', 'Movimiento', 'Origen', 'Destino', 'Entrada', 'Salida', 'Saldo', 'Referencia', 'Usuario', 'Acciones'].map(c => <th key={c} className={celda}>{c}</th>)}
               </tr></thead>
               <tbody>
                 {kardex.movimientos.map(m => <tr key={m.solicitud} className="border-t border-slate-100">
@@ -175,7 +177,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
                   <td className={`${celda} max-w-[260px] truncate`} title={referencia(m)}>{referencia(m)}</td>
                   <td className={celda}>{m.usuario}</td>
                   <td className={celda}>{((puedeRecibir && m.tipo === 'RECEPCION') || (puedeDistribuir && m.tipo === 'DISTRIBUCION')) && !m.anulado
-                    && <button type="button" className="text-blue-700 underline" onClick={() => void anular(m)}>Anular</button>}</td>
+                    && <button type="button" title={m.tipo === 'DISTRIBUCION' ? 'Anular distribución' : 'Anular recepción'} className={botonIconoRojo} onClick={() => void anular(m)}><Ban size={16} /></button>}</td>
                 </tr>)}
                 {!kardex.movimientos.length && <tr><td colSpan={10} className="p-6 text-center">Sin movimientos para estos filtros.</td></tr>}
               </tbody>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Swal from 'sweetalert2';
 import { periodoArchivo } from '../../../../utils/nombre-archivo';
-import { MIXTO, type CatalogoCorrelativos, type FiltrosCorrelativos, type Nivel, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
+import { MIXTO, type CatalogoCorrelativos, type FiltrosCorrelativos, type Movimiento, type Nivel, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
 
 export interface PanelProps {
   catalogo: CatalogoCorrelativos;
@@ -21,8 +21,7 @@ export const campo = 'w-full rounded-lg border border-slate-300 p-2 text-sm font
 export const botonPrimario = 'flex items-center justify-center gap-2 rounded-lg bg-[#052A79] px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-50';
 export const botonSecundario = 'flex items-center justify-center gap-2 rounded-lg border border-[#052A79] bg-white px-4 py-2 text-sm font-bold text-[#052A79] hover:bg-blue-50 disabled:opacity-50';
 export const botonPeligro = 'rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-50';
-export const botonIconoRojo = 'rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-red-600 transition-colors hover:bg-red-100';
-export const botonIcono = 'rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[#052A79] transition-colors hover:bg-blue-100';
+export { botonIcono, botonIconoRojo } from '../../../components/botones-accion';
 
 export const CLASES_NIVEL: Record<Nivel, { punto: string; texto: string; etiqueta: string; fila: string }> = {
   VERDE: { punto: 'bg-green-500', texto: 'text-green-800', etiqueta: 'Disponible', fila: 'bg-green-50 hover:bg-green-100' },
@@ -91,3 +90,12 @@ export const filtrosArchivo = (filtros: FiltrosCorrelativos, plantaKey: string, 
 export const RECURSOS: Record<Recurso, string> = { CORRELATIVO: 'Correlativos', HOJA: 'Hojas', STICKER: 'Stickers' };
 export const CLAVES = Object.keys(RECURSOS) as Recurso[];
 export const rango = (desde: number, hasta: number) => (desde === hasta ? String(desde) : `${desde} - ${hasta}`);
+
+/** El movimiento de un recurso dentro de una operación. */
+export const deRecurso = <T extends { recurso: Recurso }>(movimientos: T[], recurso: Recurso) => movimientos.find((m) => m.recurso === recurso);
+
+/** Número inicial y final de la operación, si movió correlativos. */
+export const numerosDe = (movimientos: Pick<Movimiento, 'recurso' | 'numeroDesde' | 'numeroHasta'>[]) => {
+  const m = deRecurso(movimientos, 'CORRELATIVO');
+  return m?.numeroDesde ? rango(m.numeroDesde, m.numeroHasta ?? m.numeroDesde) : '-';
+};

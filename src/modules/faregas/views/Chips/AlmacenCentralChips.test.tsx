@@ -44,7 +44,7 @@ describe('Almacén central de chips', () => {
     expect(host.textContent).toContain('Saldo del Almacén central60');
     expect(host.textContent).toContain('Stock físico en tus sedes40');
     expect(host.querySelector('form')).toBeNull();
-    expect([...host.querySelectorAll('button')].some((b) => b.textContent === 'Anular')).toBe(false);
+    expect([...host.querySelectorAll('button')].some((b) => b.title.startsWith('Anular'))).toBe(false);
     const fila = host.querySelector('table[aria-label="Kardex del Almacén central"] tbody tr')!;
     expect([...fila.children].slice(2, 7).map((c) => c.textContent)).toEqual(['Almacén central', 'SURCO', '', '40', '60']);
   });
@@ -88,7 +88,7 @@ describe('Almacén central de chips', () => {
 
   it('una distribución equivocada se anula con el permiso de distribuir y vuelve al central', async () => {
     await montar([TODOS[0], TODOS[2]]);
-    const anular = [...host.querySelectorAll('button')].filter((b) => b.textContent === 'Anular');
+    const anular = [...host.querySelectorAll('button')].filter((b) => b.title.startsWith('Anular'));
     expect(anular).toHaveLength(1);
     await act(async () => { anular[0].click(); });
     await esperar();

@@ -1,6 +1,6 @@
 import Swal from 'sweetalert2';
 import { useCallback, useState } from 'react';
-import { Download, Edit, Plus, Trash2 } from 'lucide-react';
+import { Ban, Download, Edit, Plus } from 'lucide-react';
 import { exportarExcel } from '../../../../utils/exportar-excel';
 import { nombreArchivo } from '../../../../utils/nombre-archivo';
 import { faregasCorrelativosSedeApi as api, LIMITE_EXPORTACION, MIXTO, type EstadoRecepcion, type Recepcion } from '../../../../services/faregas-correlativos-sede.api';
@@ -8,7 +8,7 @@ import { Etiqueta, FiltroFechas, FiltroTipo, Paginador, Tabla } from './comun';
 import { ModalEliminar } from './ModalEliminar';
 import { ModalEdicion } from './ModalesRecepcion';
 import { ModalMovimientoCentral } from './ModalMovimientoCentral';
-import { botonIcono, botonIconoRojo, botonPrimario, botonSecundario, campo, fechaCorta, fechaHora, filtrosArchivo, mensajeError, nombreSerie, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { botonIcono, botonIconoRojo, botonPrimario, botonSecundario, campo, CLAVES, fechaCorta, fechaHora, filtrosArchivo, mensajeError, nombreSerie, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
 
 const ESTADOS: Record<EstadoRecepcion, { texto: string; clases: string }> = {
   VIGENTE: { texto: 'Vigente', clases: 'border-green-200 bg-green-100 text-green-700' },
@@ -32,6 +32,27 @@ const COLUMNAS_EXCEL = [
 const motivoRetiro = (r: Recepcion) => [
   r.anuladoMotivo && `Anulado por ${r.anuladoPor}: ${r.anuladoMotivo}`, r.archivadoMotivo && `Archivado por ${r.archivadoPor}: ${r.archivadoMotivo}`,
 ].filter(Boolean).join('. ');
+
+/** Lo que las sedes pueden recibir hoy. */
+function DisponibleEnCentral({ version }: { version: number }) {
+  const { datos, error, cargando } = useConsulta(api.centralDisponible, version);
+  const series = (datos || []).filter((s) => s.recibe);
+  return (
+    <section className="space-y-2" aria-label="Disponible en el Almacén central">
+      <h3 className="font-semibold">Disponible en el Almacén central</h3>
+      <Tabla columnas={['Tipo de certificado', ...CLAVES.map((r) => RECURSOS[r]), 'Rangos disponibles']}
+        cargando={cargando} error={error} vacio="No hay tipos de certificado con numeración." filas={series.length}>
+        {series.map((s) => (
+          <tr key={s.serie} className="border-b border-slate-100">
+            <td className="p-3 font-bold">{nombreSerie(s.serie, s.nombre)}</td>
+            {CLAVES.map((r) => <td key={r} className={`p-3 ${s.central[r] ? 'font-bold' : 'text-slate-400'}`}>{s.central[r]}</td>)}
+            <td className="p-3 font-mono text-xs">{s.tramos.map((t) => rango(t.desde, t.hasta)).join(', ') || '-'}</td>
+          </tr>
+        ))}
+      </Tabla>
+    </section>
+  );
+}
 
 export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: PanelProps) {
   const { filtros, cambiar } = useFiltros();
@@ -59,6 +80,14 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
 
   return (
     <div className="space-y-4">
+      <DisponibleEnCentral version={version} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-semibold">Recepciones de la sede</h3>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => { void exportar(); }} className={botonSecundario}><Download size={16} /> Excel</button>
+          <button type="button" onClick={() => setModal({ tipo: 'nueva' })} className={botonPrimario}><Plus size={16} /> Recibir del Almacén central</button>
+        </div>
+      </div>
       <div className="fg-filtros flex flex-wrap items-end gap-3">
         <FiltroTipo catalogo={catalogo} valor={filtros.serie} onChange={(serie) => cambiar({ serie })} />
         <Etiqueta texto="Estado">
@@ -73,13 +102,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
           </select>
         </Etiqueta>
         <FiltroFechas filtros={filtros} cambiar={cambiar} />
-        <div className="flex-1" />
-        <button type="button" onClick={() => { void exportar(); }} className={botonSecundario}><Download size={16} /> Excel</button>
-        <button type="button" onClick={() => setModal({ tipo: 'nueva' })} className={botonPrimario}><Plus size={16} /> Recibir del Almacén central</button>
       </div>
-      <p className="text-sm text-slate-600">
-        Una sede solo recibe lo que hay en el Almacén central. Lo que el central ya le distribuyó aparece en esta lista y no se registra de nuevo.
-      </p>
       <Tabla columnas={['Sede', 'Tipo', 'Recepción', 'Rango', 'Cantidad', 'Sin entregar', 'Hojas', 'Stickers', 'Estado', 'Acciones']}
         cargando={cargando} error={error} vacio="No hay recepciones con estos filtros." filas={datos?.filas.length || 0}>
         {datos?.filas.map((r) => (
@@ -105,7 +128,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
                   <button type="button" title="Editar" onClick={() => setModal({ tipo: 'editar', rango: r })} className={botonIcono}><Edit size={16} /></button>
                 )}
                 {r.estado !== 'ANULADO' && !r.archivadoEn && catalogo.permisos.cerrar && (
-                  <button type="button" title="Eliminar" onClick={() => setModal({ tipo: 'eliminar', rango: r })} className={botonIconoRojo}><Trash2 size={16} /></button>
+                  <button type="button" title="Anular recepción" onClick={() => setModal({ tipo: 'eliminar', rango: r })} className={botonIconoRojo}><Ban size={16} /></button>
                 )}
               </div>
             </td>
@@ -113,7 +136,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
         ))}
       </Tabla>
       {datos && <Paginador pagina={datos.pagina} limite={datos.limite} total={datos.total} onChange={(pagina) => cambiar({ pagina })} />}
-      {modal?.tipo === 'nueva' && <ModalMovimientoCentral accion="recibir-en-sede" sedes={catalogo.sedes} plantaKey={plantaKey} onCerrar={cerrarModal} onListo={listo} />}
+      {modal?.tipo === 'nueva' && <ModalMovimientoCentral accion="recibir-en-sede" catalogo={catalogo} plantaKey={plantaKey} onCerrar={cerrarModal} onListo={listo} />}
       {modal?.tipo === 'editar' && <ModalEdicion rango={modal.rango} onCerrar={cerrarModal} onListo={listo} />}
       {modal?.tipo === 'eliminar' && <ModalEliminar rango={modal.rango} onCerrar={cerrarModal} onListo={listo} />}
     </div>

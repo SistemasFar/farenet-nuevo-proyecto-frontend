@@ -64,6 +64,10 @@ const enviar = async () => {
   await esperar();
 };
 const pagina = (filas: unknown[], total = filas.length) => ({ total, pagina: 1, limite: 50, filas });
+/** Los movimientos dados, en una sola operación. */
+const operacion = (clave: string, ...movimientos: unknown[]) => ({ operacion: clave, movimientos });
+/** La tabla de recepciones es la segunda: la primera muestra lo disponible en el Almacén central. */
+const filasRecepcion = () => [...host.querySelectorAll('table')[1].querySelectorAll('tbody tr')];
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -74,13 +78,18 @@ beforeEach(() => {
   peticiones = [];
   respuestas = {
     catalogo, disponibilidad: [{ plantaKey: 'P1', sede: 'SURCO', modo: 'POR_TIPO', series: [serie()] }],
-    recepciones: pagina([recepcion()]), movimientos: pagina([movimiento()]), reservas: [], eventos: pagina([]), reemplazos: pagina([]), materiales: pagina([]),
+    recepciones: pagina([recepcion()]), movimientos: pagina([movimiento()]), 'central-disponible': [], reservas: [], eventos: pagina([]), reemplazos: pagina([]), materiales: pagina([]),
   };
   vi.stubGlobal('fetch', vi.fn(async (url: string, opciones: RequestInit = {}) => {
     const ruta = url.split('/faregas')[1];
     const metodo = opciones.method || 'GET';
     peticiones.push({ ruta, metodo, cuerpo: opciones.body ? JSON.parse(String(opciones.body)) : null });
     const clave = `${metodo} ${ruta}`;
+    // Sin operaciones propias, cada movimiento de la prueba es una operación.
+    if (!respuestas.operaciones && ruta.startsWith('/certificados/correlativos-sede/operaciones')) {
+      const p = respuestas.movimientos as { filas: { id: number }[] };
+      return new Response(JSON.stringify({ ok: true, data: { ...p, filas: p.filas.map((m) => operacion(`MOV|${m.id}`, m)) } }), { status: 200 });
+    }
     const r = clave in respuestas ? respuestas[clave] : metodo === 'GET' ? respuestas[ruta.split('?')[0].split('/').pop()!] : { id: 1 };
     const error = r as { status?: number } | undefined;
     if (error?.status) return new Response(JSON.stringify(r), { status: error.status });
@@ -96,63 +105,112 @@ afterEach(async () => {
 });
 
 const serieCentral = { serie: '41', tipoCertificado: 'GLP_ANUAL', nombre: 'GLP Anual', recibe: true, central: { CORRELATIVO: 60, HOJA: 60, STICKER: 10 },
-  tramos: [{ desde: 1041, hasta: 1100, cantidad: 60 }], sedes: [{ plantaKey: 'P1', sede: 'SURCO', saldos: { CORRELATIVO: 40, HOJA: 30, STICKER: 0 } }] };
+  ingresos: { CORRELATIVO: 100, HOJA: 100, STICKER: 10 }, distribuidos: { CORRELATIVO: 40, HOJA: 40, STICKER: 0 },
+  tramos: [{ desde: 1041, hasta: 1100, cantidad: 60 }], sedes: [{ plantaKey: 'P1', sede: 'SURCO', saldos: { CORRELATIVO: 38, HOJA: 30, STICKER: 0 } }] };
+const enCentral = (cambios = {}) => ({ id: 1, solicitud: 's1', registradoEn: '2026-12-22T15:00:00Z', serie: '41', tipoNombre: 'GLP Anual', recurso: 'CORRELATIVO',
+  tipo: 'RECEPCION', entrada: 100, salida: 0, saldoAnterior: 0, saldoPosterior: 100, numeroDesde: 1001, numeroHasta: 1100, destino: null, documento: 'GR-1',
+  observacion: null, usuario: 'lab', anulado: false, ...cambios });
+const sinNumeros = { numeroDesde: null, numeroHasta: null };
 
 describe('Almacén central de correlativos', () => {
   const abrir = async (central: Record<string, boolean>) => {
     respuestas.catalogo = { ...catalogo, central: { instalado: true, ver: true, recibir: false, distribuir: false, ...central } };
     respuestas['almacen-central'] = [serieCentral];
-    respuestas['GET /certificados/correlativos-sede/almacen-central/movimientos?pagina=1'] = pagina([{ id: 1, solicitud: 's1', registradoEn: '2026-12-22T15:00:00Z',
-      serie: '41', tipoNombre: 'GLP Anual', recurso: 'CORRELATIVO', tipo: 'RECEPCION', entrada: 100, salida: 0, saldoAnterior: 0, saldoPosterior: 100,
-      numeroDesde: 1001, numeroHasta: 1100, destino: null, documento: 'GR-1', observacion: null, usuario: 'lab', anulado: false }]);
+    respuestas['GET /certificados/correlativos-sede/almacen-central/operaciones?pagina=1'] = pagina([
+      operacion('s2', enCentral({ id: 4, solicitud: 's2', tipo: 'DISTRIBUCION', entrada: 0, salida: 40, destino: 'SURCO', numeroHasta: 1040, saldoPosterior: 60 }),
+        enCentral({ id: 5, solicitud: 's2', tipo: 'DISTRIBUCION', recurso: 'HOJA', entrada: 0, salida: 40, destino: 'SURCO', saldoPosterior: 60, ...sinNumeros })),
+      operacion('s1', enCentral(), enCentral({ id: 2, recurso: 'HOJA', ...sinNumeros }), enCentral({ id: 3, recurso: 'STICKER', entrada: 10, saldoPosterior: 10, ...sinNumeros })),
+    ]);
     await montar();
   };
+  const celdas = (fila: Element) => [...fila.children].map((c) => c.textContent);
 
   it('no aparece sin el permiso de consulta', async () => {
     await abrir({ ver: false, recibir: true });
     expect(boton('Almacén central')).toBeUndefined();
   });
 
-  it('con solo consulta muestra central, sedes, total y tramos, sin acciones', async () => {
+  it('muestra ingresos, distribuciones, stock y rangos por tipo; el reparto por sede está en el detalle', async () => {
     await abrir({});
     await pulsar(boton('Almacén central'));
-    const fila = [...host.querySelectorAll('tbody tr')].find((x) => x.textContent?.includes('Correlativos'))!;
-    expect([...fila.children].map((c) => c.textContent)).toEqual(['DG-41 GLP Anual', 'Correlativos', '60', '40', '0', '100', '1041 - 1100']);
-    for (const accion of ['Registrar recepción', 'Distribuir', 'Anular recepción']) expect(boton(accion)).toBeUndefined();
+    expect(celdas(host.querySelector('tbody tr')!)).toEqual(['DG-41 GLP Anual', '100', '40', '60', '1041 - 1100', '60', '10', '']);
+    expect([...host.querySelector('thead tr')!.children].map((c) => c.textContent)).not.toContain('SURCO');
+    for (const accion of ['Registrar ingreso', 'Anular ingreso']) expect(boton(accion)).toBeUndefined();
+    await pulsar(boton('Ver distribución por sede'));
+    const detalle = host.querySelector('form')!;
+    expect([...detalle.querySelectorAll('tbody tr')].map(celdas)).toEqual([['Ingresos del proveedor', '100', '100', '10'], ['Distribuido a sedes', '40', '40', '0'],
+      ['Stock disponible', '60', '60', '10'], ['SURCO', '38', '30', '0']]);
   });
 
-  it('distribuye un rango parcial con hojas propias y deja vacío lo que no se mueve', async () => {
-    await abrir({ distribuir: true });
+  it('no ofrece distribuir ni con todos los permisos: eso se hace desde la sede', async () => {
+    await abrir({ recibir: true, distribuir: true });
     await pulsar(boton('Almacén central'));
-    await pulsar(boton('Distribuir'));
+    expect([...host.querySelectorAll('button')].some((b) => /^distribuir/i.test(b.textContent!.trim() || b.title))).toBe(false);
+  });
+
+  it('una operación ocupa una fila con sus tres recursos, y el detalle conserva cada movimiento', async () => {
+    await abrir({ recibir: true });
+    await pulsar(boton('Almacén central'));
+    const [distribucion, ingreso] = [...host.querySelectorAll('section[aria-label="Movimientos del Almacén central"] tbody tr')];
+    expect(celdas(distribucion).slice(2, 8)).toEqual(['Distribución a sede', '1001 - 1040', '-40Saldo 60', '-40Saldo 60', '-', 'Almacén central → SURCO']);
+    expect(celdas(ingreso).slice(2, 10)).toEqual(['Ingreso de proveedor', '1001 - 1100', '+100Saldo 100', '+100Saldo 100', '+10Saldo 10', 'Proveedor → Almacén central', 'lab', 'GR-1']);
+    expect([...distribucion.querySelectorAll('button')].map((b) => b.title)).toEqual(['Ver detalle']);
+    const [ver, anular] = [...ingreso.querySelectorAll('button')];
+    expect([ver.title, anular.title]).toEqual(['Ver detalle', 'Anular ingreso']);
+    expect(ver.className).toContain('bg-blue-50');
+    expect(anular.className).toContain('bg-red-50');
+    expect(anular.querySelector('.lucide-ban')).not.toBeNull();
+    await pulsar(ver);
+    expect([...host.querySelectorAll('form tbody tr')].map((f) => celdas(f)[5])).toEqual(['N° 1', 'N° 2', 'N° 3']);
+    await pulsar(boton('Volver'));
+    await pulsar(boton('Anular ingreso'));
+    expect(peticiones.find((p) => p.metodo === 'POST')).toMatchObject({ ruta: '/certificados/correlativos-sede/almacen-central/recepciones/s1/anular', cuerpo: { motivo: 'Motivo de prueba' } });
+  });
+
+  it('el ingreso calcula cantidad, hojas y stickers con el rango y se registra en una sola confirmación', async () => {
+    await abrir({ recibir: true });
+    await pulsar(boton('Almacén central'));
+    await pulsar(boton('Registrar ingreso'));
     const modal = host.querySelector('form')!;
-    await escribir(campo('Tipo de certificado', modal), '41');
-    await escribir(campo('Sede de destino', modal), 'P2');
-    await escribir(campo('Número inicial', modal), '1041');
-    await escribir(campo('Número final', modal), '1060');
-    await escribir(campo('Hojas', modal), '25');
+    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '0800001'], ['Número final', '0800100']]) await escribir(campo(c, modal), v);
+    expect(['Cantidad', 'Hojas', 'Stickers'].map((c) => campo(c, modal).value)).toEqual(['100', '100', '100']);
+    // Es una sugerencia: si el proveedor entregó otra cantidad se corrige y se avisa.
+    await escribir(campo('Stickers', modal), '95');
+    expect(modal.querySelector('[role=note]')!.textContent).toContain('corresponden 100 hojas y 100 stickers');
     await enviar();
-    const p = peticiones.find((x) => x.metodo === 'POST')!;
-    expect(p.ruta).toBe('/certificados/correlativos-sede/almacen-central/distribuciones');
-    expect(p.cuerpo).toMatchObject({ tipoCertificado: 'GLP_ANUAL', plantaKey: 'P2', rangoInicio: 1041, rangoFin: 1060, hojas: 25, stickers: null });
+    const envios = peticiones.filter((x) => x.metodo === 'POST');
+    expect(envios).toHaveLength(1);
+    expect(envios[0].ruta).toBe('/certificados/correlativos-sede/almacen-central/recepciones');
+    expect(envios[0].cuerpo).toMatchObject({ tipoCertificado: 'GLP_ANUAL', rangoInicio: 800001, rangoFin: 800100, hojas: 100, stickers: 95 });
+  });
+
+  it('respeta las cantidades configuradas del tipo', async () => {
+    respuestas.catalogo = null;
+    const original = catalogo.tipos;
+    catalogo.tipos = [{ ...original[0], hojasPorCertificado: 2 as never, stickersPorCertificado: 0 as never }, original[1]];
+    try {
+      await abrir({ recibir: true });
+      await pulsar(boton('Almacén central'));
+      await pulsar(boton('Registrar ingreso'));
+      const modal = host.querySelector('form')!;
+      for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '1'], ['Número final', '10']]) await escribir(campo(c, modal), v);
+      expect(['Cantidad', 'Hojas', 'Stickers'].map((c) => campo(c, modal).value)).toEqual(['10', '20', '0']);
+    } finally { catalogo.tipos = original; }
   });
 
   it('recibe solo hojas, sin inventar un rango', async () => {
     await abrir({ recibir: true });
     await pulsar(boton('Almacén central'));
-    await pulsar(boton('Registrar recepción'));
+    await pulsar(boton('Registrar ingreso'));
     const modal = host.querySelector('form')!;
-    expect(modal.textContent).not.toContain('Documento');
     await escribir(campo('Tipo de certificado', modal), '41');
     await enviar();
     expect(peticiones.some((x) => x.metodo === 'POST')).toBe(false);
     await escribir(campo('Hojas', modal), '50');
     await enviar();
     const p = peticiones.find((x) => x.metodo === 'POST')!;
-    expect(p.cuerpo).toMatchObject({ hojas: 50 });
+    expect(p.cuerpo).toMatchObject({ hojas: 50, stickers: null });
     expect(p.cuerpo).not.toHaveProperty('rangoInicio');
-    expect(p.cuerpo).not.toHaveProperty('documento');
-    expect(host.textContent).toContain('Mov. 1. GR-1'); // el documento histórico se conserva en el Kardex
   });
 });
 
@@ -194,12 +252,12 @@ describe('Configuración, Correlativos', () => {
     expect(host.textContent).not.toContain('Volver al rango mixto');
     expect(host.textContent).not.toContain('Hojas y stickers por tipo');
     expect(boton('Registrar ajuste')).toBeUndefined();
-    expect(boton('Compensar movimiento')).toBeUndefined();
+    expect(boton('Anular movimiento')).toBeUndefined();
   });
 
   it.each([
-    ['ajustar', 'Kardex', 'Registrar ajuste'], ['compensar', 'Kardex', 'Compensar movimiento'], 
-    ['cerrar', 'Almacén / Recepción por sede', 'Eliminar'],
+    ['ajustar', 'Kardex', 'Registrar ajuste'], ['compensar', 'Kardex', 'Anular movimiento'],
+    ['cerrar', 'Almacén / Recepción por sede', 'Anular recepción'],
   ])('el permiso %s es el único que muestra en %s el botón "%s"', async (permiso, seccion, texto) => {
     const con = (valor: boolean) => ({ ...catalogo, permisos: Object.fromEntries(Object.keys(catalogo.permisos).map((p) => [p, p === permiso ? valor : !valor])) });
     respuestas.catalogo = con(true);
@@ -247,12 +305,12 @@ describe('Configuración, Correlativos', () => {
     expect([...sede.options].map((o) => o.textContent)).toEqual(['SURCO', 'ATE']);
     expect(host.textContent).not.toContain('Todas mis sedes');
     expect(sede.value).toBe('P2');
-    const consultas = () => peticiones.filter((p) => /correlativos-sede\/(disponibilidad|movimientos)/.test(p.ruta));
+    const consultas = () => peticiones.filter((p) => /correlativos-sede\/(disponibilidad|operaciones)/.test(p.ruta));
     expect(consultas().length).toBeGreaterThanOrEqual(2);
     expect(consultas().every((p) => p.ruta.includes('plantaKey=P2'))).toBe(true);
     peticiones = [];
     await escribir(campo('Sede'), 'P1');
-    expect(consultas().map((p) => p.ruta.split('?')[0].split('/').pop()).sort()).toEqual(['disponibilidad', 'movimientos']);
+    expect(consultas().map((p) => p.ruta.split('?')[0].split('/').pop()).sort()).toEqual(['disponibilidad', 'operaciones']);
     expect(consultas().every((p) => p.ruta.includes('plantaKey=P1'))).toBe(true);
   });
 
@@ -272,13 +330,19 @@ describe('Configuración, Correlativos', () => {
 
   it('la recepción de sede muestra lo que tiene el central, fija la sede y descuenta correlativos y hojas', async () => {
     const formulario = await abrirRecepcion();
-    expect((campo('Sede de destino', formulario)).value).toBe('P1');
+    expect((campo('Sede que recibe', formulario)).value).toBe('P1');
     expect([...(campo('Tipo de certificado', formulario) as unknown as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', '41', '39']);
     await escribir(campo('Tipo de certificado', formulario), '41');
-    expect(formulario.textContent).toContain('Disponible en el Almacén central: 200 correlativos (70521 - 70720), 150 hojas y 10 stickers.');
+    const saldos = () => [...formulario.querySelectorAll('tbody tr')].map((f) => [...f.children].map((c) => c.textContent));
+    expect(saldos()).toEqual([['Correlativos', '200', '0', '200'], ['Hojas', '150', '0', '150'], ['Stickers', '10', '0', '10']]);
+    await escribir(campo('Rango disponible en el Almacén central', formulario), '0');
+    expect([campo('Número inicial', formulario).value, campo('Número final', formulario).value]).toEqual(['70521', '70720']);
+    expect(guardarRecepcion(formulario).disabled).toBe(true); // hay 200 números y solo 150 hojas
+    expect(saldos()[1]).toEqual(['Hojas', '150', '200', 'No alcanza']);
     await escribir(campo('Número inicial', formulario), '70521');
     await escribir(campo('Número final', formulario), '70620');
-    expect(campo('Hojas', formulario).value).toBe('100');
+    expect(['Cantidad', 'Hojas', 'Stickers'].map((c) => campo(c, formulario).value)).toEqual(['100', '100', '']);
+    expect(formulario.querySelector('[role=note]')!.textContent).toContain('no incluye stickers: el Almacén central tiene 10 y el rango necesita 100');
     expect(guardarRecepcion(formulario).disabled).toBe(false);
     await enviar();
     const { ruta, cuerpo } = peticiones.find((p) => p.metodo === 'POST')!;
@@ -300,6 +364,41 @@ describe('Configuración, Correlativos', () => {
     expect(guardarRecepcion(formulario).disabled).toBe(true);
     await enviar();
     expect(peticiones.some((p) => p.metodo === 'POST')).toBe(false);
+  });
+
+  it('sin autorización las hojas y los stickers siguen al rango; con ella, la diferencia exige una observación', async () => {
+    const limitado = { ...catalogo, permisos: { ...catalogo.permisos, ajustar: false } };
+    respuestas.catalogo = limitado;
+    let formulario = await abrirRecepcion();
+    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70521'], ['Número final', '70530']]) await escribir(campo(c, formulario), v);
+    expect(['Hojas', 'Stickers'].map((c) => [campo(c, formulario).value, campo(c, formulario).disabled])).toEqual([['10', true], ['10', true]]);
+    await act(async () => { root.unmount(); });
+    host.remove();
+    respuestas.catalogo = catalogo;
+    formulario = await abrirRecepcion();
+    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70521'], ['Número final', '70530'], ['Hojas', '9']]) await escribir(campo(c, formulario), v);
+    await enviar();
+    expect(swal.mock.lastCall?.[1]).toContain('Explica la diferencia en Observación');
+    expect(peticiones.some((p) => p.metodo === 'POST')).toBe(false);
+    await escribir(campo('Observación', formulario), 'Una hoja llegó rota');
+    await enviar();
+    expect(peticiones.find((p) => p.metodo === 'POST')!.cuerpo).toMatchObject({ hojas: 9, stickers: 10, observacion: 'Una hoja llegó rota' });
+  });
+
+  it('una recepción ocupa una fila del Kardex y cada recurso suelto se anula por separado en el detalle', async () => {
+    const recibido = (id: number, recurso: string) => movimiento({ id, recurso, tipo: 'RECEPCION', entrada: 20, salida: 0, numeroDesde: null, numeroHasta: null, devolvible: true, conCentral: true });
+    respuestas.operaciones = pagina([operacion('CEN|a', recibido(8, 'HOJA'), recibido(9, 'STICKER'))]);
+    await montar();
+    const filas = [...host.querySelectorAll('section[aria-label=Kardex] tbody tr')];
+    expect(filas).toHaveLength(1);
+    expect(filas[0].textContent).toContain('Almacén central → SURCO');
+    expect([...filas[0].querySelectorAll('button')].map((b) => b.title)).toEqual(['Ver detalle']);
+    await pulsar(boton('Ver detalle'));
+    const anular = [...host.querySelectorAll<HTMLButtonElement>('form tbody button')];
+    expect(anular.map((b) => b.title)).toEqual(['Anular recepción', 'Anular recepción']);
+    await pulsar(anular[1]);
+    expect(peticiones.find((p) => p.metodo === 'POST')!.ruta).toBe('/certificados/correlativos-sede/movimientos/9/compensar');
+    expect(host.querySelector('form')).toBeNull();
   });
 
   it('con el central en cero no hay nada que recibir', async () => {
@@ -344,14 +443,14 @@ describe('Configuración, Correlativos', () => {
     expect(vi.mocked(exportarExcel).mock.calls[0][3][0]).toMatchObject({ sede: 'SURCO', dg: '41', desde: 70521, hasta: 70560, cantidad: 40, fecha: '16/11/2026' });
   });
 
-  it('Eliminar va junto a Editar en recepciones por tipo y mixtas; un rango cerrado no tiene acciones', async () => {
+  it('Anular va junto a Editar en recepciones por tipo y mixtas; un rango cerrado no tiene acciones', async () => {
     respuestas.recepciones = pagina([recepcion({ numeroActual: 70525 }), recepcion({ id: 8, serie: 'MIXTO', estado: 'ACTIVO', tipoNombre: null }),
       recepcion({ id: 9, estado: 'ANULADO' })]);
     await montar();
     await pulsar(boton('Almacén / Recepción por sede'));
-    const [tipada, mixta, anulada] = [...host.querySelectorAll('tbody tr')].map((f) => [...f.querySelectorAll('button')].map((b) => b.title));
-    expect(tipada).toEqual(['Editar', 'Eliminar']);
-    expect(mixta).toEqual(['Editar', 'Eliminar']);
+    const [tipada, mixta, anulada] = filasRecepcion().map((f) => [...f.querySelectorAll('button')].map((b) => b.title));
+    expect(tipada).toEqual(['Editar', 'Anular recepción']);
+    expect(mixta).toEqual(['Editar', 'Anular recepción']);
     expect(anulada).toEqual([]);
   });
 
@@ -360,7 +459,7 @@ describe('Configuración, Correlativos', () => {
     respuestas.eliminacion = { accion: 'ANULAR', permitido: true, entregados: 0, inutilizados: 0, restantes: 40, reservados: 0, ...evaluacion };
     await montar();
     await pulsar(boton('Almacén / Recepción por sede'));
-    await pulsar(boton('Eliminar'));
+    await pulsar(boton('Anular recepción'));
     return host.querySelector('form')!;
   };
   const envios = () => peticiones.filter((p) => p.metodo !== 'GET');
@@ -368,11 +467,11 @@ describe('Configuración, Correlativos', () => {
   it('eliminar muestra los datos de la recepción y no se envía sin motivo', async () => {
     const formulario = await abrirEliminar({}, { hojas: 41, stickers: 82 });
     for (const dato of ['SURCO', 'DG-41 GLP Anual', '70521 - 70560', 'Correlativos40', 'Hojas41', 'Stickers82']) expect(formulario.textContent).toContain(dato);
-    await escribir(campo('Motivo de eliminación', formulario), '   ');
+    await escribir(campo('Motivo de anulación', formulario), '   ');
     await enviar();
     expect(swal.mock.lastCall?.[0]).toBe('Falta el motivo');
     expect(envios()).toEqual([]);
-    await escribir(campo('Motivo de eliminación', formulario), ' Se digitó mal ');
+    await escribir(campo('Motivo de anulación', formulario), ' Se digitó mal ');
     await enviar();
     expect(envios()).toEqual([{ ruta: '/certificados/correlativos-sede/7/anular', metodo: 'POST', cuerpo: { motivo: 'Se digitó mal', confirmaSinNumeros: false } }]);
     expect(host.querySelector('form')).toBeNull();
@@ -380,7 +479,7 @@ describe('Configuración, Correlativos', () => {
 
   it('con consumos explica el motivo y solo ofrece cerrar el saldo', async () => {
     const formulario = await abrirEliminar({ accion: 'CERRAR', entregados: 5, restantes: 35 }, { numeroActual: 70525 });
-    expect(formulario.textContent).toContain('ya se usó, así que no se puede eliminar');
+    expect(formulario.textContent).toContain('ya se usó, así que no se puede anular');
     await escribir(campo('Motivo del cierre', formulario), 'Saldo devuelto');
     await enviar();
     expect(envios()).toEqual([{ ruta: '/certificados/correlativos-sede/7/cerrar', metodo: 'PATCH', cuerpo: { motivo: 'Saldo devuelto' } }]);
@@ -396,7 +495,7 @@ describe('Configuración, Correlativos', () => {
 
   it('el rango mixto en uso exige aceptar que la sede se queda sin números', async () => {
     const formulario = await abrirEliminar({ dejaSinNumeros: true }, { serie: 'MIXTO', estado: 'ACTIVO', tipoNombre: null, hojas: null, stickers: null });
-    await escribir(campo('Motivo de eliminación', formulario), 'Rango equivocado');
+    await escribir(campo('Motivo de anulación', formulario), 'Rango equivocado');
     await enviar();
     expect(swal.mock.lastCall?.[0]).toBe('Falta confirmar');
     expect(envios()).toEqual([]);
@@ -412,7 +511,7 @@ describe('Configuración, Correlativos', () => {
     const formulario = await abrirEliminar({ entregados: 50, restantes: 0, archivable: true, requiereDeclaracion: true, evidencia: sinUso, sedeSinNumeros: true }, agotado);
     expect(formulario.textContent).toContain('El contador indica 50 números usados, pero no encontramos certificados');
     expect(formulario.textContent).toContain('SURCO no tiene otro rango con números disponibles');
-    await escribir(campo('Motivo de eliminación', formulario), 'Registro de prueba');
+    await escribir(campo('Motivo de anulación', formulario), 'Registro de prueba');
     await enviar();
     expect(swal.mock.lastCall?.[0]).toBe('Falta confirmar');
     expect(envios()).toEqual([]);
@@ -446,7 +545,7 @@ describe('Configuración, Correlativos', () => {
     expect(peticiones.at(-1)!.ruta).not.toContain('estado=');
     await escribir(campo('Estado'), 'ARCHIVADO');
     expect(peticiones.at(-1)!.ruta).toContain('estado=ARCHIVADO');
-    const fila = host.querySelector('tbody tr')!;
+    const [fila] = filasRecepcion();
     expect(fila.textContent).toContain('Archivado 16/12/2026');
     expect(fila.querySelector('[title*="Archivado por kelly: Orden"]')).not.toBeNull();
     expect(fila.querySelectorAll('button')).toHaveLength(0);
@@ -484,7 +583,7 @@ describe('Configuración, Correlativos', () => {
     peticiones = [];
     const fila = host.querySelector<HTMLElement>('tr[aria-label^="DG-41"]')!;
     await pulsar(fila);
-    const ruta = peticiones.find((p) => p.ruta.includes('/correlativos-sede/movimientos'))!.ruta;
+    const ruta = peticiones.find((p) => p.ruta.includes('/correlativos-sede/operaciones'))!.ruta;
     expect(ruta).toContain('serie=41');
     expect(ruta).toContain('plantaKey=P1');
     const elegida = host.querySelector('tr[aria-label^="DG-41"]')!;
@@ -508,7 +607,7 @@ describe('Configuración, Correlativos', () => {
     expect(host.querySelector('tr[aria-selected=true]')?.getAttribute('aria-label')).toMatch(/^DG-39/);
     peticiones = [];
     await escribir(campo('Sede'), 'P2');
-    const movimientos = peticiones.filter(p => p.ruta.includes('/movimientos'));
+    const movimientos = peticiones.filter(p => p.ruta.includes('/operaciones'));
     expect(movimientos).toHaveLength(1);
     expect(movimientos[0].ruta).toContain('plantaKey=P2');
     expect(movimientos[0].ruta).not.toContain('serie=');
@@ -552,14 +651,14 @@ describe('Configuración, Correlativos', () => {
   it('las hojas sueltas recibidas del central se pueden devolver; una recepción con rango no se compensa aquí', async () => {
     respuestas.movimientos = pagina([movimiento({ id: 8, tipo: 'RECEPCION', recurso: 'HOJA', entrada: 20, salida: 0, numeroDesde: null, numeroHasta: null, devolvible: true })]);
     await montar();
-    await pulsar(boton('Devolver al Almacén central'));
+    await pulsar(boton('Anular recepción'));
     expect(peticiones.find((p) => p.metodo === 'POST')!.ruta).toBe('/certificados/correlativos-sede/movimientos/8/compensar');
     await act(async () => { root.unmount(); });
     host.remove();
     respuestas.movimientos = pagina([movimiento({ id: 9, tipo: 'RECEPCION', devolvible: false })]);
     await montar();
-    expect(boton('Devolver al Almacén central')).toBeUndefined();
-    expect(boton('Compensar movimiento')).toBeUndefined();
+    expect(boton('Anular recepción')).toBeUndefined();
+    expect(boton('Anular movimiento')).toBeUndefined();
   });
 
   it('un ajuste que afecta certificados cobrados pide confirmación y reutiliza la clave', async () => {
@@ -581,7 +680,7 @@ describe('Configuración, Correlativos', () => {
   it('compensa un movimiento sin borrar el original', async () => {
     await montar();
     expect(host.textContent).toContain('70521 - 70522');
-    await pulsar(boton('Compensar movimiento'));
+    await pulsar(boton('Anular movimiento'));
     expect(peticiones.find((p) => p.metodo === 'POST')).toMatchObject({ ruta: '/certificados/correlativos-sede/movimientos/3/compensar', cuerpo: { motivo: 'Motivo de prueba' } });
   });
 

@@ -1,29 +1,54 @@
 import { useCallback, useState } from 'react';
 import Swal from 'sweetalert2';
-import { Plus, Send, Undo2 } from 'lucide-react';
-import { faregasCorrelativosSedeApi as api, type MovimientoCentral } from '../../../../services/faregas-correlativos-sede.api';
-import { Etiqueta, FiltroFechas, Paginador, Tabla } from './comun';
+import { Ban, Eye, Plus } from 'lucide-react';
+import { faregasCorrelativosSedeApi as api, type MovimientoCentral, type SerieCentral } from '../../../../services/faregas-correlativos-sede.api';
+import { Etiqueta, FiltroFechas, Modal, Paginador, Tabla } from './comun';
 import { ModalMovimientoCentral } from './ModalMovimientoCentral';
-import { botonIcono, botonPrimario, botonSecundario, campo, CLAVES, fechaHora, mensajeError, nombreSerie, pedirMotivo, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { CeldaRecurso, ModalOperacion } from './operaciones';
+import { botonIcono, botonIconoRojo, botonPrimario, campo, CLAVES, deRecurso, fechaHora, mensajeError, nombreSerie, numerosDe, pedirMotivo, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
 
-const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Recepción general', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de recepción', DEVOLUCION: 'Devolución de una sede', RECTIFICACION: 'Rectificación de correlativos' };
+const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Ingreso de proveedor', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de ingreso', DEVOLUCION: 'Devolución de una sede', RECTIFICACION: 'Rectificación de correlativos' };
+const recorrido = (m: MovimientoCentral) => (m.tipo === 'RECEPCION' ? 'Proveedor → Almacén central' : m.tipo === 'DISTRIBUCION' ? `Almacén central → ${m.destino}`
+  : m.tipo === 'DEVOLUCION' ? `${m.destino} → Almacén central` : 'Almacén central');
+
+/** Cuánto entró, cuánto se distribuyó, cuánto queda y qué tiene hoy cada sede, por recurso. */
+function ModalDistribucion({ serie, onCerrar }: { serie: SerieCentral; onCerrar: () => void }) {
+  const fila = (nombre: string, valores: Record<string, number>, fuerte = false) => (
+    <tr key={nombre} className={`border-b border-slate-100 ${fuerte ? 'font-bold' : ''}`}>
+      <td className="p-3">{nombre}</td>{CLAVES.map((r) => <td key={r} className="p-3">{valores[r]}</td>)}
+    </tr>
+  );
+  const columnas = CLAVES.map((r) => RECURSOS[r]);
+  return (
+    <Modal titulo={`Distribución de ${nombreSerie(serie.serie, serie.nombre)}`} guardando={false} soloLectura textoGuardar="" onCerrar={onCerrar} onGuardar={onCerrar}>
+      <Tabla columnas={['Almacén central', ...columnas]} cargando={false} error="" vacio="" filas={3}>
+        {fila('Ingresos del proveedor', serie.ingresos)}{fila('Distribuido a sedes', serie.distribuidos)}{fila('Stock disponible', serie.central, true)}
+      </Tabla>
+      <Tabla columnas={['Saldo actual por sede', ...columnas]} cargando={false} error="" vacio="No tienes sedes asignadas." filas={serie.sedes.length}>
+        {serie.sedes.map((s) => fila(s.sede, s.saldos))}
+      </Tabla>
+      <p className="text-xs text-slate-500">El saldo de una sede es menor que lo distribuido cuando ya usó, perdió o inutilizó parte del material. Solo se muestran tus sedes.</p>
+    </Modal>
+  );
+}
 
 /**
- * Almacén central de correlativos, hojas y stickers. No es una sede: lo que está aquí no sirve para emitir hasta que se
- * distribuye. Cada unidad figura en un solo lugar, así que el total es la suma del central y las sedes.
+ * Almacén central de correlativos, hojas y stickers. No es una sede: lo que está aquí no sirve para emitir hasta que una sede
+ * lo recibe. Aquí solo se registran los ingresos del proveedor; la distribución se hace desde Almacén / Recepción por sede.
  */
 export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps) {
   const { filtros, cambiar } = useFiltros();
-  const [modal, setModal] = useState<'recibir' | 'distribuir' | null>(null);
-  const consultar = useCallback(() => api.movimientosCentral(filtros), [filtros]);
+  const [ingreso, setIngreso] = useState(false);
+  const [detalle, setDetalle] = useState<SerieCentral | null>(null);
+  const [operacion, setOperacion] = useState<MovimientoCentral[] | null>(null);
+  const consultar = useCallback(() => api.operacionesCentral(filtros), [filtros]);
   const resumen = useConsulta(api.almacenCentral, version);
-  const kardex = useConsulta(consultar, version);
+  const historial = useConsulta(consultar, version);
   const series = resumen.datos || [];
   const permisos = catalogo.central;
-  const listo = () => { setModal(null); refrescar(); };
 
   const anular = async (m: MovimientoCentral) => {
-    const motivo = await pedirMotivo('Anular recepción', 'Se retira del Almacén central todo lo recibido en este registro (correlativos, hojas y stickers). Los movimientos originales se conservan.', 'Anular recepción');
+    const motivo = await pedirMotivo('Anular ingreso', 'Se retira del Almacén central todo lo recibido en este registro (correlativos, hojas y stickers). Los movimientos originales se conservan.', 'Anular ingreso');
     if (!motivo) return;
     try {
       await api.anularRecepcionCentral(m.solicitud, motivo);
@@ -36,39 +61,32 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">El material del Almacén central no se usa para emitir hasta que se distribuye a una sede.</p>
-        <div className="flex flex-wrap gap-3">
-          {permisos?.recibir && <button type="button" onClick={() => setModal('recibir')} className={botonPrimario}><Plus size={16} /> Registrar recepción</button>}
-          {permisos?.distribuir && <button type="button" onClick={() => setModal('distribuir')} className={botonSecundario}><Send size={16} /> Distribuir</button>}
-        </div>
+        <p className="text-sm text-slate-600">Aquí ingresa lo que entrega el proveedor. Para enviarlo a una sede, regístralo en Almacén / Recepción por sede.</p>
+        {permisos?.recibir && <button type="button" onClick={() => setIngreso(true)} className={botonPrimario}><Plus size={16} /> Registrar ingreso</button>}
       </div>
-      <Tabla columnas={['Tipo', 'Recurso', 'Almacén central', ...catalogo.sedes.map((s) => s.nombre), 'Total', 'Números en el central']}
+      <Tabla columnas={['Tipo de certificado', 'Ingresos', 'Distribuidos', 'Stock disponible', 'Rangos disponibles', 'Hojas', 'Stickers', 'Acciones']}
         cargando={resumen.cargando} error={resumen.error} vacio="No hay tipos de certificado con numeración." filas={series.length}>
-        {series.flatMap((s) => CLAVES.map((recurso) => {
-          const enSedes = catalogo.sedes.map((sede) => s.sedes.find((x) => x.plantaKey === sede.key)?.saldos[recurso] ?? 0);
-          return (
-            <tr key={`${s.serie}-${recurso}`} className={recurso === 'STICKER' ? 'border-b border-slate-200' : ''}>
-              <td className="p-3 font-bold">{recurso === 'CORRELATIVO' ? nombreSerie(s.serie, s.nombre) : ''}</td>
-              <td className="p-3">{RECURSOS[recurso]}</td>
-              <td className="p-3 font-bold text-[#052A79]">{s.central[recurso]}</td>
-              {enSedes.map((valor, i) => <td key={catalogo.sedes[i].key} className="p-3">{valor}</td>)}
-              <td className="p-3 font-bold">{enSedes.reduce((a, b) => a + b, s.central[recurso])}</td>
-              <td className="p-3 font-mono text-xs">{recurso === 'CORRELATIVO' ? s.tramos.map((x) => rango(x.desde, x.hasta)).join(', ') || '-' : ''}</td>
-            </tr>
-          );
-        }))}
+        {series.map((s) => (
+          <tr key={s.serie} className="border-b border-slate-100">
+            <td className="p-3 font-bold">{nombreSerie(s.serie, s.nombre)}</td>
+            <td className="p-3">{s.ingresos.CORRELATIVO}</td>
+            <td className="p-3">{s.distribuidos.CORRELATIVO}</td>
+            <td className="p-3 font-bold text-[#052A79]">{s.central.CORRELATIVO}</td>
+            <td className="p-3 font-mono text-xs">{s.tramos.map((x) => rango(x.desde, x.hasta)).join(', ') || '-'}</td>
+            <td className="p-3 font-bold">{s.central.HOJA}</td>
+            <td className="p-3 font-bold">{s.central.STICKER}</td>
+            <td className="p-3">
+              <button type="button" title="Ver distribución por sede" aria-label={`Ver distribución por sede de DG-${s.serie}`} onClick={() => setDetalle(s)} className={botonIcono}><Eye size={16} /></button>
+            </td>
+          </tr>
+        ))}
       </Tabla>
-      <section className="space-y-3" aria-label="Kardex del Almacén central">
-        <h3 className="font-semibold">Kardex del Almacén central</h3>
+      <section className="space-y-3" aria-label="Movimientos del Almacén central">
+        <h3 className="font-semibold">Movimientos del Almacén central</h3>
         <div className="fg-filtros flex flex-wrap items-end gap-3">
           <Etiqueta texto="Tipo de certificado">
             <select value={filtros.serie || ''} onChange={(e) => cambiar({ serie: e.target.value })} className={campo}>
               <option value="">Todos</option>{series.map((s) => <option key={s.serie} value={s.serie}>{nombreSerie(s.serie, s.nombre)}</option>)}
-            </select>
-          </Etiqueta>
-          <Etiqueta texto="Recurso">
-            <select value={filtros.recurso || ''} onChange={(e) => cambiar({ recurso: e.target.value })} className={campo}>
-              <option value="">Todos</option>{CLAVES.map((r) => <option key={r} value={r}>{RECURSOS[r]}</option>)}
             </select>
           </Etiqueta>
           <Etiqueta texto="Movimiento">
@@ -76,34 +94,44 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
               <option value="">Todos</option>{Object.entries(MOVIMIENTOS).map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
             </select>
           </Etiqueta>
+          <Etiqueta texto="Recurso">
+            <select value={filtros.recurso || ''} onChange={(e) => cambiar({ recurso: e.target.value })} className={campo}>
+              <option value="">Todos</option>{CLAVES.map((r) => <option key={r} value={r}>{RECURSOS[r]}</option>)}
+            </select>
+          </Etiqueta>
           <FiltroFechas filtros={filtros} cambiar={cambiar} />
         </div>
-        <Tabla columnas={['Fecha y hora', 'Tipo', 'Recurso', 'Movimiento', 'Destino', 'Entrada', 'Salida', 'Saldo', 'Números', 'Referencia', 'Usuario', '']}
-          cargando={kardex.cargando} error={kardex.error} vacio="No hay movimientos con estos filtros." filas={kardex.datos?.filas.length || 0}>
-          {kardex.datos?.filas.map((m) => (
-            <tr key={m.id} className="border-b border-slate-100">
-              <td className="whitespace-nowrap p-3 text-xs">{fechaHora(m.registradoEn)}</td>
-              <td className="p-3">{nombreSerie(m.serie, m.tipoNombre)}</td>
-              <td className="p-3">{RECURSOS[m.recurso]}</td>
-              <td className="p-3 font-semibold">{MOVIMIENTOS[m.tipo]}{m.anulado && <span className="block text-xs font-normal text-slate-500">Anulada</span>}</td>
-              <td className="p-3 font-bold">{['RECEPCION', 'DEVOLUCION'].includes(m.tipo) ? 'Almacén central' : m.destino || '-'}</td>
-              <td className="p-3 font-bold text-green-700">{m.entrada || '-'}</td>
-              <td className="p-3 font-bold text-red-700">{m.salida || '-'}</td>
-              <td className="p-3" title={`Saldo anterior: ${m.saldoAnterior}`}><b>{m.saldoPosterior}</b></td>
-              <td className="whitespace-nowrap p-3 font-mono text-[#052A79]">{m.numeroDesde && m.numeroHasta ? rango(m.numeroDesde, m.numeroHasta) : '-'}</td>
-              <td className="max-w-56 p-3 text-xs">{[`Mov. ${m.id}`, m.documento, m.observacion].filter(Boolean).join('. ')}</td>
-              <td className="p-3 text-xs">{m.usuario}</td>
-              <td className="p-3">
-                {permisos?.recibir && m.tipo === 'RECEPCION' && !m.anulado && (
-                  <button type="button" title="Anular recepción" onClick={() => { void anular(m); }} className={botonIcono}><Undo2 size={16} /></button>
-                )}
-              </td>
-            </tr>
-          ))}
+        <Tabla columnas={['Fecha y hora', 'Tipo', 'Movimiento', 'Números', 'Correlativos', 'Hojas', 'Stickers', 'Origen y destino', 'Usuario', 'Observación', 'Acciones']}
+          cargando={historial.cargando} error={historial.error} vacio="No hay movimientos con estos filtros." filas={historial.datos?.filas.length || 0}>
+          {historial.datos?.filas.map(({ operacion: clave, movimientos }) => {
+            const [m] = movimientos;
+            return (
+              <tr key={clave} className="border-b border-slate-100">
+                <td className="whitespace-nowrap p-3 text-xs">{fechaHora(m.registradoEn)}</td>
+                <td className="p-3">{nombreSerie(m.serie, m.tipoNombre)}</td>
+                <td className="p-3 font-semibold">{MOVIMIENTOS[m.tipo]}{m.anulado && <span className="block text-xs font-normal text-slate-500">Anulado</span>}</td>
+                <td className="whitespace-nowrap p-3 font-mono text-[#052A79]">{numerosDe(movimientos)}</td>
+                {CLAVES.map((r) => <CeldaRecurso key={r} movimiento={deRecurso(movimientos, r)} />)}
+                <td className="p-3 text-xs">{recorrido(m)}</td>
+                <td className="p-3 text-xs">{m.usuario}</td>
+                <td className="max-w-56 p-3 text-xs">{[m.documento, m.observacion].filter(Boolean).join('. ') || '-'}</td>
+                <td className="p-3">
+                  <div className="flex gap-2">
+                    <button type="button" title="Ver detalle" onClick={() => setOperacion(movimientos)} className={botonIcono}><Eye size={16} /></button>
+                    {permisos?.recibir && m.tipo === 'RECEPCION' && !m.anulado && (
+                      <button type="button" title="Anular ingreso" onClick={() => { void anular(m); }} className={botonIconoRojo}><Ban size={16} /></button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </Tabla>
-        {kardex.datos && <Paginador pagina={kardex.datos.pagina} limite={kardex.datos.limite} total={kardex.datos.total} onChange={(pagina) => cambiar({ pagina })} />}
+        {historial.datos && <Paginador pagina={historial.datos.pagina} limite={historial.datos.limite} total={historial.datos.total} onChange={(pagina) => cambiar({ pagina })} />}
       </section>
-      {modal && <ModalMovimientoCentral accion={modal} series={series} sedes={catalogo.sedes} onCerrar={() => setModal(null)} onListo={listo} />}
+      {ingreso && <ModalMovimientoCentral accion="recibir" catalogo={catalogo} series={series} onCerrar={() => setIngreso(false)} onListo={() => { setIngreso(false); refrescar(); }} />}
+      {detalle && <ModalDistribucion serie={detalle} onCerrar={() => setDetalle(null)} />}
+      {operacion && <ModalOperacion titulo={`${MOVIMIENTOS[operacion[0].tipo]} DG-${operacion[0].serie}`} movimientos={operacion} onCerrar={() => setOperacion(null)} />}
     </div>
   );
 }

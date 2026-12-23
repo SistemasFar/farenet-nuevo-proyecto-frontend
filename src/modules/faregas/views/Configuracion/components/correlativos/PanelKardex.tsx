@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Download, SlidersHorizontal, Undo2 } from 'lucide-react';
+import { Ban, Download, Eye, SlidersHorizontal } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { exportarExcel } from '../../../../utils/exportar-excel';
 import { nombreArchivo } from '../../../../utils/nombre-archivo';
@@ -8,7 +8,8 @@ import {
   type CatalogoCorrelativos, type Movimiento, type OrigenMovimiento, type Recurso, type TipoAjuste, type TipoMovimiento,
 } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, FiltroFechas, Modal, Paginador, Tabla } from './comun';
-import { botonIcono, botonPrimario, botonSecundario, campo, codigoError, fechaHora, filtrosArchivo, mensajeError, nombreSerie, pedirMotivo, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { CeldaRecurso, ModalOperacion } from './operaciones';
+import { botonIcono, botonIconoRojo, botonPrimario, botonSecundario, campo, CLAVES, codigoError, deRecurso, fechaHora, filtrosArchivo, mensajeError, nombreSerie, numerosDe, pedirMotivo, useConsulta, useFiltros, type PanelProps } from './utilidades';
 
 const MOVIMIENTOS: Record<TipoMovimiento, string> = {
   RECEPCION: 'Recepción', SALDO_INICIAL: 'Saldo inicial', CONSUMO: 'Consumo', ANULACION: 'Anulación de certificado', AJUSTE: 'Ajuste',
@@ -20,10 +21,8 @@ const ORIGENES: Record<OrigenMovimiento, string> = {
 };
 const COMPENSABLES: TipoMovimiento[] = ['AJUSTE', 'PERDIDA', 'DETERIORO', 'INUTILIZACION'];
 
-const numeros = (m: Movimiento) => {
-  if (m.numeroDesde === null) return '-';
-  return m.numeroDesde === m.numeroHasta || m.numeroHasta === null ? String(m.numeroDesde) : `${m.numeroDesde} - ${m.numeroHasta}`;
-};
+const nombreMovimiento = (m: Movimiento) => (m.tipo === 'COMPENSACION' && m.conCentral ? 'Anulación de recepción' : MOVIMIENTOS[m.tipo]);
+const recorrido = (m: Movimiento) => (!m.conCentral ? m.sede : m.tipo === 'COMPENSACION' ? `${m.sede} → Almacén central` : `Almacén central → ${m.sede}`);
 
 const COLUMNAS_EXCEL = [
   { key: 'fecha', header: 'Fecha y hora', width: 20 }, { key: 'sede', header: 'Sede', width: 20 }, { key: 'tipo', header: 'Tipo de certificado', width: 30 },
@@ -122,21 +121,27 @@ function ModalAjuste({ catalogo, plantaKey, onCerrar, onListo }: { catalogo: Cat
 export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInicial }: PanelProps) {
   const { filtros, cambiar } = useFiltros(serieInicial ? { serie: serieInicial } : {});
   const [ajuste, setAjuste] = useState(false);
-  const consultar = useCallback(() => api.movimientos({ ...filtros, plantaKey }), [filtros, plantaKey]);
+  const [operacion, setOperacion] = useState<Movimiento[] | null>(null);
+  const consultar = useCallback(() => api.operaciones({ ...filtros, plantaKey }), [filtros, plantaKey]);
   const { datos, error, cargando } = useConsulta(consultar, version);
 
   const compensar = async (m: Movimiento) => {
     const motivo = m.devolvible
-      ? await pedirMotivo('Devolver al Almacén central', `${m.entrada} ${RECURSOS[m.recurso].toLowerCase()}(s) salen de ${m.sede} y vuelven al Almacén central. El movimiento original se conserva.`, 'Devolver')
-      : await pedirMotivo('Compensar movimiento', 'El movimiento original se conserva y se registra otro que lo revierte.', 'Compensar');
+      ? await pedirMotivo('Anular recepción', `${m.entrada} ${RECURSOS[m.recurso].toLowerCase()}(s) salen de ${m.sede} y vuelven al Almacén central. El movimiento original se conserva.`, 'Anular recepción')
+      : await pedirMotivo('Anular movimiento', 'El movimiento original se conserva y se registra otro que lo compensa.', 'Anular movimiento');
     if (!motivo) return;
     try {
       await api.compensar(m.id, motivo);
+      setOperacion(null);
       refrescar();
     } catch (fallo) {
-      await Swal.fire('No se pudo compensar', mensajeError(fallo), 'error');
+      await Swal.fire('No se pudo anular', mensajeError(fallo), 'error');
     }
   };
+
+  /** Una recepción con rango se anula completa desde Almacén / Recepción por sede; aquí, los ajustes y el material suelto. */
+  const anulacion = (m: Movimiento) => (catalogo.permisos.compensar && (m.devolvible || COMPENSABLES.includes(m.tipo)) && !m.compensado
+    ? { titulo: m.devolvible ? 'Anular recepción' : 'Anular movimiento', accion: () => { void compensar(m); } } : null);
 
   const exportar = async () => {
     try {
@@ -182,40 +187,46 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
           <button type="button" onClick={() => setAjuste(true)} className={botonPrimario}><SlidersHorizontal size={16} /> Registrar ajuste</button>
         )}
       </div>
-      <Tabla columnas={['Fecha y hora', 'Sede', 'Tipo', 'Recurso', 'Movimiento', 'Entrada', 'Salida', 'Saldo', 'Números', 'Referencia', 'Usuario', '']}
+      <Tabla columnas={['Fecha y hora', 'Tipo', 'Movimiento', 'Números', 'Correlativos', 'Hojas', 'Stickers', 'Origen y destino', 'Usuario', 'Observación', 'Acciones']}
         cargando={cargando} error={error} vacio="No hay movimientos con estos filtros." filas={datos?.filas.length || 0}>
-        {datos?.filas.map((m) => (
-          <tr key={m.id} className="border-b border-slate-100">
-            <td className="whitespace-nowrap p-3 text-xs">{fechaHora(m.registradoEn)}</td>
-            <td className="p-3 font-bold">{m.sede}</td>
-            <td className="p-3">{nombreSerie(m.serie, m.tipoNombre)}</td>
-            <td className="p-3">{RECURSOS[m.recurso]}</td>
-            <td className="p-3 font-semibold">
-              {MOVIMIENTOS[m.tipo]}
-              {m.tipo === 'CONSUMO' && m.origen && <span className="block text-xs font-normal text-slate-500">{ORIGENES[m.origen]}</span>}
-              {m.compensado && <span className="block text-xs font-normal text-slate-500">Compensado</span>}
-            </td>
-            <td className="p-3 font-bold text-green-700">{m.entrada || '-'}</td>
-            <td className="p-3 font-bold text-red-700">{m.salida || '-'}</td>
-            <td className="p-3" title={`Saldo anterior: ${m.saldoAnterior}`}><b>{m.saldoPosterior}</b></td>
-            <td className="whitespace-nowrap p-3 font-mono text-[#052A79]">{numeros(m)}</td>
-            <td className="max-w-56 p-3 text-xs">
-              {[m.numeroCertificado, m.documento, m.motivo].filter(Boolean).join('. ') || '-'}
-              {m.numeroAnterior && <span className="block text-slate-500">Reemplaza al {m.numeroAnterior}</span>}
-              {m.reemplazadoPor && <span className="block font-semibold text-red-700">Anulado, lo reemplaza el {m.reemplazadoPor}</span>}
-              {m.responsable && m.tipo === 'RECEPCION' && <span className="block text-slate-500">Recibió {m.responsable}</span>}
-            </td>
-            <td className="p-3 text-xs">{m.usuario}</td>
-            <td className="p-3">
-              {catalogo.permisos.compensar && (m.devolvible || COMPENSABLES.includes(m.tipo)) && !m.compensado && (
-                <button type="button" title={m.devolvible ? 'Devolver al Almacén central' : 'Compensar movimiento'} onClick={() => { void compensar(m); }} className={botonIcono}><Undo2 size={16} /></button>
-              )}
-            </td>
-          </tr>
-        ))}
+        {datos?.filas.map(({ operacion: clave, movimientos }) => {
+          const m = deRecurso(movimientos, 'CORRELATIVO') ?? movimientos[0];
+          // Con varios recursos anulables por separado, cada uno tiene su botón en el detalle.
+          const anulables = movimientos.map(anulacion).filter((a) => a !== null);
+          return (
+            <tr key={clave} className="border-b border-slate-100">
+              <td className="whitespace-nowrap p-3 text-xs">{fechaHora(m.registradoEn)}</td>
+              <td className="p-3">{nombreSerie(m.serie, m.tipoNombre)}</td>
+              <td className="p-3 font-semibold">
+                {nombreMovimiento(m)}
+                {m.tipo === 'CONSUMO' && m.origen && <span className="block text-xs font-normal text-slate-500">{ORIGENES[m.origen]}</span>}
+                {movimientos.every((x) => x.compensado) && <span className="block text-xs font-normal text-slate-500">Anulado</span>}
+              </td>
+              <td className="whitespace-nowrap p-3 font-mono text-[#052A79]">{numerosDe(movimientos)}</td>
+              {CLAVES.map((r) => <CeldaRecurso key={r} movimiento={deRecurso(movimientos, r)} />)}
+              <td className="p-3 text-xs">{recorrido(m)}</td>
+              <td className="p-3 text-xs">{m.usuario}</td>
+              <td className="max-w-56 p-3 text-xs">
+                {[m.numeroCertificado, m.documento, m.motivo].filter(Boolean).join('. ') || '-'}
+                {m.numeroAnterior && <span className="block text-slate-500">Reemplaza al {m.numeroAnterior}</span>}
+                {m.reemplazadoPor && <span className="block font-semibold text-red-700">Anulado, lo reemplaza el {m.reemplazadoPor}</span>}
+                {m.responsable && m.tipo === 'RECEPCION' && <span className="block text-slate-500">Recibió {m.responsable}</span>}
+              </td>
+              <td className="p-3">
+                <div className="flex gap-2">
+                  <button type="button" title="Ver detalle" onClick={() => setOperacion(movimientos)} className={botonIcono}><Eye size={16} /></button>
+                  {anulables.length === 1 && (
+                    <button type="button" title={anulables[0].titulo} onClick={anulables[0].accion} className={botonIconoRojo}><Ban size={16} /></button>
+                  )}
+                </div>
+              </td>
+            </tr>
+          );
+        })}
       </Tabla>
       {datos && <Paginador pagina={datos.pagina} limite={datos.limite} total={datos.total} onChange={(pagina) => cambiar({ pagina })} />}
       {ajuste && <ModalAjuste catalogo={catalogo} plantaKey={plantaKey} onCerrar={() => setAjuste(false)} onListo={() => { setAjuste(false); refrescar(); }} />}
+      {operacion && <ModalOperacion titulo={`${nombreMovimiento(operacion[0])} ${nombreSerie(operacion[0].serie)}`} movimientos={operacion} anular={anulacion} onCerrar={() => setOperacion(null)} />}
     </div>
   );
 }

@@ -13,9 +13,9 @@ import { campo, useConsulta } from './correlativos/utilidades';
 /**
  * CONFIGURACIÓN → CORRELATIVOS: recepción y control de los correlativos DG por sede y tipo de certificado.
  * Submódulos, cada uno con una responsabilidad:
- *  - Kardex por sede: disponibilidad con semáforo, movimientos, exportación y ajustes autorizados.
- *  - Almacén / Recepción por sede: ingreso de correlativos, hojas y stickers, y gestión de sus rangos.
- *  - Almacén central (con su permiso): saldos centrales y por sede, recepción general, distribución y Kardex propio.
+ *  - Kardex por sede: disponibilidad con semáforo, movimientos por operación, exportación y ajustes autorizados.
+ *  - Almacén / Recepción por sede: única pantalla que distribuye. Recibir descuenta el central y aumenta la sede a la vez.
+ *  - Almacén central (con su permiso): ingresos del proveedor, stock, rangos, lo distribuido a cada sede y sus movimientos.
  *  - Rectificar correlativos (con su permiso): corrige un rango mal registrado y resuelve sus certificados y comprobantes.
  * En los dos primeros siempre se consulta una sola sede: la activa del usuario o la que elija entre las suyas. El material por conciliar y el historial siguen registrándose en la base
  * y en la auditoría, pero no se muestran. Los tipos y sus códigos salen del catálogo.

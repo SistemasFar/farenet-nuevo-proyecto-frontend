@@ -35,7 +35,7 @@ export function ModalEdicion({ rango, onCerrar, onListo }: Cierre & { rango: Rec
       <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
         {mixto
           ? 'Un rango mixto solo puede reducirse, sin tocar los números ya entregados. No se puede ampliar.'
-          : 'Los números, las hojas y los stickers no se editan. Si la recepción está mal y no tiene uso, elimínala: el material vuelve al Almacén central y se recibe de nuevo.'}
+          : 'Los números, las hojas y los stickers no se editan. Si la recepción está mal y no tiene uso, anúlala: el material vuelve al Almacén central y se recibe de nuevo.'}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Etiqueta texto="Número inicial"><input type="number" disabled={!mixto || consumido} value={form.desde} onChange={cambiar('desde')} className={campo} /></Etiqueta>

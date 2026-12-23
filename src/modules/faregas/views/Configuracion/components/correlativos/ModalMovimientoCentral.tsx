@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import Swal from 'sweetalert2';
-import { faregasCorrelativosSedeApi as api, type DisponibleCentral, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
+import { faregasCorrelativosSedeApi as api, type CatalogoCorrelativos, type DisponibleCentral, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, Modal } from './comun';
 import { campo, CLAVES, mensajeError, nombreSerie, rango, RECURSOS, useConsulta } from './utilidades';
 
 const TEXTOS = {
-  recibir: { titulo: 'Registrar recepción general', boton: 'Registrar', dejar: 'recibas' },
-  distribuir: { titulo: 'Distribuir a una sede', boton: 'Distribuir', dejar: 'distribuyas' },
-  'recibir-en-sede': { titulo: 'Recibir del Almacén central', boton: 'Registrar recepción', dejar: 'recibas' },
+  recibir: { titulo: 'Registrar ingreso de proveedor', boton: 'Registrar ingreso' },
+  'recibir-en-sede': { titulo: 'Recibir del Almacén central', boton: 'Registrar recepción' },
 };
 const entero = (valor: string) => /^\d+$/.test(valor) && Number.isSafeInteger(Number(valor));
 
@@ -25,10 +24,10 @@ const faltaEnCentral = (serie: DisponibleCentral, desde: number, hasta: number, 
 };
 
 interface Props {
-  /** La recepción de una sede y la distribución del central son el mismo movimiento, visto desde cada lado. */
+  /** `recibir` ingresa material del proveedor al central; `recibir-en-sede` lo pasa del central a una sede en una sola operación. */
   accion: keyof typeof TEXTOS;
-  sedes: { key: string; nombre: string }[];
-  /** Sede que recibe. Sin ella se elige en el formulario. */
+  catalogo: CatalogoCorrelativos;
+  /** Sede que recibe. */
   plantaKey?: string;
   /** Saldos ya consultados; sin ellos se piden al abrir. */
   series?: DisponibleCentral[];
@@ -51,53 +50,65 @@ function ConsultarCentral(props: Omit<Props, 'series'>) {
   );
 }
 
-function Formulario({ accion, series, sedes, plantaKey = '', onCerrar, onListo }: Props & { series: DisponibleCentral[] }) {
-  const saleDelCentral = accion !== 'recibir';
+function Formulario({ accion, catalogo, series, plantaKey = '', onCerrar, onListo }: Props & { series: DisponibleCentral[] }) {
   const enSede = accion === 'recibir-en-sede';
-  const [form, setForm] = useState({ serie: '', plantaKey, desde: '', hasta: '', hojas: null as string | null, stickers: '', documento: '', observacion: '' });
+  // Las hojas y los stickers siguen al rango hasta que se escribe otra cantidad.
+  const [form, setForm] = useState({ serie: '', plantaKey, desde: '', hasta: '', hojas: null as string | null, stickers: null as string | null, observacion: '' });
   // La misma clave acompaña todos los intentos: repetir el envío no registra dos veces.
   const [idempotencia] = useState(() => crypto.randomUUID());
   const [guardando, setGuardando] = useState(false);
   const cambiar = (clave: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [clave]: e.target.value });
   const elegida = series.find((s) => s.serie === form.serie);
+  const tipo = catalogo.tipos.find((t) => t.codigo === form.serie);
   const conRango = form.desde !== '' || form.hasta !== '';
   const [desde, hasta] = [Number(form.desde), Number(form.hasta)];
   const cantidad = entero(form.desde) && entero(form.hasta) && desde > 0 ? Math.max(0, hasta - desde + 1) : 0;
-  // En la sede cada correlativo llega con su hoja, salvo que se indique otra cantidad.
-  const hojas = form.hojas ?? (enSede && cantidad ? String(cantidad) : '');
-  const sinStock = saleDelCentral && series.every((s) => CLAVES.every((r) => !s.central[r]));
-  const falta = sinStock ? 'El Almacén central no tiene material disponible. Primero registra allí la recepción general.'
-    : saleDelCentral && elegida ? faltaEnCentral(elegida, desde, hasta, { CORRELATIVO: cantidad, HOJA: Number(hojas), STICKER: Number(form.stickers) }) : '';
-  const opciones = series.filter((s) => (accion === 'distribuir' ? CLAVES.some((r) => s.central[r]) : s.recibe));
-  const maximo = (recurso: Recurso) => (saleDelCentral ? elegida?.central[recurso] : undefined);
+
+  // Sugerencia según lo que usa cada certificado del tipo: 1 si no tiene otra cantidad, 0 si no usa el material.
+  const sugerir = (porCertificado: number | null | undefined) => (cantidad ? String(cantidad * (porCertificado ?? 1)) : '');
+  // Sin cantidad configurada, los stickers acompañan al rango solo si el central tiene para todo él.
+  const sinStickers = enSede && tipo?.stickersPorCertificado == null && (elegida?.central.STICKER ?? 0) < cantidad;
+  const sugerido = { hojas: sugerir(tipo?.hojasPorCertificado), stickers: sinStickers ? '' : sugerir(tipo?.stickersPorCertificado) };
+  const hojas = form.hojas ?? sugerido.hojas;
+  const stickers = form.stickers ?? sugerido.stickers;
+  const difiere = cantidad > 0 && (Number(hojas) !== Number(sugerido.hojas) || Number(stickers) !== Number(sugerido.stickers));
+  // En una sede, cambiar las cantidades físicas o recibir material sin números exige autorización. El servidor también lo valida.
+  const editaMaterial = !enSede || Boolean(catalogo.central?.distribuir || catalogo.permisos.ajustar);
+
+  const pedido: Record<Recurso, number> = { CORRELATIVO: cantidad, HOJA: Number(hojas), STICKER: Number(stickers) };
+  const sinStock = enSede && series.every((s) => CLAVES.every((r) => !s.central[r]));
+  const falta = sinStock ? 'El Almacén central no tiene material disponible. Primero registra allí el ingreso del proveedor.'
+    : enSede && elegida ? faltaEnCentral(elegida, desde, hasta, pedido) : '';
 
   const guardar = async () => {
     if (falta) return;
     const incompleto = !elegida ? 'Selecciona el tipo de certificado.'
-      : saleDelCentral && !form.plantaKey ? 'Selecciona la sede de destino.'
-        : conRango && !cantidad ? 'Completa el número inicial y el final con enteros positivos. El final no puede ser menor que el inicial.'
-          : [hojas, form.stickers].some((v) => v !== '' && !entero(v)) ? 'Las hojas y los stickers deben ser enteros iguales o mayores que cero.'
-            : !conRango && !Number(hojas) && !Number(form.stickers) ? 'Indica un rango de correlativos, hojas o stickers.' : '';
+      : enSede && !form.plantaKey ? 'Selecciona la sede que recibe.'
+        : (conRango || !editaMaterial) && !cantidad ? 'Completa el número inicial y el final con enteros positivos. El final no puede ser menor que el inicial.'
+          : [hojas, stickers].some((v) => v !== '' && !entero(v)) ? 'Las hojas y los stickers deben ser enteros iguales o mayores que cero.'
+            : !conRango && !Number(hojas) && !Number(stickers) ? 'Indica un rango de correlativos, hojas o stickers.'
+              : enSede && difiere && !form.observacion.trim() ? 'Las hojas o los stickers no coinciden con el rango. Explica la diferencia en Observación.' : '';
     if (incompleto || !elegida) { await Swal.fire('Faltan datos', incompleto, 'warning'); return; }
     setGuardando(true);
     try {
       const datos = {
         tipoCertificado: elegida.tipoCertificado, idempotencia, observacion: form.observacion,
         ...(conRango ? { rangoInicio: desde, rangoFin: hasta } : {}),
-        hojas: hojas ? Number(hojas) : null, stickers: form.stickers ? Number(form.stickers) : null,
+        hojas: Number(hojas) || null, stickers: Number(stickers) || null,
       };
-      if (!saleDelCentral) await api.recibirEnCentral(datos);
-      else if (!enSede) await api.distribuirDesdeCentral({ ...datos, plantaKey: form.plantaKey, documento: form.documento });
-      else {
-        const r = await api.recibir({ ...datos, plantaKey: form.plantaKey, documento: form.documento });
+      const partes = [cantidad && `${cantidad} correlativos (${rango(desde, hasta)})`, Number(hojas) && `${hojas} hojas`, Number(stickers) && `${stickers} stickers`]
+        .filter(Boolean).join(', ');
+      if (!enSede) {
+        await api.recibirEnCentral(datos);
         onListo();
-        const partes = [cantidad && `${cantidad} correlativos (${rango(desde, hasta)})`, Number(hojas) && `${hojas} hojas`, Number(form.stickers) && `${form.stickers} stickers`];
-        await Swal.fire('Recepción registrada', `Salieron del Almacén central: ${partes.filter(Boolean).join(', ')}.${
-          r.atendidas ? ` Se asignó correlativo a ${r.atendidas} certificado(s) que estaban pendientes.` : ''}${
-          r.activada ? ' La sede ya emite con correlativos por tipo.' : ''}`, 'success');
+        await Swal.fire('Ingreso registrado', `Entraron al Almacén central: ${partes}.`, 'success');
         return;
       }
+      const r = await api.recibir({ ...datos, plantaKey: form.plantaKey });
       onListo();
+      await Swal.fire('Recepción registrada', `Salieron del Almacén central: ${partes}.${
+        r.atendidas ? ` Se asignó correlativo a ${r.atendidas} certificado(s) que estaban pendientes.` : ''}${
+        r.activada ? ' La sede ya emite con correlativos por tipo.' : ''}`, 'success');
     } catch (error) {
       setGuardando(false);
       await Swal.fire('No se pudo registrar', mensajeError(error), 'error');
@@ -107,39 +118,73 @@ function Formulario({ accion, series, sedes, plantaKey = '', onCerrar, onListo }
   return (
     <Modal titulo={TEXTOS[accion].titulo} textoGuardar={TEXTOS[accion].boton} bloqueado={falta !== ''}
       guardando={guardando} onCerrar={onCerrar} onGuardar={() => { void guardar(); }}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Etiqueta texto="Tipo de certificado">
-          <select value={form.serie} onChange={cambiar('serie')} className={campo}>
-            <option value="">Selecciona el tipo</option>
-            {opciones.map((s) => <option key={s.serie} value={s.serie}>{nombreSerie(s.serie, s.nombre)}</option>)}
-          </select>
-        </Etiqueta>
-        {saleDelCentral && (
-          <Etiqueta texto="Sede de destino">
+      <div className={enSede ? 'grid gap-4 sm:grid-cols-2' : ''}>
+        {enSede && (
+          <Etiqueta texto="Sede que recibe">
             <select value={form.plantaKey} onChange={cambiar('plantaKey')} className={campo}>
               <option value="">Selecciona la sede</option>
-              {sedes.map((s) => <option key={s.key} value={s.key}>{s.nombre}</option>)}
+              {catalogo.sedes.map((s) => <option key={s.key} value={s.key}>{s.nombre}</option>)}
             </select>
           </Etiqueta>
         )}
+        <Etiqueta texto="Tipo de certificado">
+          <select value={form.serie} className={campo}
+            onChange={(e) => setForm({ ...form, serie: e.target.value, ...(enSede ? { desde: '', hasta: '' } : {}), hojas: null, stickers: null })}>
+            <option value="">Selecciona el tipo</option>
+            {series.filter((s) => s.recibe).map((s) => <option key={s.serie} value={s.serie}>{nombreSerie(s.serie, s.nombre)}</option>)}
+          </select>
+        </Etiqueta>
       </div>
-      {saleDelCentral && elegida && (
-        <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-900">
-          Disponible en el Almacén central: {elegida.central.CORRELATIVO} correlativos{elegida.tramos.length > 0 && ` (${elegida.tramos.map((x) => rango(x.desde, x.hasta)).join(', ')})`},
-          {' '}{elegida.central.HOJA} hojas y {elegida.central.STICKER} stickers.
-        </p>
+      {enSede && elegida && elegida.tramos.length > 0 && (
+        <Etiqueta texto="Rango disponible en el Almacén central">
+          <select className={campo} value={elegida.tramos.findIndex((t) => t.desde === desde && t.hasta === hasta)}
+            onChange={(e) => {
+              const tramo = elegida.tramos[Number(e.target.value)];
+              if (tramo) setForm({ ...form, desde: String(tramo.desde), hasta: String(tramo.hasta) });
+            }}>
+            <option value={-1}>Elige un rango completo o escribe una parte abajo</option>
+            {elegida.tramos.map((t, i) => <option key={t.desde} value={i}>{rango(t.desde, t.hasta)} ({t.cantidad})</option>)}
+          </select>
+        </Etiqueta>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Etiqueta texto="Número inicial"><input type="number" min={1} value={form.desde} onChange={cambiar('desde')} className={campo} /></Etiqueta>
         <Etiqueta texto="Número final"><input type="number" min={1} value={form.hasta} onChange={cambiar('hasta')} className={campo} /></Etiqueta>
-        <Etiqueta texto="Hojas"><input type="number" min={0} max={maximo('HOJA')} value={hojas} onChange={cambiar('hojas')} className={campo} /></Etiqueta>
-        <Etiqueta texto="Stickers"><input type="number" min={0} max={maximo('STICKER')} value={form.stickers} onChange={cambiar('stickers')} className={campo} /></Etiqueta>
+        <Etiqueta texto="Cantidad"><input type="number" disabled value={cantidad || ''} title="Número final menos inicial, más uno" className={campo} /></Etiqueta>
+        <Etiqueta texto="Hojas"><input type="number" min={0} disabled={!editaMaterial} value={hojas} onChange={cambiar('hojas')} className={campo} /></Etiqueta>
+        <Etiqueta texto="Stickers"><input type="number" min={0} disabled={!editaMaterial} value={stickers} onChange={cambiar('stickers')} className={campo} /></Etiqueta>
       </div>
+      {enSede && elegida && (
+        <table className="w-full rounded-lg bg-blue-50 text-left text-xs text-blue-900" aria-label="Disponibilidad del Almacén central">
+          <thead><tr>{['Almacén central', 'Disponible', 'Recibes', 'Queda'].map((c) => <th key={c} className="px-3 py-1.5 font-bold">{c}</th>)}</tr></thead>
+          <tbody>
+            {CLAVES.map((r) => {
+              const queda = elegida.central[r] - pedido[r];
+              return (
+                <tr key={r} className="border-t border-blue-100">
+                  <td className="px-3 py-1.5">{RECURSOS[r]}</td><td className="px-3 py-1.5">{elegida.central[r]}</td><td className="px-3 py-1.5">{pedido[r]}</td>
+                  <td className={`px-3 py-1.5 font-bold ${queda < 0 ? 'text-red-700' : ''}`}>{queda < 0 ? 'No alcanza' : queda}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
       {falta && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{falta}</p>}
+      {sinStickers && !falta && !Number(stickers) && (
+        <p role="note" className="rounded-lg bg-slate-100 p-3 text-sm text-slate-700">
+          Esta recepción no incluye stickers: el Almacén central tiene {elegida?.central.STICKER ?? 0} y el rango necesita {cantidad}.
+        </p>
+      )}
+      {difiere && !falta && (
+        <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Según el rango corresponden {Number(sugerido.hojas)} hojas y {Number(sugerido.stickers)} stickers. {enSede ? 'Explica la diferencia en Observación.' : 'Confirma que es lo que entregó el proveedor.'}
+        </p>
+      )}
       <p className="text-xs text-slate-500">
-        {cantidad > 0 ? `Correlativos: ${cantidad}. ` : ''}Cada recurso se controla por separado: deja en blanco lo que no {TEXTOS[accion].dejar}.
+        {editaMaterial ? 'Las hojas y los stickers se calculan con el rango. Cámbialos solo si la cantidad física es otra.'
+          : 'Las hojas y los stickers se calculan con el rango. Para registrar una diferencia se necesita el permiso de ajustar inventario.'}
       </p>
-      {saleDelCentral && <Etiqueta texto="Documento (opcional)"><input maxLength={100} value={form.documento} onChange={cambiar('documento')} className={campo} /></Etiqueta>}
       <Etiqueta texto="Observación"><textarea rows={2} maxLength={500} value={form.observacion} onChange={cambiar('observacion')} className={campo} /></Etiqueta>
     </Modal>
   );

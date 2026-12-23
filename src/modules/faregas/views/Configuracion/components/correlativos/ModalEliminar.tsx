@@ -7,7 +7,7 @@ import { campo, mensajeError, nombreSerie, useConsulta } from './utilidades';
 type Accion = 'ANULAR' | 'CERRAR' | 'ARCHIVAR';
 
 const TEXTOS: Record<Accion, { titulo: string; boton: string; motivo: string; falta: string }> = {
-  ANULAR: { titulo: 'Eliminar recepción', boton: 'Eliminar', motivo: 'Motivo de eliminación', falta: 'Indica por qué se elimina la recepción.' },
+  ANULAR: { titulo: 'Anular recepción', boton: 'Anular', motivo: 'Motivo de anulación', falta: 'Indica por qué se anula la recepción.' },
   CERRAR: { titulo: 'Cerrar saldo restante', boton: 'Cerrar saldo', motivo: 'Motivo del cierre', falta: 'Indica por qué se cierra el saldo restante.' },
   ARCHIVAR: { titulo: 'Archivar rango', boton: 'Archivar', motivo: 'Motivo del archivo', falta: 'Indica por qué se archiva el rango.' },
 };
@@ -24,7 +24,7 @@ const resumenEvidencia = (evidencia: EvaluacionEliminacion['evidencia']) => {
 };
 
 /**
- * Eliminar no borra la fila: la anula si no hay uso comprobable, cierra el saldo restante si ya tuvo uso, o la archiva
+ * Anular no borra la fila: la anula si no hay uso comprobable, cierra el saldo restante si ya tuvo uso, o la archiva
  * si terminó y hay registros que dependen de ella. Qué corresponde lo decide el servidor, que lo repite al confirmar.
  */
 export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; onCerrar: () => void; onListo: () => void }) {
@@ -63,7 +63,7 @@ export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; 
       onListo();
       if (cierre) await Swal.fire('Saldo cerrado', `Los ${datos.restantes} correlativos restantes ya no se usarán. Los certificados emitidos no cambian.`, 'success');
       else if (accion === 'ARCHIVAR') await Swal.fire('Rango archivado', 'Ya no aparece en el listado habitual. Para consultarlo, elige Archivado en el filtro Estado.', 'success');
-      else await Swal.fire('Recepción eliminada', declarar
+      else await Swal.fire('Recepción anulada', declarar
         ? 'Quedó anulada y ya no aparece en el listado habitual. Sus números no vuelven a estar disponibles.'
         : 'Quedó anulada y su saldo se descontó. Lo que vino del Almacén central volvió a él. El registro se conserva en el kardex y en el historial.', 'success');
     } catch (fallo) {
@@ -89,10 +89,10 @@ export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; 
         ))}
       </dl>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {!error && !datos && <p className="text-sm text-slate-500">Comprobando si se puede eliminar...</p>}
+      {!error && !datos && <p className="text-sm text-slate-500">Comprobando si se puede anular...</p>}
       {datos && !puede && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          <p className="font-bold">{cierre ? 'Esta recepción ya se usó y su saldo todavía no se puede cerrar.' : 'Esta recepción no se puede eliminar.'}</p>
+          <p className="font-bold">{cierre ? 'Esta recepción ya se usó y su saldo todavía no se puede cerrar.' : 'Esta recepción no se puede anular.'}</p>
           <p>{datos.mensaje}</p>
         </div>
       )}
@@ -117,7 +117,7 @@ export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; 
               : declarar
               ? `El contador indica ${datos.entregados} números usados, pero no encontramos certificados, movimientos ni otros registros que los usen. Al anularlo, el rango queda fuera del listado habitual y sus números no vuelven a estar disponibles.`
               : cierre
-              ? `Esta recepción ya se usó, así que no se puede eliminar. Puedes cerrar los ${datos.restantes} correlativos que quedan: no se volverán a usar y los certificados emitidos no cambian.${
+              ? `Esta recepción ya se usó, así que no se puede anular. Puedes cerrar los ${datos.restantes} correlativos que quedan: no se volverán a usar y los certificados emitidos no cambian.${
                 rango.hojas || rango.stickers ? ' Las hojas y los stickers sobrantes siguen en el inventario del tipo; si también se retiran, registra un ajuste en Kardex.' : ''}`
               : `Se descontarán ${rango.cantidad} correlativos${rango.hojas ? `, ${rango.hojas} hojas` : ''}${rango.stickers ? `, ${rango.stickers} stickers` : ''} del saldo de la sede. Lo que vino del Almacén central vuelve a él. El registro queda como anulado y no se puede recuperar.`}
           </p>

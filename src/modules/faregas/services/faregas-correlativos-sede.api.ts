@@ -59,6 +59,10 @@ export interface DisponibleCentral {
 
 /** Saldos de un código DG en el Almacén central y en las sedes del usuario. */
 export interface SerieCentral extends DisponibleCentral {
+  /** Ingresado por el proveedor y no anulado. Siempre es lo distribuido más el stock. */
+  ingresos: Record<Recurso, number>;
+  /** Distribuido a todas las sedes, sin contar lo devuelto. */
+  distribuidos: Record<Recurso, number>;
   sedes: { plantaKey: string; sede: string; saldos: Record<Recurso, number> }[];
 }
 
@@ -83,6 +87,12 @@ export interface MovimientoCentral {
   anulado: boolean;
 }
 
+/** Movimientos registrados en una misma operación, uno por recurso. El servidor los relaciona por su solicitud, nunca por fecha o cantidad. */
+export interface Operacion<T> {
+  operacion: string;
+  movimientos: T[];
+}
+
 /** Correlativos, hojas y stickers son independientes: se envía solo lo que se mueve. */
 export interface DatosCentral {
   tipoCertificado: string;
@@ -90,8 +100,6 @@ export interface DatosCentral {
   rangoFin?: number;
   hojas: number | null;
   stickers: number | null;
-  /** Solo al entregar a una sede y opcional: la recepción general se identifica por su movimiento, fecha y usuario. */
-  documento?: string;
   observacion: string;
   idempotencia: string;
 }
@@ -221,6 +229,8 @@ export interface Movimiento {
   compensado: boolean;
   /** Hojas o stickers sueltos recibidos del Almacén central, que pueden volver a él. */
   devolvible?: boolean;
+  /** La recepción vino del Almacén central, o la anulación le devolvió lo que vino de él. */
+  conCentral?: boolean;
 }
 
 export interface ReservaCorrelativo {
@@ -425,14 +435,15 @@ export const faregasCorrelativosSedeApi = {
   procesarRectificacion: (id: number, datos: { reintentar?: boolean; documentoId?: number } = {}) =>
     enviar<AvanceRectificacion>(`${BASE}/rectificaciones/${id}/procesar`, 'POST', datos),
   almacenCentral: () => leer<SerieCentral[]>(`${BASE}/almacen-central`),
-  movimientosCentral: (filtros: FiltrosCorrelativos) => leer<Pagina<MovimientoCentral>>(`${BASE}/almacen-central/movimientos${consulta(filtros)}`),
+  operacionesCentral: (filtros: FiltrosCorrelativos) => leer<Pagina<Operacion<MovimientoCentral>>>(`${BASE}/almacen-central/operaciones${consulta(filtros)}`),
   recibirEnCentral: (datos: DatosCentral) => enviar<unknown>(`${BASE}/almacen-central/recepciones`, 'POST', datos),
-  distribuirDesdeCentral: (datos: DatosCentral & { plantaKey: string }) => enviar<unknown>(`${BASE}/almacen-central/distribuciones`, 'POST', datos),
   anularRecepcionCentral: (solicitud: string, motivo: string) =>
     enviar<unknown>(`${BASE}/almacen-central/recepciones/${solicitud}/anular`, 'POST', { motivo, idempotencia: crypto.randomUUID() }),
   catalogo: () => leer<CatalogoCorrelativos>(`${BASE}/catalogo`),
   disponibilidad: (filtros: FiltrosCorrelativos) => leer<DisponibilidadSede[]>(`${BASE}/disponibilidad${consulta(filtros)}`),
   recepciones: (filtros: FiltrosCorrelativos) => leer<Pagina<Recepcion>>(`${BASE}/recepciones${consulta(filtros)}`),
+  operaciones: (filtros: FiltrosCorrelativos) => leer<Pagina<Operacion<Movimiento>>>(`${BASE}/operaciones${consulta(filtros)}`),
+  /** Un movimiento por fila, para exportar el Kardex. */
   movimientos: (filtros: FiltrosCorrelativos) => leer<Pagina<Movimiento>>(`${BASE}/movimientos${consulta(filtros)}`),
   reservas: (filtros: FiltrosCorrelativos) => leer<ReservaCorrelativo[]>(`${BASE}/reservas${consulta(filtros)}`),
   reemplazos: (filtros: FiltrosCorrelativos) => leer<Pagina<ReemplazoCertificado>>(`${BASE}/reemplazos${consulta(filtros)}`),

@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { readSheet } from 'read-excel-file/browser';
-import { Ban, FileText, RefreshCw } from 'lucide-react';
+import { Ban, Eye, FileText, RefreshCw } from 'lucide-react';
 import type { MainLayoutContext } from '../Dashboard/MainLayout';
+import { botonIcono } from '../components/botones-accion';
 import { Paginacion } from '../components/Paginacion';
 import { useListadoPaginado } from '../hooks/useListadoPaginado';
 import { faregasChipsApi, type InventarioFisicoChips, type VentaChipOperacion } from '../../services/faregas-chips.api';
@@ -261,9 +262,9 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
             </select></label>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full whitespace-nowrap text-left"><thead><tr><th>Código</th><th>Estado</th><th>Último movimiento</th><th>Historial</th></tr></thead>
+            <table className="w-full whitespace-nowrap text-left"><thead><tr><th>Código</th><th>Estado</th><th>Último movimiento</th><th>Acciones</th></tr></thead>
               <tbody>{listado?.items.map(chip => <tr key={chip.id}><td>{chip.numero_chip}</td><td>{chip.estado}</td>
-                <td>{new Date(chip.ultimo_movimiento ?? chip.creado_en).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</td><td><button type="button" className="text-blue-700 underline" onClick={() => void verMovimientos(chip.id)}>Ver movimientos</button></td></tr>)}
+                <td>{new Date(chip.ultimo_movimiento ?? chip.creado_en).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</td><td><button type="button" title="Ver movimientos" aria-label={`Ver movimientos del chip ${chip.numero_chip}`} className={botonIcono} onClick={() => void verMovimientos(chip.id)}><Eye size={16} /></button></td></tr>)}
               {listado?.items.length === 0 && <tr><td colSpan={4}>Sin chips identificados para estos filtros.</td></tr>}</tbody>
             </table>
           </div>

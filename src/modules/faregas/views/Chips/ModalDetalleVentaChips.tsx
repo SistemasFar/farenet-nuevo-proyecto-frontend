@@ -198,7 +198,7 @@ export function ModalDetalleVentaChips({
                         </div>
                       </div>
                     )}
-                    {detalle.facturacion.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"><FileText className="h-4 w-4" /> VER COMPROBANTE</button>}
+                    {detalle.facturacion.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#052A79] hover:bg-blue-100"><FileText className="h-4 w-4" /> VER COMPROBANTE</button>}
                     {errorReintento && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{errorReintento}</p>}
                     {esComprobanteReintentable(detalle.facturacion) && (
                       <div>
@@ -225,7 +225,7 @@ export function ModalDetalleVentaChips({
 
         {!loading && !error && detalle && (
           <div className="fg-modal-pie">
-            {detalle.facturacion?.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"><FileText className="h-4 w-4" /> VER COMPROBANTE</button>}
+            {detalle.facturacion?.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#052A79] hover:bg-blue-100"><FileText className="h-4 w-4" /> VER COMPROBANTE</button>}
             <button type="button" onClick={onClose} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-bold text-white">Cerrar</button>
           </div>
         )}
