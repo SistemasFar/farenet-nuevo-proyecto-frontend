@@ -1,25 +1,27 @@
 import { useState } from 'react';
+import { PackagePlus, Truck } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { faregasCorrelativosSedeApi as api, type CatalogoCorrelativos, type DisponibleCentral, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, Modal } from './comun';
 import { campo, CLAVES, mensajeError, nombreSerie, rango, RECURSOS, useConsulta } from './utilidades';
 import { Alert } from '../../../../components/ui/Alert';
+import { SelectorDG } from '../../../../components/ui/SelectorDG';
 
 const TEXTOS = {
-  recibir: { titulo: 'Registrar ingreso de proveedor', boton: 'Registrar ingreso' },
-  'recibir-en-sede': { titulo: 'Recibir del Almacén central', boton: 'Registrar recepción' },
+  recibir: { titulo: 'Registrar ingreso de proveedor', boton: 'Registrar ingreso', icono: PackagePlus, detalle: 'Entrada al Almacén central' },
+  'recibir-en-sede': { titulo: 'Recibir del Almacén central', boton: 'Registrar recepción', icono: Truck, detalle: 'Se descuenta del Almacén central en la misma operación' },
 };
 const entero = (valor: string) => /^\d+$/.test(valor) && Number.isSafeInteger(Number(valor));
 
 /** Por qué el Almacén central no puede entregar lo pedido, o vacío si alcanza. El servidor lo vuelve a comprobar. */
 const faltaEnCentral = (serie: DisponibleCentral, desde: number, hasta: number, pedido: Record<Recurso, number>) => {
-  if (CLAVES.every((r) => !serie.central[r])) return `El Almacén central no tiene material DG-${serie.serie} disponible.`;
+  if (CLAVES.every((r) => !serie.central[r])) return `El Almacén central no tiene material ${nombreSerie(serie.serie)} disponible.`;
   const corto = CLAVES.find((r) => pedido[r] > serie.central[r]);
-  if (corto) return `El Almacén central solo tiene ${serie.central[corto]} ${RECURSOS[corto].toLowerCase()} DG-${serie.serie}.`;
+  if (corto) return `El Almacén central solo tiene ${serie.central[corto]} ${RECURSOS[corto].toLowerCase()} ${nombreSerie(serie.serie)}.`;
   // El pedido puede abarcar varios tramos seguidos, pero todos sus números deben estar en el central.
   const presentes = serie.tramos.reduce((suma, t) => suma + Math.max(0, Math.min(hasta, t.hasta) - Math.max(desde, t.desde) + 1), 0);
   if (pedido.CORRELATIVO > presentes) {
-    return `Los números ${rango(desde, hasta)} no están completos en el Almacén central para DG-${serie.serie}.`;
+    return `Los números ${rango(desde, hasta)} no están completos en el Almacén central para ${nombreSerie(serie.serie)}.`;
   }
   return '';
 };
@@ -44,7 +46,7 @@ function ConsultarCentral(props: Omit<Props, 'series'>) {
   const { datos, error } = useConsulta(api.centralDisponible, 0);
   if (datos) return <Formulario {...props} series={datos} />;
   return (
-    <Modal titulo={TEXTOS[props.accion].titulo} guardando={false} soloLectura textoGuardar="" onCerrar={props.onCerrar} onGuardar={() => undefined}>
+    <Modal titulo={TEXTOS[props.accion].titulo} icono={TEXTOS[props.accion].icono} guardando={false} soloLectura textoGuardar="" onCerrar={props.onCerrar} onGuardar={() => undefined}>
       {error ? <Alert tipo="error">{error}</Alert>
         : <p className="text-sm text-slate-500">Consultando el Almacén central...</p>}
     </Modal>
@@ -83,12 +85,12 @@ function Formulario({ accion, catalogo, series, plantaKey = '', onCerrar, onList
 
   const guardar = async () => {
     if (falta) return;
-    const incompleto = !elegida ? 'Selecciona el tipo de certificado.'
+    const incompleto = !elegida ? 'Selecciona el tipo de correlativo.'
       : enSede && !form.plantaKey ? 'Selecciona la sede que recibe.'
-        : (conRango || !editaMaterial) && !cantidad ? 'Completa el número inicial y el final con enteros positivos. El final no puede ser menor que el inicial.'
-          : [hojas, stickers].some((v) => v !== '' && !entero(v)) ? 'Las hojas y los stickers deben ser enteros iguales o mayores que cero.'
+        : (conRango || !editaMaterial) && !cantidad ? 'Revisa el rango: el número final no puede ser menor que el inicial.'
+          : [hojas, stickers].some((v) => v !== '' && !entero(v)) ? 'Las hojas y los stickers deben ser números enteros.'
             : !conRango && !Number(hojas) && !Number(stickers) ? 'Indica un rango de correlativos, hojas o stickers.'
-              : enSede && difiere && !form.observacion.trim() ? 'Las hojas o los stickers no coinciden con el rango. Explica la diferencia en Observación.' : '';
+              : enSede && difiere && !form.observacion.trim() ? 'Explica en Observación por qué las hojas o los stickers no coinciden con el rango.' : '';
     if (incompleto || !elegida) { await Swal.fire('Faltan datos', incompleto, 'warning'); return; }
     setGuardando(true);
     try {
@@ -117,25 +119,19 @@ function Formulario({ accion, catalogo, series, plantaKey = '', onCerrar, onList
   };
 
   return (
-    <Modal titulo={TEXTOS[accion].titulo} textoGuardar={TEXTOS[accion].boton} bloqueado={falta !== ''}
+    <Modal titulo={TEXTOS[accion].titulo} icono={TEXTOS[accion].icono} detalle={TEXTOS[accion].detalle} ancha textoGuardar={TEXTOS[accion].boton} bloqueado={falta !== ''}
       guardando={guardando} onCerrar={onCerrar} onGuardar={() => { void guardar(); }}>
-      <div className={enSede ? 'grid gap-4 sm:grid-cols-2' : ''}>
-        {enSede && (
-          <Etiqueta texto="Sede que recibe">
-            <select value={form.plantaKey} onChange={cambiar('plantaKey')} className={campo}>
-              <option value="">Selecciona la sede</option>
-              {catalogo.sedes.map((s) => <option key={s.key} value={s.key}>{s.nombre}</option>)}
-            </select>
-          </Etiqueta>
-        )}
-        <Etiqueta texto="Tipo de certificado">
-          <select value={form.serie} className={campo}
-            onChange={(e) => setForm({ ...form, serie: e.target.value, ...(enSede ? { desde: '', hasta: '' } : {}), hojas: null, stickers: null })}>
-            <option value="">Selecciona el tipo</option>
-            {series.filter((s) => s.recibe).map((s) => <option key={s.serie} value={s.serie}>{nombreSerie(s.serie, s.nombre)}</option>)}
+      {enSede && (
+        <Etiqueta texto="Sede que recibe">
+          <select value={form.plantaKey} onChange={cambiar('plantaKey')} className={campo}>
+            <option value="">Selecciona la sede</option>
+            {catalogo.sedes.map((s) => <option key={s.key} value={s.key}>{s.nombre}</option>)}
           </select>
         </Etiqueta>
-      </div>
+      )}
+      <SelectorDG valor={form.serie} disabled={guardando}
+        series={series.filter((s) => s.recibe).map((s) => ({ serie: s.serie, detalle: `${enSede ? 'Disponibles' : 'En almacén'}: ${s.central.CORRELATIVO}` }))}
+        onElegir={(serie) => setForm({ ...form, serie, ...(enSede ? { desde: '', hasta: '' } : {}), hojas: null, stickers: null })} />
       {enSede && elegida && elegida.tramos.length > 0 && (
         <Etiqueta texto="Rango disponible en el Almacén central">
           <select className={campo} value={elegida.tramos.findIndex((t) => t.desde === desde && t.hasta === hasta)}
@@ -148,13 +144,25 @@ function Formulario({ accion, catalogo, series, plantaKey = '', onCerrar, onList
           </select>
         </Etiqueta>
       )}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <Etiqueta texto="Número inicial"><input type="number" min={1} value={form.desde} onChange={cambiar('desde')} className={campo} /></Etiqueta>
-        <Etiqueta texto="Número final"><input type="number" min={1} value={form.hasta} onChange={cambiar('hasta')} className={campo} /></Etiqueta>
-        <Etiqueta texto="Cantidad"><input type="number" disabled value={cantidad || ''} title="Número final menos inicial, más uno" className={campo} /></Etiqueta>
-        <Etiqueta texto="Hojas"><input type="number" min={0} disabled={!editaMaterial} value={hojas} onChange={cambiar('hojas')} className={campo} /></Etiqueta>
-        <Etiqueta texto="Stickers"><input type="number" min={0} disabled={!editaMaterial} value={stickers} onChange={cambiar('stickers')} className={campo} /></Etiqueta>
-      </div>
+      <section className="fg-grupo" aria-label="Rango de correlativos">
+        <h3>Rango de correlativos</h3>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-[1fr_1fr_auto]">
+          <Etiqueta texto="Número inicial"><input type="number" min={1} value={form.desde} onChange={cambiar('desde')} className={campo} /></Etiqueta>
+          <Etiqueta texto="Número final"><input type="number" min={1} value={form.hasta} onChange={cambiar('hasta')} className={campo} /></Etiqueta>
+          <p className="fg-cantidad" role="status"><span>Cantidad</span><output aria-label="Cantidad">{cantidad.toLocaleString('es-PE')}</output></p>
+        </div>
+      </section>
+      <section className="fg-grupo" aria-label="Material físico">
+        <h3>Material físico</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <Etiqueta texto="Hojas"><input type="number" min={0} disabled={!editaMaterial} value={hojas} onChange={cambiar('hojas')} className={campo} /></Etiqueta>
+          <Etiqueta texto="Stickers"><input type="number" min={0} disabled={!editaMaterial} value={stickers} onChange={cambiar('stickers')} className={campo} /></Etiqueta>
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          {editaMaterial ? 'Se calculan con el rango. Cámbialos solo si la cantidad física es otra.'
+            : 'Se calculan con el rango. Para registrar una diferencia se necesita el permiso de ajustar inventario.'}
+        </p>
+      </section>
       {enSede && elegida && (
         <table className="w-full rounded-lg bg-blue-50 text-left text-xs text-blue-900" aria-label="Disponibilidad del Almacén central">
           <thead><tr>{['Almacén central', 'Disponible', 'Recibes', 'Queda'].map((c) => <th key={c} className="px-3 py-1.5 font-bold">{c}</th>)}</tr></thead>
@@ -182,11 +190,7 @@ function Formulario({ accion, catalogo, series, plantaKey = '', onCerrar, onList
           Según el rango corresponden {Number(sugerido.hojas)} hojas y {Number(sugerido.stickers)} stickers. {enSede ? 'Explica la diferencia en Observación.' : 'Confirma que es lo que entregó el proveedor.'}
         </p>
       )}
-      <p className="text-xs text-slate-500">
-        {editaMaterial ? 'Las hojas y los stickers se calculan con el rango. Cámbialos solo si la cantidad física es otra.'
-          : 'Las hojas y los stickers se calculan con el rango. Para registrar una diferencia se necesita el permiso de ajustar inventario.'}
-      </p>
-      <Etiqueta texto="Observación"><textarea rows={2} maxLength={500} value={form.observacion} onChange={cambiar('observacion')} className={campo} /></Etiqueta>
+      <Etiqueta texto="Observación"><textarea rows={3} maxLength={500} value={form.observacion} onChange={cambiar('observacion')} className={campo} /></Etiqueta>
     </Modal>
   );
 }

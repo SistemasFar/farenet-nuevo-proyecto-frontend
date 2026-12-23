@@ -74,7 +74,7 @@ export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; 
   };
 
   const detalle: [string, string | number][] = [
-    ['Sede', rango.sede], ['Tipo de certificado', nombreSerie(rango.serie, rango.tipoNombre)], ['Rango', `${rango.rangoInicio} - ${rango.rangoFin}`],
+    ['Sede', rango.sede], ['Tipo de correlativo', nombreSerie(rango.serie)], ['Rango', `${rango.rangoInicio} - ${rango.rangoFin}`],
     ['Correlativos', rango.cantidad], ['Hojas', rango.hojas ?? 'Sin registrar'], ['Stickers', rango.stickers ?? 'Sin registrar'],
   ];
   if (datos?.entregados || datos?.inutilizados) {

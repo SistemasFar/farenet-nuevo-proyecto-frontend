@@ -33,7 +33,7 @@ export const codigoError = (error: unknown) => (error as { codigo?: string } | n
 export const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
 export const fechaCorta = (valor: string | null) => (valor ? valor.slice(0, 10).split('-').reverse().join('/') : '-');
 export const fechaHora = (valor: string) => new Date(valor).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' });
-export const nombreSerie = (serie: string, nombre?: string | null) => (serie === MIXTO ? 'Mixto histórico' : `DG-${serie}${nombre ? ` ${nombre}` : ''}`);
+export { nombreCorrelativo as nombreSerie } from '../../../../utils/correlativo-dg';
 
 export const pedirMotivo = (titulo: string, texto: string, boton: string) => confirmarConMotivo({ titulo, texto, boton, peligro: true });
 

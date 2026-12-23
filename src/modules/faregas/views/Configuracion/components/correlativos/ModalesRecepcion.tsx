@@ -87,10 +87,10 @@ export function ModalRegularizar({ catalogo, rango, onCerrar, onListo }: Cierre 
       </p>
       {tramos.map((t, i) => (
         <div key={i} className="grid grid-cols-[2fr_1fr_1fr_auto] items-end gap-2">
-          <Etiqueta texto="Tipo de certificado">
+          <Etiqueta texto="Tipo de correlativo">
             <select value={t.tipoCertificado} onChange={(e) => cambiar(i, 'tipoCertificado', e.target.value)} className={campo}>
               <option value="">Selecciona</option>
-              {conNumeracion(catalogo).map((x) => <option key={x.clave} value={x.clave}>{nombreSerie(x.codigo, x.nombre)}</option>)}
+              {conNumeracion(catalogo).map((x) => <option key={x.clave} value={x.clave}>{nombreSerie(x.codigo)}</option>)}
             </select>
           </Etiqueta>
           <Etiqueta texto="Desde"><input type="number" value={t.rangoInicio} onChange={(e) => cambiar(i, 'rangoInicio', e.target.value)} className={campo} /></Etiqueta>

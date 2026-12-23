@@ -30,7 +30,7 @@ const nombreMovimiento = (m: Movimiento) => (m.tipo === 'COMPENSACION' && m.conC
 const recorrido = (m: Movimiento) => (!m.conCentral ? m.sede : m.tipo === 'COMPENSACION' ? `${m.sede} → Almacén central` : `Almacén central → ${m.sede}`);
 
 const COLUMNAS_EXCEL = [
-  { key: 'fecha', header: 'Fecha y hora', width: 20 }, { key: 'sede', header: 'Sede', width: 20 }, { key: 'tipo', header: 'Tipo de certificado', width: 30 },
+  { key: 'fecha', header: 'Fecha y hora', width: 20 }, { key: 'sede', header: 'Sede', width: 20 }, { key: 'tipo', header: 'Tipo de correlativo', width: 30 },
   { key: 'dg', header: 'Código DG', width: 12 }, { key: 'recurso', header: 'Recurso', width: 14 }, { key: 'movimiento', header: 'Movimiento', width: 24 },
   { key: 'origen', header: 'Origen', width: 20 },
   { key: 'entrada', header: 'Entrada', width: 10 }, { key: 'salida', header: 'Salida', width: 10 }, { key: 'anterior', header: 'Saldo anterior', width: 14 },
@@ -94,10 +94,10 @@ function ModalAjuste({ catalogo, plantaKey, onCerrar, onListo }: { catalogo: Cat
             {Object.entries(RECURSOS).map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
           </select>
         </Etiqueta>
-        <Etiqueta texto="Tipo de certificado">
+        <Etiqueta texto="Tipo de correlativo">
           <select value={form.serie} onChange={cambiar('serie')} className={campo}>
             <option value="">Selecciona el tipo</option>
-            {catalogo.tipos.map((t) => <option key={t.clave} value={t.codigo}>{nombreSerie(t.codigo, t.nombre)}</option>)}
+            {catalogo.tipos.map((t) => <option key={t.clave} value={t.codigo}>{nombreSerie(t.codigo)}</option>)}
             {correlativo && <option value={MIXTO}>Mixto histórico</option>}
           </select>
         </Etiqueta>
@@ -152,7 +152,7 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
     try {
       const { filas, total } = await api.movimientos({ ...filtros, plantaKey, pagina: 1, limite: LIMITE_EXPORTACION });
       exportarExcel(nombreArchivo('Kardex_Correlativos', ...filtrosArchivo(filtros, plantaKey, catalogo)), 'Kardex', COLUMNAS_EXCEL, filas.map((m) => ({
-        fecha: fechaHora(m.registradoEn), sede: m.sede, tipo: m.serie === MIXTO ? 'Mixto histórico' : m.tipoNombre, dg: m.serie === MIXTO ? '' : m.serie,
+        fecha: fechaHora(m.registradoEn), sede: m.sede, tipo: nombreSerie(m.serie), dg: m.serie === MIXTO ? '' : m.serie,
         recurso: RECURSOS[m.recurso], movimiento: MOVIMIENTOS[m.tipo], origen: m.origen ? ORIGENES[m.origen] : '', entrada: m.entrada, salida: m.salida, anterior: m.saldoAnterior,
         posterior: m.saldoPosterior, desde: m.numeroDesde, hasta: m.numeroHasta, certificado: m.numeroCertificado,
         certificadoAnterior: m.numeroAnterior, reemplazadoPor: m.reemplazadoPor, documento: m.documento,
@@ -201,7 +201,7 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
           return (
             <tr key={clave} className="border-b border-slate-100">
               <td className="whitespace-nowrap p-3 text-xs">{fechaHora(m.registradoEn)}</td>
-              <td className="p-3">{nombreSerie(m.serie, m.tipoNombre)}</td>
+              <td className="p-3">{nombreSerie(m.serie)}</td>
               <td className="p-3 font-semibold">
                 {nombreMovimiento(m)}
                 {m.tipo === 'CONSUMO' && m.origen && <span className="block text-xs font-normal text-slate-500">{ORIGENES[m.origen]}</span>}
@@ -278,7 +278,7 @@ export function PanelHistorial({ plantaKey, version }: PanelProps) {
               <td className="whitespace-nowrap p-3 text-xs">{fechaHora(m.registradoEn)}</td>
               <td className="p-3 font-bold">{m.sede}</td>
               <td className="p-3">
-                {nombreSerie(m.codigoDg, m.tipoNombre)}
+                {nombreSerie(m.codigoDg)}
                 {m.serie === MIXTO && <span className="block text-xs text-slate-500">Número del rango mixto</span>}
               </td>
               <td className="whitespace-nowrap p-3 font-mono text-red-700">{m.numeroAnterior}</td>

@@ -2,11 +2,11 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BackendStatus } from './BackendStatus';
+import { EstadoConexion } from './EstadoConexion';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-describe('BackendStatus', () => {
+describe('EstadoConexion', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     document.body.innerHTML = '';
@@ -19,19 +19,19 @@ describe('BackendStatus', () => {
     const root = createRoot(container);
 
     await act(async () => {
-      root.render(<BackendStatus />);
+      root.render(<EstadoConexion />);
     });
 
-    const boton = container.querySelector('button[title="Estado del backend"]')!;
+    const boton = container.querySelector('button[aria-expanded]')!;
     await act(async () => {
       boton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    expect(container.textContent).toContain('Backend Farenet');
+    expect(container.textContent).toContain('Última revisión');
 
     await act(async () => {
       document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     });
-    expect(container.textContent).not.toContain('Backend Farenet');
+    expect(container.textContent).not.toContain('Última revisión');
 
     await act(async () => {
       root.unmount();

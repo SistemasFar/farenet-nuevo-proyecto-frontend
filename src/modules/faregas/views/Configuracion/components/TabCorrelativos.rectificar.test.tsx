@@ -63,7 +63,7 @@ const abrir = async () => {
   await pulsar(boton('Rectificar correlativos'));
 };
 const revisar = async () => {
-  await escribir(campo('Tipo de certificado'), 'GLP_ANUAL');
+  await escribir(campo('Tipo de correlativo'), 'GLP_ANUAL');
   for (const [etiqueta, valor] of [['Original: desde', '1'], ['Original: hasta', '10'], ['Corregido: desde', '101'], ['Corregido: hasta', '110']]) await escribir(campo(etiqueta), valor);
   await pulsar(boton('Ver qué cambia'));
 };

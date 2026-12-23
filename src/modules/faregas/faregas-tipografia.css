@@ -1,12 +1,12 @@
 /* Escala del Panel principal de operación. Valores en rem para respetar el zoom. */
 :root {
   --fg-fuente: "Inter FAREGAS", Inter, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --fg-titulo: 1.75rem;
-  --fg-titulo-linea: 2.125rem;
+  --fg-titulo: 2.125rem;
+  --fg-titulo-linea: 2.5rem;
   --fg-titulo-ventana: 1.25rem;
   --fg-titulo-ventana-linea: 1.75rem;
-  --fg-seccion: 1.125rem;
-  --fg-seccion-linea: 1.5rem;
+  --fg-seccion: 1.25rem;
+  --fg-seccion-linea: 1.625rem;
   --fg-texto: 0.875rem;
   --fg-texto-linea: 1.25rem;
   --fg-etiqueta: 0.75rem;

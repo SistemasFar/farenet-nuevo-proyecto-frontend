@@ -627,6 +627,7 @@ export default function App() {
                   <Navigate to="/login" replace />
                 ) : (
                   <FaregasSeleccionPlantaView
+                    nombreUsuario={(faregasUser ?? leerUsuarioFaregas())?.nombreCompleto}
                     plantas={faregasPlantasDisponibles.length > 0 ? faregasPlantasDisponibles : leerPlantasFaregas()}
                     onConfirmPlanta={async (plantaKey) => {
                       const token = faregasPreToken || sessionStorage.getItem('faregasPreToken') || '';

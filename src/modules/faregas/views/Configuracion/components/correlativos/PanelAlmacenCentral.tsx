@@ -26,7 +26,7 @@ function ModalDistribucion({ serie, onCerrar }: { serie: SerieCentral; onCerrar:
   );
   const columnas = CLAVES.map((r) => RECURSOS[r]);
   return (
-    <Modal titulo={`Distribución de ${nombreSerie(serie.serie, serie.nombre)}`} guardando={false} soloLectura textoGuardar="" onCerrar={onCerrar} onGuardar={onCerrar}>
+    <Modal titulo={`Distribución de ${nombreSerie(serie.serie)}`} guardando={false} soloLectura textoGuardar="" onCerrar={onCerrar} onGuardar={onCerrar}>
       <Tabla columnas={['Almacén central', ...columnas]} cargando={false} error="" vacio="" filas={3}>
         {fila('Ingresos del proveedor', serie.ingresos)}{fila('Distribuido a sedes', serie.distribuidos)}{fila('Stock disponible', serie.central, true)}
       </Tabla>
@@ -94,11 +94,11 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
           {permisos?.recibir && <button type="button" onClick={() => setIngreso(true)} className={botonPrimario}><Plus size={16} /> Registrar ingreso</button>}
         </div>
       </div>
-      <Tabla columnas={['Tipo de certificado', 'Ingresos', 'Distribuidos', 'Stock disponible', 'Rangos disponibles', 'Hojas', 'Stickers', 'Acciones']}
+      <Tabla columnas={['Tipo de correlativo', 'Ingresos', 'Distribuidos', 'Stock disponible', 'Rangos disponibles', 'Hojas', 'Stickers', 'Acciones']}
         cargando={resumen.cargando} error={resumen.error} vacio="No hay tipos de certificado con numeración." filas={series.length}>
         {series.map((s) => (
           <tr key={s.serie} className="border-b border-slate-100">
-            <td className="p-3 font-bold">{nombreSerie(s.serie, s.nombre)}</td>
+            <td className="p-3 font-bold">{nombreSerie(s.serie)}</td>
             <td className="p-3">{s.ingresos.CORRELATIVO}</td>
             <td className="p-3">{s.distribuidos.CORRELATIVO}</td>
             <td className="p-3 font-bold text-fg-azul">{s.central.CORRELATIVO}</td>
@@ -106,7 +106,7 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
             <td className="p-3 font-bold">{s.central.HOJA}</td>
             <td className="p-3 font-bold">{s.central.STICKER}</td>
             <td className="p-3">
-              <IconButton accion="ver" title="Ver distribución por sede" aria-label={`Ver distribución por sede de DG-${s.serie}`} onClick={() => setDetalle(s)} />
+              <IconButton accion="ver" title="Ver distribución por sede" aria-label={`Ver distribución por sede de ${nombreSerie(s.serie)}`} onClick={() => setDetalle(s)} />
             </td>
           </tr>
         ))}
@@ -114,9 +114,9 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
       <section className="space-y-3" aria-label="Movimientos del Almacén central">
         <h3 className="font-semibold">Movimientos del Almacén central</h3>
         <FilterBar>
-          <Etiqueta texto="Tipo de certificado">
+          <Etiqueta texto="Tipo de correlativo">
             <select value={filtros.serie || ''} onChange={(e) => cambiar({ serie: e.target.value })} className={campo}>
-              <option value="">Todos</option>{series.map((s) => <option key={s.serie} value={s.serie}>{nombreSerie(s.serie, s.nombre)}</option>)}
+              <option value="">Todos</option>{series.map((s) => <option key={s.serie} value={s.serie}>{nombreSerie(s.serie)}</option>)}
             </select>
           </Etiqueta>
           <Etiqueta texto="Movimiento">
@@ -138,7 +138,7 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
             return (
               <tr key={clave} className="border-b border-slate-100">
                 <td className="whitespace-nowrap p-3 text-xs">{fechaHora(m.registradoEn)}</td>
-                <td className="p-3">{nombreSerie(m.serie, m.tipoNombre)}</td>
+                <td className="p-3">{nombreSerie(m.serie)}</td>
                 <td className="p-3 font-semibold">{MOVIMIENTOS[m.tipo]}{m.anulado && <span className="block text-xs font-normal text-slate-500">Anulado</span>}</td>
                 <td className="whitespace-nowrap p-3 font-mono text-fg-azul">{numerosDe(movimientos)}</td>
                 {CLAVES.map((r) => <CeldaRecurso key={r} movimiento={deRecurso(movimientos, r)} />)}
@@ -161,7 +161,7 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
       </section>
       {ingreso && <ModalMovimientoCentral accion="recibir" catalogo={catalogo} series={series} onCerrar={() => setIngreso(false)} onListo={() => { setIngreso(false); refrescar(); }} />}
       {detalle && <ModalDistribucion serie={detalle} onCerrar={() => setDetalle(null)} />}
-      {operacion && <ModalOperacion titulo={`${MOVIMIENTOS[operacion[0].tipo]} DG-${operacion[0].serie}`} movimientos={operacion} onCerrar={() => setOperacion(null)} />}
+      {operacion && <ModalOperacion titulo={`${MOVIMIENTOS[operacion[0].tipo]} ${nombreSerie(operacion[0].serie)}`} movimientos={operacion} onCerrar={() => setOperacion(null)} />}
     </div>
   );
 }

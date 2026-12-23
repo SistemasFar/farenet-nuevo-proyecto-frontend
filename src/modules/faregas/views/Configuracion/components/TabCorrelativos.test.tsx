@@ -49,9 +49,12 @@ const montar = async (nodo = <TabCorrelativos />) => {
 };
 const boton = (texto: string) => [...host.querySelectorAll<HTMLButtonElement>('button,summary')].find((b) => b.textContent?.trim() === texto || b.title === texto)!;
 const pulsar = async (elemento: HTMLElement) => { await act(async () => { elemento.click(); }); await esperar(); };
-const campo = (etiqueta: string, dentro: ParentNode = host) => [...dentro.querySelectorAll('label')]
-  .find((l) => l.querySelector('span')?.textContent === etiqueta)!.querySelector('input, select, textarea') as HTMLInputElement;
+/** Control con esa etiqueta. En una recepción, el tipo es un grupo de tarjetas y la cantidad, un resultado calculado. */
+const campo = (etiqueta: string, dentro: ParentNode = host) => ([...dentro.querySelectorAll('fieldset')].find((f) => f.querySelector('legend')?.textContent === etiqueta)
+  ?? dentro.querySelector(`output[aria-label="${etiqueta}"]`)
+  ?? [...dentro.querySelectorAll('label')].find((l) => l.querySelector('span')?.textContent === etiqueta)!.querySelector('input, select, textarea')) as HTMLInputElement;
 const escribir = async (elemento: HTMLInputElement, valor: string) => {
+  if ((elemento as HTMLElement) instanceof HTMLFieldSetElement) return pulsar(elemento.querySelector<HTMLInputElement>(`input[value="${valor}"]`)!);
   const prototipo = elemento instanceof HTMLSelectElement ? HTMLSelectElement : elemento instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
   await act(async () => {
     Object.getOwnPropertyDescriptor(prototipo.prototype, 'value')!.set!.call(elemento, valor);
@@ -133,7 +136,7 @@ describe('Almacén central de correlativos', () => {
   it('muestra ingresos, distribuciones, stock y rangos por tipo; el reparto por sede está en el detalle', async () => {
     await abrir({});
     await pulsar(boton('Almacén central'));
-    expect(celdas(host.querySelector('tbody tr')!)).toEqual(['DG-41 GLP Anual', '100', '40', '60', '1041 - 1100', '60', '10', '']);
+    expect(celdas(host.querySelector('tbody tr')!)).toEqual(['DG-41 GLP', '100', '40', '60', '1041 - 1100', '60', '10', '']);
     expect([...host.querySelector('thead tr')!.children].map((c) => c.textContent)).not.toContain('SURCO');
     for (const accion of ['Registrar ingreso', 'Anular ingreso']) expect(boton(accion)).toBeUndefined();
     await pulsar(boton('Ver distribución por sede'));
@@ -172,7 +175,7 @@ describe('Almacén central de correlativos', () => {
     await pulsar(boton('Almacén central'));
     await pulsar(boton('Registrar ingreso'));
     const modal = host.querySelector('form')!;
-    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '0800001'], ['Número final', '0800100']]) await escribir(campo(c, modal), v);
+    for (const [c, v] of [['Tipo de correlativo', '41'], ['Número inicial', '0800001'], ['Número final', '0800100']]) await escribir(campo(c, modal), v);
     expect(['Cantidad', 'Hojas', 'Stickers'].map((c) => campo(c, modal).value)).toEqual(['100', '100', '100']);
     // Es una sugerencia: si el proveedor entregó otra cantidad se corrige y se avisa.
     await escribir(campo('Stickers', modal), '95');
@@ -193,7 +196,7 @@ describe('Almacén central de correlativos', () => {
       await pulsar(boton('Almacén central'));
       await pulsar(boton('Registrar ingreso'));
       const modal = host.querySelector('form')!;
-      for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '1'], ['Número final', '10']]) await escribir(campo(c, modal), v);
+      for (const [c, v] of [['Tipo de correlativo', '41'], ['Número inicial', '1'], ['Número final', '10']]) await escribir(campo(c, modal), v);
       expect(['Cantidad', 'Hojas', 'Stickers'].map((c) => campo(c, modal).value)).toEqual(['10', '20', '0']);
     } finally { catalogo.tipos = original; }
   });
@@ -203,7 +206,7 @@ describe('Almacén central de correlativos', () => {
     await pulsar(boton('Almacén central'));
     await pulsar(boton('Registrar ingreso'));
     const modal = host.querySelector('form')!;
-    await escribir(campo('Tipo de certificado', modal), '41');
+    await escribir(campo('Tipo de correlativo', modal), '41');
     await enviar();
     expect(peticiones.some((x) => x.metodo === 'POST')).toBe(false);
     await escribir(campo('Hojas', modal), '50');
@@ -241,8 +244,9 @@ describe('Configuración, Correlativos', () => {
     await montar();
     const filas = [...host.querySelectorAll('tr[aria-label]')];
     expect(filas).toHaveLength(3);
-    expect(filas[2].children[6].textContent).toBe('20');
-    expect(filas[2].children[7].textContent).toBe('7');
+    expect(filas.map((f) => f.children[1].textContent)).toEqual(['DG-22 GNV', 'DG-39 Conformidad', 'DG-41 GLP']);
+    expect(filas[2].children[5].textContent).toBe('20');
+    expect(filas[2].children[6].textContent).toBe('7');
     expect(host.querySelector('tr[aria-label^="DG-T1"]')).toBeNull();
   });
 
@@ -275,7 +279,7 @@ describe('Configuración, Correlativos', () => {
   it('desde un aviso abre la sede y resalta el tipo; una sede no asignada no se consulta', async () => {
     await montar(<TabCorrelativos sede="P1" serie="41" />);
     expect(peticiones.at(-1)?.ruta).toContain('plantaKey=P1');
-    expect(host.querySelector('tr[aria-selected="true"]')?.getAttribute('aria-label')).toBe('DG-41 GLP Anual');
+    expect(host.querySelector('tr[aria-selected="true"]')?.getAttribute('aria-label')).toBe('DG-41 GLP');
     await act(async () => { root.unmount(); });
     host.remove();
     peticiones = [];
@@ -295,7 +299,7 @@ describe('Configuración, Correlativos', () => {
   it('no muestra la configuración de hojas y stickers por tipo ni sus botones, aunque tenga el permiso', async () => {
     await montar();
     expect(host.textContent).not.toContain('Hojas y stickers por tipo');
-    expect(boton('DG-41 GLP Anual')).toBeUndefined();
+    expect(boton('DG-41 GLP')).toBeUndefined();
     expect(peticiones.some((p) => p.metodo === 'PUT')).toBe(false);
   });
 
@@ -331,8 +335,8 @@ describe('Configuración, Correlativos', () => {
   it('la recepción de sede muestra lo que tiene el central, fija la sede y descuenta correlativos y hojas', async () => {
     const formulario = await abrirRecepcion();
     expect((campo('Sede que recibe', formulario)).value).toBe('P1');
-    expect([...(campo('Tipo de certificado', formulario) as unknown as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', '41', '39']);
-    await escribir(campo('Tipo de certificado', formulario), '41');
+    expect([...campo('Tipo de correlativo', formulario).querySelectorAll('input')].map((o) => o.value)).toEqual(['41', '39']);
+    await escribir(campo('Tipo de correlativo', formulario), '41');
     const saldos = () => [...formulario.querySelectorAll('tbody tr')].map((f) => [...f.children].map((c) => c.textContent));
     expect(saldos()).toEqual([['Correlativos', '200', '0', '200'], ['Hojas', '150', '0', '150'], ['Stickers', '10', '0', '10']]);
     await escribir(campo('Rango disponible en el Almacén central', formulario), '0');
@@ -352,11 +356,11 @@ describe('Configuración, Correlativos', () => {
   });
 
   it.each([
-    ['otro tipo sin saldo', { 'Tipo de certificado': '39', Stickers: '1' }, 'no tiene material DG-39'],
-    ['números fuera del central', { 'Tipo de certificado': '41', 'Número inicial': '70700', 'Número final': '70730' }, 'no están completos'],
-    ['más hojas que las disponibles', { 'Tipo de certificado': '41', Hojas: '151' }, 'solo tiene 150 hojas DG-41'],
-    ['más stickers que los disponibles', { 'Tipo de certificado': '41', Stickers: '11' }, 'solo tiene 10 stickers DG-41'],
-    ['más correlativos que los disponibles', { 'Tipo de certificado': '41', 'Número inicial': '1', 'Número final': '999' }, 'solo tiene 200 correlativos DG-41'],
+    ['otro tipo sin saldo', { 'Tipo de correlativo': '39', Stickers: '1' }, 'no tiene material DG-39 Conformidad'],
+    ['números fuera del central', { 'Tipo de correlativo': '41', 'Número inicial': '70700', 'Número final': '70730' }, 'no están completos'],
+    ['más hojas que las disponibles', { 'Tipo de correlativo': '41', Hojas: '151' }, 'solo tiene 150 hojas DG-41 GLP'],
+    ['más stickers que los disponibles', { 'Tipo de correlativo': '41', Stickers: '11' }, 'solo tiene 10 stickers DG-41 GLP'],
+    ['más correlativos que los disponibles', { 'Tipo de correlativo': '41', 'Número inicial': '1', 'Número final': '999' }, 'solo tiene 200 correlativos DG-41 GLP'],
   ])('no permite recibir %s: el botón se deshabilita y nada se envía', async (_caso, datos, mensaje) => {
     const formulario = await abrirRecepcion();
     for (const [c, v] of Object.entries(datos)) await escribir(campo(c, formulario), v);
@@ -370,15 +374,15 @@ describe('Configuración, Correlativos', () => {
     const limitado = { ...catalogo, permisos: { ...catalogo.permisos, ajustar: false } };
     respuestas.catalogo = limitado;
     let formulario = await abrirRecepcion();
-    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70521'], ['Número final', '70530']]) await escribir(campo(c, formulario), v);
+    for (const [c, v] of [['Tipo de correlativo', '41'], ['Número inicial', '70521'], ['Número final', '70530']]) await escribir(campo(c, formulario), v);
     expect(['Hojas', 'Stickers'].map((c) => [campo(c, formulario).value, campo(c, formulario).disabled])).toEqual([['10', true], ['10', true]]);
     await act(async () => { root.unmount(); });
     host.remove();
     respuestas.catalogo = catalogo;
     formulario = await abrirRecepcion();
-    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70521'], ['Número final', '70530'], ['Hojas', '9']]) await escribir(campo(c, formulario), v);
+    for (const [c, v] of [['Tipo de correlativo', '41'], ['Número inicial', '70521'], ['Número final', '70530'], ['Hojas', '9']]) await escribir(campo(c, formulario), v);
     await enviar();
-    expect(swal.mock.lastCall?.[1]).toContain('Explica la diferencia en Observación');
+    expect(swal.mock.lastCall?.[1]).toContain('Explica en Observación');
     expect(peticiones.some((p) => p.metodo === 'POST')).toBe(false);
     await escribir(campo('Observación', formulario), 'Una hoja llegó rota');
     await enviar();
@@ -410,7 +414,7 @@ describe('Configuración, Correlativos', () => {
   it('un reintento de la misma recepción conserva la clave de idempotencia y los datos escritos', async () => {
     respuestas['POST /certificados/correlativos-sede'] = { status: 409, codigo: 'CENTRAL_SALDO_INSUFICIENTE', message: 'Otra sede recibió ese material.' };
     const formulario = await abrirRecepcion();
-    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70521'], ['Número final', '70560']]) await escribir(campo(c, formulario), v);
+    for (const [c, v] of [['Tipo de correlativo', '41'], ['Número inicial', '70521'], ['Número final', '70560']]) await escribir(campo(c, formulario), v);
     await enviar();
     expect(swal.mock.lastCall?.[1]).toContain('Otra sede recibió');
     expect(campo('Número final', formulario).value).toBe('70560');
@@ -422,9 +426,9 @@ describe('Configuración, Correlativos', () => {
 
   it('no envía un rango invertido', async () => {
     const formulario = await abrirRecepcion();
-    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70560'], ['Número final', '70521']]) await escribir(campo(c, formulario), v);
+    for (const [c, v] of [['Tipo de correlativo', '41'], ['Número inicial', '70560'], ['Número final', '70521']]) await escribir(campo(c, formulario), v);
     await enviar();
-    expect(swal.mock.lastCall?.[1]).toContain('El final no puede ser menor que el inicial');
+    expect(swal.mock.lastCall?.[1]).toContain('el número final no puede ser menor que el inicial');
     expect(peticiones.some((p) => p.metodo === 'POST')).toBe(false);
   });
 
@@ -432,7 +436,7 @@ describe('Configuración, Correlativos', () => {
     await montar();
     await pulsar(boton('Almacén / Recepción por sede'));
     await escribir(campo('Sede'), 'P2');
-    await escribir(campo('Tipo de certificado'), '41');
+    await escribir(campo('Tipo de correlativo'), '41');
     await escribir(campo('Estado'), 'AGOTADO');
     await escribir(campo('Desde'), '2026-11-01');
     const filtros = 'estado=AGOTADO';
@@ -466,7 +470,7 @@ describe('Configuración, Correlativos', () => {
 
   it('eliminar muestra los datos de la recepción y no se envía sin motivo', async () => {
     const formulario = await abrirEliminar({}, { hojas: 41, stickers: 82 });
-    for (const dato of ['SURCO', 'DG-41 GLP Anual', '70521 - 70560', 'Correlativos40', 'Hojas41', 'Stickers82']) expect(formulario.textContent).toContain(dato);
+    for (const dato of ['SURCO', 'DG-41 GLP', '70521 - 70560', 'Correlativos40', 'Hojas41', 'Stickers82']) expect(formulario.textContent).toContain(dato);
     await escribir(campo('Motivo de anulación', formulario), '   ');
     await enviar();
     expect(swal.mock.lastCall?.[0]).toBe('Falta el motivo');
@@ -601,7 +605,7 @@ describe('Configuración, Correlativos', () => {
 
   it('el filtro DG superior actualiza Kardex y cambiar de sede reinicia la selección', async () => {
     await montar();
-    await escribir(campo('Código DG'), '39');
+    await escribir(campo('Tipo de correlativo'), '39');
     expect(peticiones.at(-1)?.ruta).toContain('serie=39');
     expect(peticiones.at(-1)?.ruta).toContain('plantaKey=P1');
     expect(host.querySelector('tr[aria-selected=true]')?.getAttribute('aria-label')).toMatch(/^DG-39/);
@@ -642,7 +646,7 @@ describe('Configuración, Correlativos', () => {
     await montar();
     await pulsar(boton('Registrar ajuste'));
     const formulario = host.querySelector('form')!;
-    for (const [c, v] of [['Recurso', 'HOJA'], ['Tipo de certificado', '41'], ['Movimiento', 'AJUSTE'], ['Cantidad', '5'], ['Motivo', 'Conteo']]) await escribir(campo(c, formulario), v);
+    for (const [c, v] of [['Recurso', 'HOJA'], ['Tipo de correlativo', '41'], ['Movimiento', 'AJUSTE'], ['Cantidad', '5'], ['Motivo', 'Conteo']]) await escribir(campo(c, formulario), v);
     expect(formulario.textContent).not.toContain('Agrega');
     await enviar();
     expect(peticiones.find((p) => p.metodo === 'POST')!.cuerpo).toMatchObject({ recurso: 'HOJA', cantidad: 5, sentido: 'SALIDA' });
@@ -667,7 +671,7 @@ describe('Configuración, Correlativos', () => {
     await montar();
     await pulsar(boton('Registrar ajuste'));
     const formulario = host.querySelector('form')!;
-    for (const [c, v] of [['Sede', 'P1'], ['Tipo de certificado', '41'], ['Desde el número', '70530'], ['Motivo', 'Rota']]) await escribir(campo(c, formulario), v);
+    for (const [c, v] of [['Sede', 'P1'], ['Tipo de correlativo', '41'], ['Desde el número', '70530'], ['Motivo', 'Rota']]) await escribir(campo(c, formulario), v);
     swal.mockImplementationOnce(async () => { respuestas[ruta] = { id: 9, degradadas: 1 }; return { isConfirmed: true } as never; });
     await enviar();
     const envios = peticiones.filter((p) => p.metodo === 'POST').map((p) => p.cuerpo!);
@@ -687,7 +691,7 @@ describe('Configuración, Correlativos', () => {
   it('al registrar la primera recepción por tipo informa que la sede ya emite por tipo', async () => {
     respuestas['POST /certificados/correlativos-sede'] = { id: 9, atendidas: 0, activada: true };
     const formulario = await abrirRecepcion();
-    for (const [c, v] of [['Tipo de certificado', '41'], ['Número inicial', '70521'], ['Número final', '70550']]) await escribir(campo(c, formulario), v);
+    for (const [c, v] of [['Tipo de correlativo', '41'], ['Número inicial', '70521'], ['Número final', '70550']]) await escribir(campo(c, formulario), v);
     await enviar();
     expect(swal.mock.calls.at(-1)![1]).toContain('30 correlativos (70521 - 70550), 30 hojas');
     expect(swal.mock.calls.at(-1)![1]).toContain('ya emite con correlativos por tipo');

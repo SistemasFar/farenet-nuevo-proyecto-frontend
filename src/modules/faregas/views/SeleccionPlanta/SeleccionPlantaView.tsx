@@ -1,16 +1,22 @@
 import { useState, type FormEvent } from 'react';
 import type { PlantaAsignada } from '@/types/auth';
-import bgFarenet from '@/assets/images/farenet1.webp';
-import faregasLogo from '@/assets/images/faregas_logo.png';
+import { ArrowLeft, LoaderCircle, MapPin } from 'lucide-react';
+import { AccesoLayout } from '../../components/ui/AccesoLayout';
+import { Alert } from '../../components/ui/Alert';
+import { Button } from '../../components/ui/Button';
+import { ListaSedes } from '../../components/ui/ListaSedes';
 
 interface SeleccionPlantaViewProps {
   plantas: PlantaAsignada[];
+  /** Nombre real de la persona que acaba de iniciar sesión. */
+  nombreUsuario?: string;
   onConfirmPlanta: (plantaKey: string) => Promise<void> | void;
   onCancel: () => void;
 }
 
 export function SeleccionPlantaView({
   plantas,
+  nombreUsuario,
   onConfirmPlanta,
   onCancel
 }: SeleccionPlantaViewProps) {
@@ -41,106 +47,30 @@ export function SeleccionPlantaView({
     }
   };
 
+  const saludo = nombreUsuario ? <>Hola, <strong>{nombreUsuario}</strong>. </> : null;
   return (
-    <div
-      className="faregas-screen relative flex min-h-[100dvh] w-full items-center justify-center overflow-y-auto bg-cover bg-[position:55%_center] bg-no-repeat px-3 py-5 sm:px-4 sm:py-8"
-      style={{ backgroundImage: `url(${bgFarenet})` }}
-    >
-      <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]"></div>
+    <AccesoLayout titulo={unicaPlanta ? 'Tu sede asignada' : 'Selecciona tu sede'}
+      subtitulo={<>{saludo}{unicaPlanta ? 'Ingresarás a FAREGAS con esta sede.' : 'Elige dónde vas a trabajar en esta sesión.'}</>}>
+      <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-5">
+        {plantas.length === 0 && <Alert tipo="error">No tienes sedes asignadas en FAREGAS. Pide a un administrador que te asigne una.</Alert>}
+        {error && <Alert tipo="error">{error}</Alert>}
 
-      <div className="relative z-10 flex w-full max-w-md flex-col items-center">
-        <div className="mb-4 w-full text-center sm:mb-5">
-          <img
-            src={faregasLogo}
-            alt="FARE GAS"
-            className="mx-auto h-auto w-[min(82vw,420px)] max-w-full select-none drop-shadow-[0_5px_8px_rgba(0,0,0,0.55)]"
-          />
+        {unicaPlanta ? (
+          <p className="fg-sede fg-sede-unica"><MapPin aria-hidden="true" size={20} className="shrink-0" />{unicaPlanta.nombre}</p>
+        ) : plantas.length > 1 ? (
+          <ListaSedes sedes={plantas} seleccionada={selectedKeyValido} disabled={loading} onElegir={(key) => { setSelectedKey(key); setError(null); }} />
+        ) : null}
 
-          <h1 className="mt-3 text-lg font-bold tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)] sm:text-xl">
-            {unicaPlanta ? 'Sede asignada' : 'Seleccionar Sede'}
-          </h1>
+        <div className="space-y-2">
+          <Button type="submit" variante="destacado" disabled={loading || !selectedKeyValido} className="fg-acceso-boton">
+            {loading && <LoaderCircle aria-hidden="true" size={20} className="animate-spin" />}
+            {loading ? 'Ingresando…' : 'Confirmar sede'}
+          </Button>
+          <button type="button" onClick={onCancel} disabled={loading} className="fg-acceso-enlace">
+            <ArrowLeft aria-hidden="true" size={18} />Volver al inicio de sesión
+          </button>
         </div>
-
-        <div className="w-full rounded-2xl border border-white/20 bg-slate-950/35 p-4 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] backdrop-blur-md sm:p-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <p className="text-center text-sm font-medium leading-5 text-slate-100 drop-shadow-sm">
-              {unicaPlanta
-                ? 'Ingresarás a FAREGAS con la siguiente sede.'
-                : 'Elige la sede desde la que vas a operar en esta sesión.'}
-            </p>
-
-            {plantas.length === 0 && (
-              <div className="rounded bg-red-500/20 backdrop-blur-sm p-3 text-center border-l-4 border-red-500">
-                <p className="text-xs font-semibold text-red-200">
-                  No tienes sedes asignadas para FAREGAS. Contacta con un administrador.
-                </p>
-              </div>
-            )}
-
-            {error && (
-              <div className="rounded bg-red-500/20 backdrop-blur-sm p-3 text-center border-l-4 border-red-500">
-                <p className="text-xs font-semibold text-red-200">
-                  {error}
-                </p>
-              </div>
-            )}
-
-            {unicaPlanta ? (
-              <div className="flex min-h-12 w-full items-center justify-center rounded-lg border border-white/20 bg-white/15 px-4 py-3 text-center">
-                <p className="text-base font-bold text-white">{unicaPlanta.nombre}</p>
-              </div>
-            ) : plantas.length > 1 ? (
-              <div>
-                <select
-                  value={selectedKeyValido}
-                  disabled={loading}
-                  onChange={(e) => {
-                    setSelectedKey(e.target.value);
-                    setError(null);
-                  }}
-                  className="min-h-12 w-full cursor-pointer appearance-none rounded-lg border border-white/20 bg-slate-900/70 px-4 py-3 text-base text-white outline-none transition focus:border-amber-300 focus:ring-2 focus:ring-amber-300/30 disabled:opacity-50"
-                  style={{ colorScheme: 'dark' }}
-                >
-                  <option value="" className="text-slate-800 bg-white">
-                    -- Seleccionar Sede --
-                  </option>
-
-                  {plantas.map((planta) => (
-                    <option
-                      key={planta.key}
-                      value={planta.key}
-                      className="text-slate-800 bg-white"
-                    >
-                      {planta.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            <div className="space-y-2 pt-2">
-              <button
-                type="submit"
-                disabled={loading || plantas.length === 0}
-                className="min-h-12 w-full rounded-xl bg-gold-3d px-4 py-3 text-base font-black tracking-wide shadow-lg transition disabled:opacity-50"
-              >
-                {loading
-                  ? (unicaPlanta ? 'Iniciando...' : 'Confirmando...')
-                  : (unicaPlanta ? 'Iniciar Sesión' : 'Confirmar Sede')}
-              </button>
-
-              <button
-                type="button"
-                onClick={onCancel}
-                disabled={loading}
-                className="min-h-11 w-full rounded-lg px-3 py-2 text-center text-sm text-slate-200 underline underline-offset-4 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
-              >
-                ← Volver al Login
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+      </form>
+    </AccesoLayout>
   );
 }

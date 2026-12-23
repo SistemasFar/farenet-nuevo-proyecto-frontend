@@ -157,7 +157,7 @@ describe('FaregasNotificationBell', () => {
     expect(container.querySelector('h3')).toBeTruthy();
   });
 
-  it('6. muestra punto rojo cuando hay notificaciones sin leer', async () => {
+  it('6. muestra el contador cuando hay notificaciones sin leer', async () => {
     vi.mocked(fetch).mockImplementation((url: RequestInfo | URL) => {
       const u = String(url);
       if (u.includes('/sin-leer')) {
@@ -190,8 +190,7 @@ describe('FaregasNotificationBell', () => {
     await act(async () => {
       await esperar(250);
     });
-    const punto = container.querySelector('span[class*="bg-red-500"]');
-    expect(punto).toBeTruthy();
+    expect(container.querySelector('.fg-contador')?.textContent).toBe('1');
   });
 
   it('7. cierra el panel al hacer clic fuera de la campana', async () => {

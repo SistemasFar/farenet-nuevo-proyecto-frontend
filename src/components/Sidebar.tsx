@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import {
-  BadgePercent, Building2, Car, ClipboardCheck, ClipboardList, House, LayoutDashboard, ListOrdered, Receipt, ReceiptText, Settings, User, Users,
-  Wallet, Warehouse, X, type LucideIcon,
+  Boxes, Building2, Car, ChartColumn, ClipboardCheck, FileSearch, House, ListOrdered, PanelLeftClose, PanelLeftOpen, Receipt, ReceiptText, Settings,
+  Tag, User, Users, Wallet, X, type LucideIcon,
 } from 'lucide-react';
-import faregasLogo from '@/assets/images/faregas_logo.png';
+import faregasLogo from '@/assets/images/faregas_logo_transparente.png';
 import { puedeAbrirConfiguracionFaregas } from '../modules/faregas/utils/configuracion-permisos';
 import { puedeAbrirChipsFaregas } from '../modules/faregas/utils/chips-permisos';
 import { puedeAbrirFacturacionFaregas } from '../modules/faregas/utils/facturacion-permisos';
@@ -26,6 +26,8 @@ interface SidebarProps {
   isFaregas?: boolean;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  fijo: boolean;
+  onAlternarFijo: () => void;
 
   onMouseEnterSidebar: () => void;
   onMouseLeaveSidebar: () => void;
@@ -33,7 +35,7 @@ interface SidebarProps {
 
 const menuItems: MenuItem[] = [
   { key: 'inicio', path: '/inicio', label: 'Inicio', permisos: [], icono: House },
-  { key: 'dashboard', path: '/dashboard', label: 'Dashboard', permisos: ['MENU_DASHBOARD'], icono: LayoutDashboard },
+  { key: 'dashboard', path: '/dashboard', label: 'Dashboard', permisos: ['MENU_DASHBOARD'], icono: ChartColumn },
   { key: 'inspecciones', path: '/inspecciones', label: 'Inspecciones', permisos: ['LISTA_INSPECCION', 'VER_INSPECCION', 'CREAR_INSPECCION'], icono: ClipboardCheck },
   { key: 'personas', path: '/maestros/personas', label: 'Personas', permisos: ['EDITAR_PERSONA'], icono: User },
   { key: 'vehiculos', path: '/maestros/vehiculos', label: 'Vehículos', permisos: ['EDITAR_VEHICULO'], icono: Car },
@@ -42,9 +44,9 @@ const menuItems: MenuItem[] = [
   { key: 'recibos', path: '/maestros/recibos', label: 'Recibos', permisos: ['WEB_REPORTE_SUNAT'], icono: Receipt },
   { key: 'usuarios', path: '/maestros/usuarios', label: 'Usuarios', permisos: ['EDITAR_MAESTRO'], icono: Users },
   { key: 'empresas', path: '/maestros/empresas', label: 'Empresas', permisos: ['EDITAR_MAESTRO'], icono: Building2 },
-  { key: 'descuentos', path: '/maestros/descuentos', label: 'Descuentos', permisos: ['EDITAR_MAESTRO'], icono: BadgePercent },
-  { key: 'auditoria', path: '/auditoria', label: 'Auditoría', permisos: ['EDITAR_MAESTRO'], icono: ClipboardList },
-  { key: 'chips', path: '/chips', label: 'Inventario', permisos: ['MENU_CHIPS', 'CHIPS_VER'], icono: Warehouse },
+  { key: 'descuentos', path: '/maestros/descuentos', label: 'Descuentos', permisos: ['EDITAR_MAESTRO'], icono: Tag },
+  { key: 'auditoria', path: '/auditoria', label: 'Auditoría', permisos: ['EDITAR_MAESTRO'], icono: FileSearch },
+  { key: 'chips', path: '/chips', label: 'Inventario', permisos: ['MENU_CHIPS', 'CHIPS_VER'], icono: Boxes },
   { key: 'configuracion', path: '/configuracion', label: 'Configuración', permisos: ['MENU_CONFIGURACION'], icono: Settings },
   { key: 'facturacion', path: '/facturacion', label: 'Facturación', permisos: ['MENU_FACTURACION'], icono: ReceiptText },
 ];
@@ -57,6 +59,8 @@ export function Sidebar({
   isFaregas,
   mobileOpen = false,
   onCloseMobile,
+  fijo,
+  onAlternarFijo,
 
   onMouseEnterSidebar,
   onMouseLeaveSidebar
@@ -138,13 +142,13 @@ export function Sidebar({
     <aside
       onMouseEnter={onMouseEnterSidebar}
       onMouseLeave={onMouseLeaveSidebar}
-      className={`fixed inset-y-0 left-0 z-50 flex h-full w-[min(82vw,300px)] flex-col overflow-hidden fg-menu border-r px-4 shadow-2xl transition-[transform,width,padding] duration-300 ease-in-out md:relative md:z-auto md:h-full md:translate-x-0 md:shadow-xl ${
+      className={`fixed inset-y-0 left-0 z-50 flex h-full w-[min(82vw,300px)] flex-col overflow-hidden fg-menu px-3 shadow-2xl transition-[transform,width,padding] duration-300 ease-in-out md:relative md:z-auto md:h-full md:translate-x-0 md:shadow-none ${
         mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full md:visible'
       } ${
-        collapsed ? 'md:w-[76px] md:px-2' : 'md:w-[260px] md:px-4'
+        collapsed ? 'md:w-[76px] md:px-2' : 'md:w-[248px] md:px-2'
       }`}
     >
-      <div className="relative flex min-h-[76px] items-center justify-center border-b border-white/15 px-2 pb-4 pt-5">
+      <div className="relative flex min-h-[108px] items-center justify-center px-2">
         <Link
           to={isFaregas ? rutaLogoFaregas : '/inicio'}
           onClick={onCloseMobile}
@@ -154,8 +158,8 @@ export function Sidebar({
           {!showExpandedContent ? (
             isFaregas ? (
               // La llama del mismo logotipo: contraído no entra completo.
-              <span aria-hidden="true" className="block h-10 w-7 rounded-md bg-no-repeat"
-                style={{ backgroundImage: `url(${faregasLogo})`, backgroundSize: 'auto 40px', backgroundPosition: '-115px 0' }} />
+              <span aria-hidden="true" className="block h-10 w-[25px] bg-no-repeat"
+                style={{ backgroundImage: `url(${faregasLogo})`, backgroundSize: 'auto 40px', backgroundPosition: '-124px 0' }} />
             ) : (
               <div className="h-10 w-10 bg-gold-3d rounded-full flex items-center justify-center font-black text-white text-xl shadow-md select-none">F</div>
             )
@@ -163,7 +167,7 @@ export function Sidebar({
             <img
               src={faregasLogo}
               alt="FAREGAS"
-              className="h-auto w-full max-w-[220px] select-none object-contain drop-shadow-md"
+              className="h-auto w-full max-w-[212px] select-none object-contain"
             />
           ) : (
             <h1 className="text-3xl font-black tracking-tight text-gold-3d font-serif select-none drop-shadow-md">
@@ -183,7 +187,7 @@ export function Sidebar({
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <nav aria-label="Menú principal">
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col gap-1">
             {menuVisible.map((item) => {
               const isActive = activeMenu === item.key;
               const Icono = item.icono;
@@ -198,7 +202,7 @@ export function Sidebar({
                     title={showExpandedContent ? undefined : item.label}
                     className={`fg-menu-enlace ${showExpandedContent ? '' : 'justify-center'}`}
                   >
-                    <Icono aria-hidden="true" size={20} strokeWidth={1.9} className="shrink-0" />
+                    <Icono aria-hidden="true" size={24} strokeWidth={1.9} className="shrink-0" />
                     {showExpandedContent && <span className="truncate">{item.label}</span>}
                   </Link>
                 </li>
@@ -207,6 +211,11 @@ export function Sidebar({
           </ul>
         </nav>
       </div>
+      <button type="button" onClick={onAlternarFijo} aria-pressed={fijo} className={`fg-menu-fijar ${showExpandedContent ? '' : 'justify-center'}`}
+        aria-label={fijo ? 'Contraer menú' : 'Dejar el menú abierto'} title={fijo ? 'Contraer menú' : 'Dejar el menú abierto'}>
+        {fijo ? <PanelLeftClose aria-hidden="true" size={20} /> : <PanelLeftOpen aria-hidden="true" size={20} />}
+        {showExpandedContent && <span className="truncate">{fijo ? 'Contraer menú' : 'Dejar abierto'}</span>}
+      </button>
     </aside>
   );
 }

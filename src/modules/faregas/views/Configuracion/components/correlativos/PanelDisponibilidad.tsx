@@ -1,3 +1,4 @@
+import { NOMBRES_DG } from '../../../../utils/correlativo-dg';
 import { useCallback, useState } from 'react';
 import { faregasCorrelativosSedeApi as api } from '../../../../services/faregas-correlativos-sede.api';
 import { MIXTO } from '../../../../services/faregas-correlativos-sede.api';
@@ -15,13 +16,12 @@ export function PanelDisponibilidad({ plantaKey, destacar, version, seleccionar 
 
   const [serieFiltro, setSerieFiltro] = useState(destacar ?? '');
   const [estado, setEstado] = useState('');
-  const categorias = [['22', 'Hojas GNV'], ['39', 'Hojas Conformidad'], ['41', 'Hojas GLP']];
   // Solo la sede elegida, aunque la respuesta trajera otras.
-  const filas = (datos || []).filter(sede => sede.plantaKey === plantaKey).flatMap(sede => categorias.map(([codigo, producto]) => {
+  const filas = (datos || []).filter(sede => sede.plantaKey === plantaKey).flatMap(sede => Object.keys(NOMBRES_DG).map((codigo) => {
     const dato = sede.series.find(item => item.serie === codigo);
     const hojas = dato?.hojas.disponibles ?? 0;
     const nivel = nivelHojas(hojas);
-    return { sede, codigo, producto, dato, hojas, nivel } as const;
+    return { sede, codigo, dato, hojas, nivel } as const;
   })).filter(fila => (!serieFiltro || fila.codigo === serieFiltro) && (!estado || fila.nivel === estado));
 
   // Una sede que aún no recibe por tipo sigue emitiendo de su rango histórico: se informa para no leer "Agotado" como falta de números.
@@ -34,10 +34,10 @@ export function PanelDisponibilidad({ plantaKey, destacar, version, seleccionar 
   return (
     <div className="space-y-6">
       <div className="fg-filtros flex flex-wrap gap-3">
-        <Etiqueta texto="Código DG">
+        <Etiqueta texto="Tipo de correlativo">
           <select value={serieFiltro} onChange={e => { setSerieFiltro(e.target.value); seleccionar?.(e.target.value); }} className={campo}>
             <option value="">Todos</option>
-            {categorias.map(([codigo, producto]) => <option key={codigo} value={codigo}>DG-{codigo} {producto}</option>)}
+            {Object.entries(NOMBRES_DG).map(([codigo, nombre]) => <option key={codigo} value={codigo}>{nombre}</option>)}
           </select>
         </Etiqueta>
         <Etiqueta texto="Disponibilidad de hojas">
@@ -47,17 +47,17 @@ export function PanelDisponibilidad({ plantaKey, destacar, version, seleccionar 
           </select>
         </Etiqueta>
       </div>
-      <Tabla columnas={['Sede', 'Código', 'Producto', 'Entradas', 'Salidas', 'Correlativos', 'Hojas', 'Stickers', 'Estado']}
+      <Tabla columnas={['Sede', 'Tipo', 'Entradas', 'Salidas', 'Correlativos', 'Hojas', 'Stickers', 'Estado']}
         cargando={cargando} error={error} filas={filas.length} vacio="No hay inventario con esos filtros.">
-        {filas.map(({ sede, codigo, producto, dato, hojas, nivel }) => {
+        {filas.map(({ sede, codigo, dato, hojas, nivel }) => {
           const estilo = CLASES_NIVEL[nivel];
           const elegida = codigo === destacar;
-          return <tr key={sede.plantaKey + '-' + codigo} aria-selected={elegida} aria-label={'DG-' + codigo + ' ' + (dato?.nombre || producto)}
+          return <tr key={sede.plantaKey + '-' + codigo} aria-selected={elegida} aria-label={NOMBRES_DG[codigo]}
             tabIndex={0} title="Ver el Kardex de este código"
             onClick={() => seleccionar?.(codigo, true)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seleccionar?.(codigo, true); } }}
             className={`cursor-pointer border-b border-white ${estilo.fila} ${elegida ? 'font-semibold outline outline-2 -outline-offset-2 outline-fg-azul' : ''}`}>
-            <td>{sede.sede}</td><td>DG-{codigo}</td><td>{producto}</td>
+            <td>{sede.sede}</td><td className="whitespace-nowrap font-semibold">{NOMBRES_DG[codigo]}</td>
             <td>{dato?.recibidos ?? 0}</td><td>{dato?.consumidos ?? 0}</td><td>{dato?.disponibles ?? 0}</td>
             <td>{hojas}</td><td>{dato?.stickers.disponibles ?? 0}</td>
             <td><span className={`inline-flex items-center gap-1.5 font-semibold ${estilo.texto}`}><span className={`h-2 w-2 rounded-full ${estilo.punto}`} />{estilo.etiqueta}</span></td>
@@ -67,7 +67,7 @@ export function PanelDisponibilidad({ plantaKey, destacar, version, seleccionar 
       {historicas.length > 0 && (
         <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {historicas.map(h => `${h.sede}: quedan ${h.quedan} números del rango histórico`).join(' · ')}. Estas sedes siguen emitiendo
-          de ese rango hasta su primera recepción por tipo, que las cambia solas a DG-22, DG-39 y DG-41.
+          de ese rango hasta su primera recepción por tipo, que las cambia solas a {Object.values(NOMBRES_DG).join(', ')}.
         </p>
       )}
     </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { X, type LucideIcon } from 'lucide-react';
 import { MIXTO, type CatalogoCorrelativos, type FiltrosCorrelativos } from '../../../../services/faregas-correlativos-sede.api';
 import { botonPeligro, botonPrimario, botonSecundario, campo, nombreSerie } from './utilidades';
 import { FormField as Etiqueta } from '../../../../components/ui/FormField';
@@ -8,10 +9,10 @@ export { DataTable as Tabla } from '../../../../components/ui/DataTable';
 
 export function FiltroTipo({ catalogo, valor, onChange }: { catalogo: CatalogoCorrelativos; valor?: string; onChange: (v: string) => void }) {
   return (
-    <Etiqueta texto="Tipo de certificado">
+    <Etiqueta texto="Tipo de correlativo">
       <select value={valor || ''} onChange={(e) => onChange(e.target.value)} className={campo}>
         <option value="">Todos</option>
-        {catalogo.tipos.map((t) => <option key={t.clave} value={t.codigo}>{nombreSerie(t.codigo, t.nombre)}</option>)}
+        {catalogo.tipos.map((t) => <option key={t.clave} value={t.codigo}>{nombreSerie(t.codigo)}</option>)}
         <option value={MIXTO}>Mixto histórico</option>
       </select>
     </Etiqueta>
@@ -39,20 +40,27 @@ export function Paginador({ pagina, limite, total, onChange }: { pagina: number;
   );
 }
 
-export function Modal({ titulo, guardando, textoGuardar, onCerrar, onGuardar, children, peligro = false, soloLectura = false, bloqueado = false }: {
-  peligro?: boolean; soloLectura?: boolean; bloqueado?: boolean; titulo: string; guardando: boolean; textoGuardar: string; onCerrar: () => void; onGuardar: () => void; children: ReactNode;
+/** Ventana de la gestión de correlativos. `icono` y `detalle` completan la cabecera azul. */
+export function Modal({ icono: Icono, detalle, ancha = false, titulo, guardando, textoGuardar, onCerrar, onGuardar, children, peligro = false, soloLectura = false, bloqueado = false }: {
+  icono?: LucideIcon; detalle?: string; ancha?: boolean; peligro?: boolean; soloLectura?: boolean; bloqueado?: boolean; titulo: string; guardando: boolean; textoGuardar: string; onCerrar: () => void; onGuardar: () => void; children: ReactNode;
 }) {
   return (
     <div className="fg-modal fixed inset-0 z-50">
       <form role="dialog" aria-label={titulo} noValidate onSubmit={(e) => { e.preventDefault(); onGuardar(); }}
-        className="fg-modal-panel max-w-xl">
+        className={`fg-modal-panel ${ancha ? 'max-w-2xl' : 'max-w-xl'}`}>
         <div className="fg-modal-cabecera">
-          <h2 className="text-xl font-bold text-slate-800">{titulo}</h2>
-          <button type="button" aria-label="Cerrar" disabled={guardando} onClick={onCerrar} className="text-xl font-bold text-slate-400 hover:text-slate-600">&times;</button>
+          <div className="flex min-w-0 items-center gap-3">
+            {Icono && <span className="fg-modal-icono"><Icono aria-hidden="true" size={24} /></span>}
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold text-slate-800">{titulo}</h2>
+              {detalle && <p className="text-sm">{detalle}</p>}
+            </div>
+          </div>
+          <button type="button" aria-label="Cerrar" disabled={guardando} onClick={onCerrar} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><X aria-hidden="true" size={20} /></button>
         </div>
         <div className="fg-modal-cuerpo space-y-4">{children}</div>
         <div className="fg-modal-pie">
-          <button type="button" disabled={guardando} onClick={onCerrar} className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50">{soloLectura ? 'Volver' : 'Cancelar'}</button>
+          <button type="button" disabled={guardando} onClick={onCerrar} className={botonSecundario}>{soloLectura ? 'Volver' : 'Cancelar'}</button>
           {!soloLectura && <button type="submit" disabled={guardando || bloqueado} className={peligro ? botonPeligro : botonPrimario}>{guardando ? 'Guardando...' : textoGuardar}</button>}
         </div>
       </form>

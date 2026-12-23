@@ -23,7 +23,7 @@ const ESTADOS: Record<EstadoRecepcion, { texto: string; clases: string }> = {
 };
 
 const COLUMNAS_EXCEL = [
-  { key: 'sede', header: 'Sede', width: 22 }, { key: 'tipo', header: 'Tipo de certificado', width: 30 }, { key: 'dg', header: 'Código DG', width: 12 },
+  { key: 'sede', header: 'Sede', width: 22 }, { key: 'tipo', header: 'Tipo de correlativo', width: 30 }, { key: 'dg', header: 'Código DG', width: 12 },
   { key: 'fecha', header: 'Fecha de recepción', width: 18 },
   { key: 'desde', header: 'Número inicial', width: 14 }, { key: 'hasta', header: 'Número final', width: 14 }, { key: 'cantidad', header: 'Cantidad', width: 10 },
   { key: 'restantes', header: 'Sin entregar', width: 12 }, { key: 'inutilizados', header: 'Inutilizados', width: 12 },
@@ -44,11 +44,11 @@ function DisponibleEnCentral({ version }: { version: number }) {
   return (
     <section className="space-y-2" aria-label="Disponible en el Almacén central">
       <h3 className="font-semibold">Disponible en el Almacén central</h3>
-      <Tabla columnas={['Tipo de certificado', ...CLAVES.map((r) => RECURSOS[r]), 'Rangos disponibles']}
+      <Tabla columnas={['Tipo de correlativo', ...CLAVES.map((r) => RECURSOS[r]), 'Rangos disponibles']}
         cargando={cargando} error={error} vacio="No hay tipos de certificado con numeración." filas={series.length}>
         {series.map((s) => (
           <tr key={s.serie} className="border-b border-slate-100">
-            <td className="p-3 font-bold">{nombreSerie(s.serie, s.nombre)}</td>
+            <td className="p-3 font-bold">{nombreSerie(s.serie)}</td>
             {CLAVES.map((r) => <td key={r} className={`p-3 ${s.central[r] ? 'font-bold' : 'text-slate-400'}`}>{s.central[r]}</td>)}
             <td className="p-3 font-mono text-xs">{s.tramos.map((t) => rango(t.desde, t.hasta)).join(', ') || '-'}</td>
           </tr>
@@ -70,7 +70,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
     try {
       const { filas, total } = await api.recepciones({ ...filtros, plantaKey, pagina: 1, limite: LIMITE_EXPORTACION });
       exportarExcel(nombreArchivo('Recepciones_Correlativos', ...filtrosArchivo(filtros, plantaKey, catalogo)), 'Recepciones', COLUMNAS_EXCEL, filas.map((r) => ({
-        sede: r.sede, tipo: r.serie === MIXTO ? 'Mixto histórico' : r.tipoNombre, dg: r.serie === MIXTO ? '' : r.serie,
+        sede: r.sede, tipo: nombreSerie(r.serie), dg: r.serie === MIXTO ? '' : r.serie,
         fecha: fechaCorta(r.fechaRecepcion), responsable: r.responsable, desde: r.rangoInicio, hasta: r.rangoFin, cantidad: r.cantidad,
         restantes: r.restantes, inutilizados: r.inutilizados, hojas: r.hojas, stickers: r.stickers, estado: ESTADOS[r.estado].texto,
         archivado: r.archivadoEn ? fechaHora(r.archivadoEn) : '', motivo: motivoRetiro(r),
@@ -112,7 +112,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
         {datos?.filas.map((r) => (
           <tr key={r.id} className="border-b border-slate-100">
             <td className="p-3 font-bold">{r.sede}</td>
-            <td className="p-3">{nombreSerie(r.serie, r.tipoNombre)}</td>
+            <td className="p-3">{nombreSerie(r.serie)}</td>
             <td className="p-3 text-xs">{fechaCorta(r.fechaRecepcion)}</td>
             <td className="whitespace-nowrap p-3 font-mono font-bold text-fg-azul">{r.rangoInicio} - {r.rangoFin}</td>
             <td className="p-3">{r.cantidad}</td>

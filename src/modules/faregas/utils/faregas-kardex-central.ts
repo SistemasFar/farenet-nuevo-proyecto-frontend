@@ -1,4 +1,5 @@
 import type { MovimientoCentral, SerieCentral } from '../services/faregas-correlativos-sede.api';
+import { nombreCorrelativo } from './correlativo-dg';
 import type { ExcelCellValue, ExcelColumn, ExcelSheetDefinition } from './exportar-excel';
 
 /** Kardex de certificados del Almacén central: una hoja por tipo, con las columnas del control en Excel que ya se usaba. */
@@ -30,8 +31,8 @@ export const hojasKardexCentral = (series: SerieCentral[], movimientos: Movimien
 
   const filas: Fila[] = Array.from({ length: Math.max(ingresos.length, despachos.length) }, (_, i) => ({ ...ingresos[i], ...despachos[i] }));
   return {
-    name: `DG-${serie.serie} ${serie.nombre}`,
-    title: `KARDEX DE CERTIFICADOS DG-${serie.serie} ${serie.nombre}`.toUpperCase(),
+    name: nombreCorrelativo(serie.serie),
+    title: `KARDEX DE CORRELATIVOS ${nombreCorrelativo(serie.serie)}`,
     metadata: [
       ['Ingreso Proveedor', serie.ingresos.CORRELATIVO], ['Distribución Sedes', serie.distribuidos.CORRELATIVO], ['Stock Almacén', serie.central.CORRELATIVO],
     ],

@@ -17,9 +17,10 @@ import { estadoCertificadoPanel, estadoComprobantePanel } from '../../utils/docu
 import { fechaFiscalEsAnteriorALima, fechaFiscalEsHoyLima, milisegundosHastaMedianocheLima, obtenerFechaHoyLima, parsearFechaFiscal } from '../../utils/fecha-fiscal-dia';
 import { resolverFechaEvaluacionNotaCreditoPanel, usaFechaSimuladaNotaCreditoDG41000444 } from './nota-credito-simulacion';
 import { IconButton } from '../../components/ui/IconButton';
-import { ClipboardList, Copy, Plus, Search } from 'lucide-react';
+import { Copy, FileSearch, Plus, Search } from 'lucide-react';
+import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
-import { MetricCard } from '../../components/ui/MetricCard';
+import { Paginacion } from '../components/Paginacion';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge, type TonoEstado } from '../../components/ui/StatusBadge';
 
@@ -138,9 +139,11 @@ const tonoEstado = (valor?: string | null): TonoEstado => {
   return 'neutro';
 };
 
-function BadgeEstado({ value }: { value?: string | null }) {
+/** `base` es el color de la columna: azul para el comprobante y ámbar para el certificado. Lo anulado o rechazado va siempre en rojo. */
+function BadgeEstado({ value, base }: { value?: string | null; base?: TonoEstado }) {
   const texto = normalizarTexto(value)?.toLowerCase();
-  return <StatusBadge tono={tonoEstado(value)}>{texto && texto.charAt(0).toUpperCase() + texto.slice(1)}</StatusBadge>;
+  const tono = tonoEstado(value);
+  return <StatusBadge tono={base && tono !== 'error' && tono !== 'nc' ? base : tono}>{texto && texto.charAt(0).toUpperCase() + texto.slice(1)}</StatusBadge>;
 }
 
 const PASO_PANEL: Record<string, string> = {
@@ -176,6 +179,18 @@ const formatearFechaHoraLima = (valor?: string | null): string => {
   const part = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value || '';
   return `${part('day')}/${part('month')}/${part('year')}, ${part('hour')}:${part('minute')}:${part('second')}`;
 };
+
+/** Fecha arriba y hora debajo: la emisión si está emitido, o la creación del registro. */
+function FechaPanel({ item }: { item: BorradorPanel }) {
+  const emitido = item.estado === 'EMITIDO';
+  if (emitido && !item.fechaHoraEmision && item.fechaEmision) {
+    return <>{item.fechaEmision}<span className="block">Hora sin registro</span></>;
+  }
+  const [fecha, hora] = formatearFechaHoraLima(emitido ? item.fechaHoraEmision : item.fechaCreacion).split(', ');
+  return <>{fecha}<span className="block">{hora?.slice(0, 5)}</span></>;
+}
+
+const SinAccion = () => <span aria-hidden="true" className="fg-sin-accion">–</span>;
 
 const obtenerFechaLocal = () => {
   const ahora = new Date();
@@ -433,7 +448,6 @@ export function InicioView() {
   const { plantaKey: plantaSeleccionada, permisos } = useOutletContext<MainLayoutContext>();
   // La visibilidad depende del permiso asignado al perfil, nunca del nombre
   // del perfil: así el acceso se puede restringir luego desde Configuración.
-  const tienePermisoNotaCredito = permisos.includes('FAREGAS_NOTA_CREDITO');
   const puedeVerSolicitudes = permisos.includes('FAREGAS_SOLICITUD_VER') || permisos.includes('FAREGAS_SOLICITUD_ADMINISTRAR');
   const [borradores, setBorradores] = useState<BorradorPanel[]>([]);
   const [loading, setLoading] = useState(false);
@@ -571,27 +585,6 @@ export function InicioView() {
     setPage(1);
     cargarInspecciones(1, nuevoPageSize);
   };
-
-  const irPaginaAnterior = () => {
-    if (page <= 1) return;
-
-    const nuevaPagina = page - 1;
-    setPage(nuevaPagina);
-    cargarInspecciones(nuevaPagina, pageSize);
-  };
-
-  const irPaginaSiguiente = () => {
-    if (page >= totalPages) return;
-
-    const nuevaPagina = page + 1;
-    setPage(nuevaPagina);
-    cargarInspecciones(nuevaPagina, pageSize);
-  };
-
-  const registroInicio =
-    total === 0 ? 0 : (page - 1) * pageSize + 1;
-
-  const registroFin = Math.min(page * pageSize, total);
 
   const obtenerFacturacion = async (certificadoId: number): Promise<FacturacionFaregas | null> => {
     const response = await faregasCertificadosApi.obtenerFacturacion(certificadoId);
@@ -760,148 +753,79 @@ export function InicioView() {
 
   return (
     <div className="space-y-4 pb-8">
-      <PageHeader titulo="Panel principal de operación" descripcion="Nuevos registros de certificados" />
+      <PageHeader titulo="Panel principal de operación" />
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="flex flex-wrap gap-3 sm:gap-4">
+        <Button tamano="grande" icono={Plus} onClick={() => navigate('/faregas/certificados/nuevo')}>Nuevo certificado</Button>
+        <Button tamano="grande" variante="destacado" icono={Copy} onClick={() => setMostrarDuplicado(true)}>Nuevo duplicado</Button>
+        {puedeVerSolicitudes && (
+          <Button tamano="grande" variante="secundario" icono={FileSearch} onClick={() => navigate('/faregas/auditoria/solicitudes')}>Solicitudes para revisión</Button>
+        )}
+      </div>
+
+      <form className="fg-busqueda" onSubmit={(e) => { e.preventDefault(); aplicarFiltros(); }}>
+        <div className="fg-buscador fg-busqueda-texto">
+          <Search aria-hidden="true" size={24} />
           <input
             type="text"
+            aria-label="Buscar"
             value={filtros.busqueda}
             onChange={(e) => handleFiltroChange('busqueda', e.target.value)}
-            placeholder="Buscar por placa, N° de certificado, propietario o cliente facturado"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul md:col-span-2"
+            placeholder="Buscar por N° de certificado, placa, propietario o facturado a"
           />
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-gray-500">Desde</span>
-            <input
-              type="date"
-              value={filtros.fechaDesde}
-              max={filtros.fechaHasta || undefined}
-              onChange={(e) => handleFiltroChange('fechaDesde', e.target.value)}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-gray-500">Hasta</span>
-            <input
-              type="date"
-              value={filtros.fechaHasta}
-              min={filtros.fechaDesde || undefined}
-              onChange={(e) => handleFiltroChange('fechaHasta', e.target.value)}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul"
-            />
-          </label>
-          <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <Button icono={Search}
-              onClick={aplicarFiltros}
-              disabled={loading || !puedeConsultar}>Buscar</Button>
-            <Button variante="neutro"
-              onClick={limpiarFiltros}
-              disabled={loading}>Limpiar</Button>
-          </div>
         </div>
-      </div>
+        <label className="fg-campo-caja">
+          <span>Fecha desde</span>
+          <input type="date" value={filtros.fechaDesde} max={filtros.fechaHasta || undefined} onChange={(e) => handleFiltroChange('fechaDesde', e.target.value)} />
+        </label>
+        <label className="fg-campo-caja">
+          <span>Fecha hasta</span>
+          <input type="date" value={filtros.fechaHasta} min={filtros.fechaDesde || undefined} onChange={(e) => handleFiltroChange('fechaHasta', e.target.value)} />
+        </label>
+        <Button type="submit" tamano="grande" icono={Search} disabled={loading || !puedeConsultar} className="fg-boton-buscar">Buscar</Button>
+        <Button variante="discreto" tamano="grande" onClick={limpiarFiltros} disabled={loading}>Limpiar</Button>
+      </form>
 
       <AvisoNumeroConsultado busqueda={filtros.busqueda} />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
-        <MetricCard titulo="Total registros" valor={total} />
-
-        <MetricCard titulo="Página actual" valor={<>{page} / {totalPages || 1}</>} />
-
-        <MetricCard titulo="Mostrando" valor={<>{registroInicio}-{registroFin}</>} />
-
-        <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="mb-1 text-xs font-semibold text-gray-500">
-            Registros por página
-          </p>
-          <select
-            value={pageSize}
-            onChange={(e) => cambiarPageSize(Number(e.target.value))}
-            disabled={loading}
-            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 outline-none focus:border-fg-azul"
-          >
+      <div className="fg-resumen">
+        <span><strong>{total}</strong> {total === 1 ? 'registro' : 'registros'}</span>
+        <span>Página <strong>{page}</strong> de <strong>{totalPages || 1}</strong></span>
+        <label>Registros por página:
+          <select value={pageSize} onChange={(e) => cambiarPageSize(Number(e.target.value))} disabled={loading}>
             <option value={10}>10</option>
             <option value={20}>20</option>
             <option value={25}>25</option>
             <option value={50}>50</option>
           </select>
-        </div>
-
-        <div className="col-span-2 flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm lg:col-span-1">
-          <p className="mb-1 text-xs font-semibold text-gray-500">
-            Estado de Certificado
-          </p>
-          <select
-            value={filtros.estado}
-            onChange={(e) => handleFiltroChange('estado', e.target.value)}
-            disabled={loading}
-            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 outline-none focus:border-fg-azul"
-          >
-            <option value="TODOS">Todos los estados</option>
+        </label>
+        <label>Estado de certificado:
+          <select className="sm:min-w-52" value={filtros.estado} onChange={(e) => handleFiltroChange('estado', e.target.value)} disabled={loading}>
+            <option value="TODOS">Todos</option>
             <option value="BORRADOR">Borrador</option>
             <option value="EMITIDO">Emitido</option>
             <option value="ANULADO">Anulado</option>
           </select>
-        </div>
+        </label>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 shadow-sm">
-          {error}
-        </div>
+        <Alert tipo="error">{error}</Alert>
       )}
 
-      <div className="flex flex-col rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="fg-encabezado flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-          <h2 className="faregas-titulo-seccion text-gray-700">Operaciones recientes</h2>
-          <div className="flex flex-wrap justify-end gap-2">
-            {puedeVerSolicitudes && (
-              <Button variante="secundario" icono={ClipboardList}
-                onClick={() => navigate('/faregas/auditoria/solicitudes')}>Solicitudes para revisión</Button>
-            )}
-            <Button variante="destacado" icono={Copy}
-              onClick={() => setMostrarDuplicado(true)}>Nuevo duplicado</Button>
-            <Button icono={Plus}
-              onClick={() => navigate('/faregas/certificados/nuevo')}>Nuevo certificado</Button>
-          </div>
-        </div>
+      <section className="fg-panel">
+        <h2 className="faregas-titulo-seccion">Operaciones recientes</h2>
 
         <div className="flex-1 overflow-x-auto">
-          <table className="hidden md:table min-w-[1180px] w-full border-collapse text-sm">
-            <thead className="bg-gray-50 text-xs font-semibold capitalize text-gray-500">
+          <table className="fg-rejilla hidden min-w-[62rem] w-full md:table">
+            <thead>
               <tr>
-                <th className="px-3 py-3 text-left">
-                  N° Certificado
-                </th>
-                <th className="px-3 py-3 text-left">
-                  Fecha de emisión / creación
-                </th>
-                <th className="px-3 py-3 text-left">
-                  Placa
-                </th>
-                <th className="px-3 py-3 text-left">
-                  Propietario
-                </th>
-                <th className="px-3 py-3 text-left">
-                  Facturado a
-                </th>
-                <th className="px-3 py-3 text-left">
-                  Tipo de Certificado
-                </th>
-                <th className="px-3 py-3 text-left">
-                  Estado comprobante
-                </th>
-                <th className="px-3 py-3 text-left">
-                  Estado certificado
-                </th>
-                <th className="sticky right-0 border-l border-gray-200 bg-gray-50 px-3 py-3 text-center">
-                  Acción
-                </th>
+                {['N° certificado', 'Fecha de emisión', 'Placa', 'Propietario', 'Facturado a', 'Tipo de certificado', 'Estado comprobante', 'Estado certificado', 'Acciones']
+                  .map((columna) => <th key={columna} scope="col">{columna}</th>)}
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody>
               {loading && (
                 <tr>
                   <td
@@ -944,6 +868,10 @@ export function InicioView() {
                   const motivoAccionFiscal = !puedeCrearNota && !puedeSolicitar
                     ? motivoNotaCreditoNoDisponible(ins, permisos, fechaEvaluacionNotaCredito)
                     : null;
+                  const motivoSinAnulacion = solicitudCompletada ? '' : notaCreditoBloquea
+                    ? 'Nota de crédito registrada: operaciones fiscales bloqueadas para este comprobante'
+                    : accionesCongeladas ? 'Anulación en revisión: las acciones tributarias están bloqueadas'
+                      : anulacionBloqueadaPorImporte ? mensajeBloqueoAnulacionCertificado(ins) : '';
                   // Los controles permanecen visibles aunque el resumen todavía no se haya
                   // refrescado. Cada acción vuelve a consultar la facturación completa antes
                   // de abrir/enviar algo, por lo que no debilita la validación tributaria.
@@ -953,7 +881,7 @@ export function InicioView() {
                   return (
                     <tr
                       key={ins.id}
-                      className="cursor-pointer text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-fg-azul"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-fg-azul"
                       onClick={() => abrirRegistro(ins)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' && event.target === event.currentTarget) {
@@ -964,7 +892,7 @@ export function InicioView() {
                       role="link"
                       aria-label={certificadoEditable ? `Continuar borrador ${ins.id}` : `Consultar registro ${ins.id} en solo lectura`}
                     >
-                      <td className={`px-3 py-3 font-semibold whitespace-nowrap text-blue-700`}>
+                      <td className="whitespace-nowrap font-bold">
                         {tieneCertificadoDefinitivo(ins) ? (
                           <>
                             {ins.numeroCertificado}
@@ -978,126 +906,80 @@ export function InicioView() {
                         )}
                         <EtiquetasEsquela item={ins} onAbrir={abrirCertificadoRelacionado} />
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-slate-500" title={ins.estado === 'EMITIDO' ? 'Fecha y hora de emisión del certificado' : 'Fecha de creación del registro'}>
-                        {ins.estado === 'EMITIDO' ? (
-                          ins.fechaHoraEmision ? (
-                            formatearFechaHoraLima(ins.fechaHoraEmision)
-                          ) : ins.fechaEmision ? (
-                            <span>
-                              {ins.fechaEmision}
-                              <span className="block text-[11px] text-slate-400">Hora sin registro</span>
-                            </span>
-                          ) : (
-                            '-'
-                          )
-                        ) : (
-                          <span>
-                            {formatearFecha(ins.fechaCreacion)}
-                            <span className="block text-[11px] text-slate-400">Creación</span>
-                          </span>
-                        )}
+                      <td title={ins.estado === 'EMITIDO' ? 'Fecha y hora de emisión del certificado' : 'Fecha de creación del registro'}>
+                        <FechaPanel item={ins} />
                       </td>
-                      <td className="px-3 py-3 font-bold whitespace-nowrap">
+                      <td className="whitespace-nowrap">
                         {normalizarTexto(ins.placa)}
                       </td>
-                      <td className="px-3 py-3 min-w-[170px]">
-                        <span className="block font-semibold text-slate-800">
+                      <td>
+                        <span className="block">
                           {normalizarTexto(ins.propietarioNombre || ins.clienteNombre)}
                         </span>
                         <span className="block text-xs text-slate-500">
                           {formatearDocumento(ins.propietarioTipoDocumento, ins.propietarioDocumento || ins.clienteDocumento)}
                         </span>
                       </td>
-                      <td className="px-3 py-3 min-w-[170px]">
-                        <span className="block font-semibold text-slate-800">
+                      <td>
+                        <span className="block">
                           {normalizarTexto(ins.facturacionNombre)}
                         </span>
                         <span className="block text-xs text-slate-500">
                           {formatearDocumento(ins.facturacionTipoDocumento, ins.facturacionDocumento)}
                         </span>
                       </td>
-                      <td className="px-3 py-3 min-w-[150px]">
+                      <td>
                         {nombreTipoCertificadoPanel(ins)}
                       </td>
 
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <BadgeEstado value={estadoComprobantePanel(ins)} />
+                      <td className="whitespace-nowrap">
+                        <BadgeEstado value={estadoComprobantePanel(ins)} base="info" />
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <BadgeEstado value={estadoCertificadoPanel(ins)} />
+                      <td className="whitespace-nowrap">
+                        <BadgeEstado value={estadoCertificadoPanel(ins)} base="aviso" />
                       </td>
-                      <td className="sticky right-0 min-w-[180px] border-l border-gray-200 bg-white px-3 py-3 whitespace-nowrap text-center align-middle" onClick={(event) => event.stopPropagation()}>
-                        <div className="flex h-full flex-wrap items-center justify-center gap-1.5">
-                          {notaCreditoExiste(ins) && (
-                            <BadgeEstado value={ins.estadoNotaCredito} />
-                          )}
-                          {notaCreditoBloquea && (
-                            <IconButton accion="anular"
-                              disabled
-                              title="Nota de crédito registrada: operaciones fiscales bloqueadas para este comprobante" />
-                          )}
-                          {puedeVerComprobante && (
-                            <IconButton accion="documento"
-                              disabled={accionEnProceso === ins.id}
-                              onClick={() => void verComprobante(ins.id)}
-                              title="Ver PDF fiscal original de NubeFact"
-                              aria-label="Ver PDF fiscal original de NubeFact" />
-                          )}
-                          {puedeVerNotaCredito && ins.notaCreditoId && (
-                            <IconButton accion="verNotaCredito"
-                              disabled={accionEnProceso === ins.id}
+                      <td onClick={(event) => event.stopPropagation()}>
+                        <div className="fg-acciones">
+                          {tieneCertificadoDefinitivo(ins)
+                            ? <IconButton accion="ver" title="Ver certificado" onClick={() => abrirRegistro(ins)} />
+                            : <SinAccion />}
+                          {puedeVerComprobante
+                            ? <IconButton accion="documento" disabled={accionEnProceso === ins.id} onClick={() => void verComprobante(ins.id)}
+                                title="Ver PDF fiscal original de NubeFact" />
+                            : <SinAccion />}
+                          {ins.enlacePdfFaregas
+                            ? <IconButton accion="descargar" disabled={accionEnProceso === ins.id} onClick={() => void verComprobanteFaregas(ins.id)}
+                                title="Descargar PDF comercial FAREGAS" />
+                            : <SinAccion />}
+                          {!solicitudCompletada && solicitudActiva && ins.solicitudOperacionId ? (
+                            <IconButton accion="solicitud" disabled={accionEnProceso === ins.id} onClick={() => abrirSolicitudExistente(ins)}
+                              title={`Abrir solicitud: ${etiquetaSolicitudOperacionPanel(ins)}`} />
+                          ) : !solicitudCompletada && anulacionPendiente && ins.anulacionId ? (
+                            <IconButton accion="actualizar" girando={accionEnProceso === ins.id} disabled={accionEnProceso === ins.id}
+                              onClick={() => void consultarAnulacion(ins.id, Number(ins.anulacionId))} title="Consultar estado de anulación" />
+                          ) : !solicitudCompletada && puedeSolicitar ? (
+                            <IconButton accion="anular" onClick={() => solicitarAnulacionTotal(ins)}
+                              title="Solicitar anulación total — requiere autorización de un usuario con permiso para aprobar" />
+                          ) : motivoSinAnulacion ? <IconButton accion="anular" disabled title={motivoSinAnulacion} /> : <SinAccion />}
+                          {puedeVerNotaCredito && ins.notaCreditoId ? (
+                            <IconButton accion="verNotaCredito" disabled={accionEnProceso === ins.id}
                               onClick={() => void verNotaCredito(ins.id, Number(ins.notaCreditoId))}
-                              title="Ver / Descargar nota de crédito"
-                              aria-label={`Ver / Descargar nota de crédito ${ins.nroNotaCredito || ''}`.trim()} />
-                          )}
-                          {!solicitudCompletada && anulacionPendiente && ins.anulacionId && (
-                            <IconButton accion="actualizar" girando={accionEnProceso === ins.id}
-                              disabled={accionEnProceso === ins.id}
-                              onClick={() => void consultarAnulacion(ins.id, Number(ins.anulacionId))}
-                              title="Consultar estado de anulación" />
-                          )}
-                          {!solicitudCompletada && accionesCongeladas && !solicitudActiva && (
-                            <IconButton accion="anular"
-                              disabled
-                              title="Anulación en revisión: las acciones tributarias están bloqueadas" />
-                          )}
-                          {!solicitudCompletada && puedeCrearNota && (
-                            <IconButton accion="solicitarNotaCredito"
-                              disabled={accionEnProceso === ins.id}
+                              title={`Ver o descargar nota de crédito ${ins.nroNotaCredito || ''}`.trim()} />
+                          ) : !solicitudCompletada && puedeCrearNota ? (
+                            <IconButton accion="solicitarNotaCredito" disabled={accionEnProceso === ins.id}
                               onClick={() => void abrirNotaCreditoDesdePanel(
                                 ins,
                                 !certificadoAnulacionBloqueadaPorImporte(ins),
-                                certificadoAnulacionBloqueadaPorImporte(ins)
-                                  ? mensajeBloqueoAnulacionCertificado(ins)
-                                  : undefined
+                                certificadoAnulacionBloqueadaPorImporte(ins) ? mensajeBloqueoAnulacionCertificado(ins) : undefined
                               )}
                               title={certificadoAnulacionBloqueadaPorImporte(ins)
                                 ? 'Solo corrección: no se pudo determinar el importe final del certificado'
                                 : 'Crear nota de crédito'} />
-                          )}
-                          {!solicitudCompletada && !solicitudActiva && anulacionBloqueadaPorImporte && (
-                            <IconButton accion="anular"
-                              disabled
-                              title={mensajeBloqueoAnulacionCertificado(ins)} />
-                          )}
-                          {!solicitudCompletada && puedeSolicitar && (
-                            <IconButton accion="anular"
-                              onClick={() => solicitarAnulacionTotal(ins)}
-                              title="Solicitar anulación total — requiere autorización de un usuario con permiso para aprobar" />
-                          )}
-                          {!solicitudCompletada && solicitudActiva && ins.solicitudOperacionId && (
-                            <IconButton accion="solicitud"
-                              disabled={accionEnProceso === ins.id}
-                              onClick={() => abrirSolicitudExistente(ins)}
-                              title="Abrir solicitud de anulación existente">{etiquetaSolicitudOperacionPanel(ins)}</IconButton>
-                          )}
-                          {!solicitudCompletada && accionesCongeladas && tienePermisoNotaCredito && !certificadoImporteFinalCero(ins) && (
-                            <IconButton accion="solicitarNotaCredito"
-                              disabled
-                              title="No se puede crear una nota mientras la anulación esté activa" />
-                          )}
+                          ) : tieneCertificadoDefinitivo(ins) && motivoAccionFiscal
+                            ? <IconButton accion="solicitarNotaCredito" disabled title={motivoAccionFiscal} /> : <SinAccion />}
                         </div>
-                        {motivoAccionFiscal && <p className="mt-1 max-w-[220px] whitespace-normal text-left text-[10px] text-slate-500">{motivoAccionFiscal}</p>}
+                        {solicitudActiva && !solicitudCompletada && <p className="fg-accion-nota">{etiquetaSolicitudOperacionPanel(ins)}</p>}
+                        {notaCreditoExiste(ins) && <p className="fg-accion-nota">{etiquetaEstadoNotaCredito(ins.estadoNotaCredito)}</p>}
                       </td>
                     </tr>
                   );
@@ -1293,48 +1175,9 @@ export function InicioView() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 text-xs text-gray-500 md:flex-row md:items-center md:justify-between">
-          <div>
-            Mostrando{' '}
-            <span className="font-semibold text-gray-700">
-              {registroInicio}
-            </span>{' '}
-            a{' '}
-            <span className="font-semibold text-gray-700">
-              {registroFin}
-            </span>{' '}
-            de{' '}
-            <span className="font-semibold text-gray-700">
-              {total}
-            </span>{' '}
-            registros.
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={irPaginaAnterior}
-              disabled={loading || page <= 1}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Anterior
-            </button>
-
-            <span className="text-[11px] font-semibold text-gray-500">
-              Página {page} de {totalPages || 1}
-            </span>
-
-            <button
-              type="button"
-              onClick={irPaginaSiguiente}
-              disabled={loading || page >= totalPages}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Siguiente
-            </button>
-          </div>
-        </div>
-      </div>
+        <Paginacion resumen={{ page, limit: pageSize, total, totalPages: totalPages || 1 }} deshabilitado={loading}
+          onCambioPagina={(destino) => { setPage(destino); void cargarInspecciones(destino, pageSize); }} />
+      </section>
 
       {mostrarDuplicado && <DuplicadoCertificadoModal onClose={() => { setMostrarDuplicado(false); void cargarInspecciones(page, pageSize); }} />}
       <SolicitudOperacionModal

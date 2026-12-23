@@ -116,19 +116,20 @@ export function FaregasNotificationBell({
           .map((n) => n.id);
         if (idsMostrar.length > 0) {
           idsMostrar.forEach(id => toastMostrado.current.add(id));
-          void Swal.fire({
-            toast: true,
-            position: 'top-end',
-            timer: TOAST_MS,
-            timerProgressBar: true,
-            showConfirmButton: false,
-            icon: 'info',
-            title: `Nueva notificación${idsMostrar.length > 1 ? 's' : ''}`,
-            text: nuevas
-              .filter((n) => idsMostrar.includes(n.id))
-              .map(tituloNotificacionLegible)
-              .join('. '),
-          });
+          const titulos = nuevas.filter((n) => idsMostrar.includes(n.id)).map(tituloNotificacionLegible);
+          // Solo puede haber un mensaje a la vez: el aviso nunca cierra una confirmación o un resultado que la persona está leyendo.
+          if (!Swal.isVisible() || Swal.getPopup()?.classList.contains('swal2-toast')) {
+            void Swal.fire({
+              toast: true,
+              position: 'top-end',
+              timer: TOAST_MS,
+              timerProgressBar: true,
+              showConfirmButton: false,
+              icon: 'info',
+              title: titulos[0],
+              text: titulos.length > 1 ? `Y ${titulos.length - 1} más en la campana.` : undefined,
+            });
+          }
         }
       }
       notificacionesPreviasRef.current = ordenadas;
@@ -326,25 +327,18 @@ export function FaregasNotificationBell({
       <button
         type="button"
         onClick={() => setPanelOpen((p) => !p)}
-        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 text-white transition hover:bg-white/10"
+        className="fg-barra-boton w-11"
         aria-label={`Notificaciones${sinLeer > 0 ? `, ${sinLeer} sin leer` : ''}`}
         aria-expanded={panelOpen}
       >
-        <Bell className="h-5 w-5" />
-        {sinLeer > 0 && (
-          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
-        )}
-        {sinLeer > 0 && (
-          <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-fg-azul bg-red-600 px-1 text-[10px] font-bold leading-none text-white">
-            {sinLeer > 99 ? '99+' : sinLeer}
-          </span>
-        )}
+        <Bell aria-hidden="true" size={28} strokeWidth={1.7} />
+        {sinLeer > 0 && <span aria-hidden="true" className="fg-contador">{sinLeer > 99 ? '99+' : sinLeer}</span>}
       </button>
 
       {panelOpen && (
-        <div role="region" aria-label="Panel de notificaciones" className="faregas-header-popover fg-notificaciones absolute right-0 z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-xl text-slate-800">
+        <div role="region" aria-label="Panel de notificaciones" className="faregas-header-popover fg-notificaciones absolute right-0 z-50 w-[min(25rem,calc(100vw-1.5rem))]">
           <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-3">
-            <h3 className="text-sm font-black">Notificaciones</h3>
+            <h3 className="fg-panel-titulo">Notificaciones</h3>
             <div className="flex flex-wrap items-center gap-x-4">
               <button
                 type="button"

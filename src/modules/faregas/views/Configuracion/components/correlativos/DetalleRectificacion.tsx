@@ -28,8 +28,8 @@ const COLUMNAS_EXCEL = [
 const FILAS = 50;
 
 /** Avance de una rectificación, documento por documento. Se puede cerrar y volver: el servidor recuerda dónde quedó. */
-export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
-  id: number; iniciar: boolean; nombreTipo: (clave: string) => string | undefined; onVolver: () => void;
+export function DetalleRectificacion({ id, iniciar, onVolver }: {
+  id: number; iniciar: boolean; onVolver: () => void;
 }) {
   const [version, setVersion] = useState(0);
   const [avance, setAvance] = useState<ProgresoRectificacion | null>(null);
@@ -89,7 +89,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
       <section aria-label="Resumen de la rectificación" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold">{nombreSerie(r.serie, nombreTipo(r.tipoCertificado))}: {rango(r.original.desde, r.original.hasta)} pasa a {rango(r.nuevo.desde, r.nuevo.hasta)}</h3>
+            <h3 className="text-lg font-bold">{nombreSerie(r.serie)}: {rango(r.original.desde, r.original.hasta)} pasa a {rango(r.nuevo.desde, r.nuevo.hasta)}</h3>
             <p className="text-sm text-slate-600">{r.motivo}</p>
             <p className="text-xs text-slate-500">
               Registrada por <UserDisplayName usuario={r.usuario} /> el {fechaHora(r.creadaEn)}{r.completadaEn && ` · Completada por ${nombreUsuario(r.completadaPor)} el ${fechaHora(r.completadaEn)}`}

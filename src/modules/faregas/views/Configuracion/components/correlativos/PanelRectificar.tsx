@@ -167,10 +167,9 @@ export function PanelRectificar({ catalogo, version, refrescar }: PanelProps) {
   // La misma clave para la misma vista previa: un doble envío o un corte de red no crean dos rectificaciones.
   const idempotencia = useRef('');
   const historial = useConsulta(api.rectificaciones, version);
-  const nombreTipo = (clave: string) => catalogo.tipos.find((t) => t.clave === clave)?.nombre;
 
   if (abierta) {
-    return <DetalleRectificacion id={abierta.id} iniciar={abierta.iniciar} nombreTipo={nombreTipo} onVolver={() => { setAbierta(null); refrescar(); }} />;
+    return <DetalleRectificacion id={abierta.id} iniciar={abierta.iniciar} onVolver={() => { setAbierta(null); refrescar(); }} />;
   }
 
   const cambiar = (clave: keyof typeof VACIO) => (e: { target: { value: string } }) => {
@@ -225,10 +224,10 @@ export function PanelRectificar({ catalogo, version, refrescar }: PanelProps) {
       <form noValidate onSubmit={(e) => { e.preventDefault(); revisar(); }} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <p className="text-sm text-slate-600">Corrige un rango que se registró con números equivocados. Primero verás qué cambia: nada se guarda hasta que confirmes.</p>
         <div className="grid gap-3 md:grid-cols-3">
-          <Etiqueta texto="Tipo de certificado">
+          <Etiqueta texto="Tipo de correlativo">
             <select value={form.tipoCertificado} disabled={ocupado} onChange={cambiar('tipoCertificado')} className={campo}>
               <option value="">Elige un tipo</option>
-              {catalogo.tipos.filter((t) => t.activo && t.ancho).map((t) => <option key={t.clave} value={t.clave}>{nombreSerie(t.codigo, t.nombre)}</option>)}
+              {catalogo.tipos.filter((t) => t.activo && t.ancho).map((t) => <option key={t.clave} value={t.clave}>{nombreSerie(t.codigo)}</option>)}
             </select>
           </Etiqueta>
           <div className="grid grid-cols-2 gap-3">{numero('originalInicio', 'Original: desde')}{numero('originalFin', 'Original: hasta')}</div>
@@ -248,7 +247,7 @@ export function PanelRectificar({ catalogo, version, refrescar }: PanelProps) {
           {historial.datos?.map((r) => (
             <tr key={r.id} className="border-b border-slate-100">
               <td className="whitespace-nowrap p-3 text-xs">{fechaHora(r.creadaEn)}</td>
-              <td className="p-3">{nombreSerie(r.serie, nombreTipo(r.tipoCertificado))}</td>
+              <td className="p-3">{nombreSerie(r.serie)}</td>
               <td className="whitespace-nowrap p-3 font-mono">{rango(r.original.desde, r.original.hasta)}</td>
               <td className="whitespace-nowrap p-3 font-mono">{rango(r.nuevo.desde, r.nuevo.hasta)}</td>
               <td className="p-3">{r.sedes}</td>

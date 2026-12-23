@@ -129,7 +129,7 @@
 
 /* ---------- Botones: misma altura y forma; el color sigue su función ---------- */
 :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal)
-  :where(button, a, label)[class*="px-"][class*="py-"]:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl):not(.text-left, .inline-flex.rounded-full, .flex-col) {
+  :where(button, a, label)[class*="px-"][class*="py-"]:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl):not(.text-left, .inline-flex.rounded-full, .flex-col, .fg-boton-grande) {
   min-height: var(--fg-control-alto);
   padding-block: 0.375rem;
   padding-inline: var(--fg-control-horizontal);
@@ -257,7 +257,6 @@
 
 .faregas-shell .faregas-header-popover {
   max-height: min(34rem, calc(var(--fg-alto-visible, 100dvh) - 6.5rem));
-  margin-top: 1.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -314,20 +313,6 @@
   .faregas-shell .faregas-header-popover {
     width: calc(100vw - 1.5rem);
   }
-}
-
-/* ---------- Listas desplegables ----------
-   Misma flecha en todos los navegadores; sin ella, Safari recorta el texto. */
-.faregas-shell :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal, .faregas-header-popover) select:not([multiple], [size]) {
-  padding-right: 2rem;
-  appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, #475569 50%),
-    linear-gradient(135deg, #475569 50%, transparent 50%);
-  background-position: right 0.95rem center, right 0.65rem center;
-  background-repeat: no-repeat;
-  background-size: 0.32rem 0.32rem;
-  text-overflow: ellipsis;
 }
 
 #contenido-faregas[data-vista="dashboard"] :is(select, input[type="date"]) {

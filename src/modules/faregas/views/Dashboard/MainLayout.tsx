@@ -2,6 +2,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from '@/components/Sidebar';
 import { Header } from '@/components/Header';
+import { Calendario } from '@/modules/faregas/components/ui/Calendario';
+import { Pistas } from '@/modules/faregas/components/ui/Pistas';
 import { useAltoVisible } from '@/modules/faregas/utils/useAltoVisible';
 import { useConservarDesplazamiento } from '@/modules/faregas/utils/useConservarDesplazamiento';
 
@@ -42,7 +44,9 @@ export function MainLayout({
   const path = location.pathname;
 
   const [sidebarPinned, setSidebarPinned] = useState(() => {
-    return localStorage.getItem('sidebarPinned') === 'true';
+    // Abierto por defecto donde entra junto al contenido; después manda lo que elija cada persona.
+    const guardado = localStorage.getItem('faregasMenuFijo');
+    return guardado ? guardado === 'true' : window.innerWidth >= 1280;
   });
   const [sidebarHover, setSidebarHover] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -61,17 +65,10 @@ export function MainLayout({
 
   const sidebarCollapsed = !sidebarPinned && !sidebarHover;
 
-  const toggleSidebar = () => {
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      setMobileMenuOpen((prev) => !prev);
-      return;
-    }
-
-    setSidebarPinned((prev) => {
-      const nuevoValor = !prev;
-      localStorage.setItem('sidebarPinned', String(nuevoValor));
-      return nuevoValor;
-    });
+  const alternarMenuFijo = () => {
+    setSidebarHover(false);
+    setSidebarPinned(!sidebarPinned);
+    localStorage.setItem('faregasMenuFijo', String(!sidebarPinned));
   };
 
   const plantaNombre = plantaSeleccionada?.nombre || 'Sin sede';
@@ -126,6 +123,8 @@ export function MainLayout({
       <Sidebar
         isFaregas={true}
         collapsed={sidebarCollapsed}
+        fijo={sidebarPinned}
+        onAlternarFijo={alternarMenuFijo}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         activeMenu={activeMenu}
@@ -151,17 +150,19 @@ export function MainLayout({
           plantasDisponibles={plantasDisponibles}
           activeTab={activeMenu}
           onCambiarPlanta={onCambiarPlanta}
-          onToggleSidebar={toggleSidebar}
+          onToggleSidebar={() => setMobileMenuOpen(true)}
           onLogout={onLogout}
           isFaregas={true}
         />
 
-        <main id="contenido-faregas" tabIndex={-1} data-vista={path.startsWith('/faregas/dashboard') ? 'dashboard' : undefined} className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-3 pb-0 pt-3 transition-all duration-300 sm:px-4 sm:pt-4 md:px-6 md:pt-6 bg-slate-50">
+        <main id="contenido-faregas" tabIndex={-1} data-vista={path.startsWith('/faregas/dashboard') ? 'dashboard' : undefined} className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-3 pb-0 pt-3 transition-all duration-300 sm:px-4 sm:pt-4 md:px-6 md:pt-6">
           <Suspense fallback={<p role="status" className="p-4 text-sm text-slate-700">Cargando módulo…</p>}>
             <Outlet context={contextValue} />
           </Suspense>
         </main>
       </div>
+      <Calendario />
+      <Pistas />
     </div>
   );
 }

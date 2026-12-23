@@ -153,7 +153,8 @@ const ETIQUETAS_DATOS: Record<string, string> = {
     importeDescuento: 'Descuento', tipoCalculo: 'Tipo de descuento',
     tarifaCodigo: 'Servicio', ruta: 'Sección', metodo: 'Operación',
     destinoKey: 'Sede destino', numeroChip: 'Número de chip',
-    perfil_id: 'Perfil asignado', total: 'Total operación'
+    perfil_id: 'Perfil asignado', total: 'Total operación',
+    motivo: 'Motivo', observacion: 'Observación'
 };
 
 const hoyLocal = () => {

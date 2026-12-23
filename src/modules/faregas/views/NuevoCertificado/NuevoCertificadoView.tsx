@@ -3173,7 +3173,7 @@ function NuevoCertificadoWizard() {
   };
 
   return (
-    <div className="faregas-certificate-wizard w-full bg-white rounded-xl shadow-sm border-t-[4px] border-solid border-t-fg-dorado overflow-hidden flex flex-col" style={{ borderImage: "linear-gradient(to right, #fde047 0%, #f59e0b 50%, #b45309 100%) 1" }}>
+    <div className="faregas-certificate-wizard w-full bg-white rounded-xl shadow-sm border-t-[4px] border-solid border-t-fg-dorado overflow-hidden flex flex-col">
 
       {/* Header / Stepper */}
       <div className="bg-fg-superficie border-b border-fg-azul/10 p-4 sm:px-6">
