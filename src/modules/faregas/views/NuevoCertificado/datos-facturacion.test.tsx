@@ -97,8 +97,8 @@ describe('MEJORA GENERAL — DATOS PARA FACTURACIÓN EN TODOS LOS CERTIFICADOS F
         />
       );
 
-      expect(html).toContain('TIPO DE DOCUMENTO');
-      expect(html).toContain('NÚMERO DE DOCUMENTO');
+      expect(html).toContain('Tipo de documento');
+      expect(html).toContain('Número de documento');
       expect(html).toContain('value="DNI"');
       expect(html).toContain('value="RUC"');
       expect(html).toContain('value="CARNETEXTRANJERIA"');
@@ -635,7 +635,7 @@ describe('MEJORA GENERAL — DATOS PARA FACTURACIÓN EN TODOS LOS CERTIFICADOS F
 
       const checkbox = contenedor.querySelector<HTMLInputElement>('input[type="checkbox"]');
       expect(checkbox).toBeNull();
-      expect(contenedor.textContent).toContain('DIRECCIÓN FISCAL (OPCIONAL)');
+      expect(contenedor.textContent).toContain('Dirección fiscal (opcional)');
       expect(contenedor.querySelector<HTMLInputElement>('input[value="20123456789"]')?.readOnly).toBe(false);
 
       await act(async () => root.unmount());

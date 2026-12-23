@@ -132,7 +132,7 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm mt-6 animate-in fade-in slide-in-from-bottom-4">
       <div className="flex items-center gap-3 mb-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#052a79]/10 text-[#052a79]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-fg-azul/10 text-fg-azul">
           <Tag className="h-5 w-5" />
         </div>
         <div>
@@ -145,7 +145,7 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
         <div className="flex-1">
           <input
             type="text"
-            className="h-[42px] w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 font-bold capitalize text-slate-800 transition-colors focus:border-[#f59e0b] focus:bg-white focus:ring-0 placeholder:normal-case placeholder:font-medium disabled:opacity-50"
+            className="h-[42px] w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 font-bold capitalize text-slate-800 transition-colors focus:border-fg-medio focus:bg-white focus:ring-0 placeholder:normal-case placeholder:font-medium disabled:opacity-50"
             placeholder="Ingresa el código de descuento..."
             value={codigo}
             onChange={(e) => setCodigo(e.target.value.toUpperCase())}
@@ -156,10 +156,10 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
           type="button"
           onClick={handleConsultar}
           disabled={disabled || loading || !codigo.trim() || aplicado}
-          className="h-[42px] min-w-[140px] rounded-xl bg-[#052a79] px-6 font-bold text-white transition-all hover:bg-[#041c53] disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm shadow-[#052a79]/20"
+          className="h-[42px] min-w-[140px] rounded-xl bg-fg-azul px-6 font-bold text-white transition-all hover:bg-fg-profundo disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm shadow-fg-azul/20"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          <span>CONSULTAR</span>
+          <span>Consultar</span>
         </button>
       </div>
 
@@ -171,16 +171,16 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
       )}
 
       {resultadoConsulta && !errorMensaje && (
-        <div className="rounded-xl border-2 border-[#052a79]/20 bg-blue-50/50 p-5 mt-4 relative overflow-hidden animate-in fade-in slide-in-from-bottom-2">
+        <div className="rounded-xl border-2 border-fg-azul/20 bg-blue-50/50 p-5 mt-4 relative overflow-hidden animate-in fade-in slide-in-from-bottom-2">
           {/* Decorative background element */}
-          <div className="absolute -right-10 -top-10 text-[#052a79]/5 transform rotate-12">
+          <div className="absolute -right-10 -top-10 text-fg-azul/5 transform rotate-12">
             <Tag className="h-40 w-40" />
           </div>
           
           <div className="relative z-10">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-[#052a79]/10 px-2.5 py-1 text-xs font-black capitalize tracking-wider text-[#052a79] mb-2">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-fg-azul/10 px-2.5 py-1 text-xs font-black capitalize tracking-wider text-fg-azul mb-2">
                   <CheckCircle2 className="h-3.5 w-3.5" /> {resultadoConsulta.tipo} VÁLIDO
                 </span>
                 <h5 className="text-lg font-black text-slate-800">{resultadoConsulta.nombre}</h5>
@@ -192,14 +192,14 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
               </div>
               <div className="text-right flex flex-col items-end">
                 <span className="text-xs font-bold tracking-wider text-slate-500">Nuevo Total a Pagar</span>
-                <span className="text-3xl font-black text-[#052a79]">S/ {resultadoConsulta.importeFinal.toFixed(2)}</span>
+                <span className="text-3xl font-black text-fg-azul">S/ {resultadoConsulta.importeFinal.toFixed(2)}</span>
                 <span className="text-xs font-semibold text-emerald-600 line-through decoration-red-500/50 ml-1">
                   Antes S/ {resultadoConsulta.tarifaOriginal.toFixed(2)}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-[#052a79]/10 pt-4 mt-2">
+            <div className="flex items-center justify-between border-t border-fg-azul/10 pt-4 mt-2">
               <div className="flex gap-4">
                 <div className="flex flex-col">
                   <span className="text-[10px] font-bold text-slate-500">Descuento</span>
@@ -214,8 +214,8 @@ export function ConsultaDescuento({ certificadoId, disabled, onDescuentoChange }
               </div>
               
               <div className="flex gap-2">
-                {aplicado ? <button type="button" onClick={handleQuitar} disabled={loading} className="rounded-lg px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors">QUITAR</button>
-                  : <button type="button" onClick={handleAplicar} disabled={loading} className="rounded-lg bg-[#052a79] px-6 py-2 text-xs font-black text-white hover:bg-[#041c53] shadow-md transition-colors">APLICAR</button>}
+                {aplicado ? <button type="button" onClick={handleQuitar} disabled={loading} className="rounded-lg px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors">Quitar</button>
+                  : <button type="button" onClick={handleAplicar} disabled={loading} className="rounded-lg bg-fg-azul px-6 py-2 text-xs font-black text-white hover:bg-fg-profundo shadow-md transition-colors">Aplicar</button>}
               </div>
             </div>
           </div>

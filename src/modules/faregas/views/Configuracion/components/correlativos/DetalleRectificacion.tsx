@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Download, RefreshCw } from 'lucide-react';
+import { ArrowLeft, RefreshCw, FileSpreadsheet } from 'lucide-react';
 import { exportarExcel } from '../../../../utils/exportar-excel';
 import { nombreArchivo } from '../../../../utils/nombre-archivo';
 import { faregasCorrelativosSedeApi as api, type EstadoDocumentoRectificacion, type ProgresoRectificacion, type ViaDocumento } from '../../../../services/faregas-correlativos-sede.api';
 import { Paginador, Tabla } from './comun';
-import { botonIcono, botonPrimario, botonSecundario, fechaHora, mensajeError, nombreSerie, rango, useConsulta } from './utilidades';
+import { botonPrimario, botonSecundario, fechaHora, mensajeError, nombreSerie, rango, useConsulta } from './utilidades';
+import { IconButton } from '../../../../components/ui/IconButton';
+import { UserDisplayName } from '../../../../components/ui/UserDisplayName';
+import { nombreUsuario } from '../../../../utils/nombres-usuario';
+import { Button } from '../../../../components/ui/Button';
+import { Alert } from '../../../../components/ui/Alert';
 
 const ESTADOS: Record<EstadoDocumentoRectificacion, { texto: string; clase: string }> = {
   PENDIENTE: { texto: 'Pendiente', clase: 'text-slate-600' },
@@ -68,7 +73,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
   }, [iniciar, procesar]);
 
   if (!r) {
-    return error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p> : <p className="p-8 text-center text-slate-500">Cargando...</p>;
+    return error ? <Alert tipo="error">{error}</Alert> : <p className="p-8 text-center text-slate-500">Cargando...</p>;
   }
   const p = (procesando && avance) || r.progreso;
   const porcentaje = p.total ? Math.round((p.resueltos / p.total) * 100) : 100;
@@ -87,7 +92,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
             <h3 className="text-lg font-bold">{nombreSerie(r.serie, nombreTipo(r.tipoCertificado))}: {rango(r.original.desde, r.original.hasta)} pasa a {rango(r.nuevo.desde, r.nuevo.hasta)}</h3>
             <p className="text-sm text-slate-600">{r.motivo}</p>
             <p className="text-xs text-slate-500">
-              Registrada por {r.usuario} el {fechaHora(r.creadaEn)}{r.completadaEn && ` · Completada por ${r.completadaPor} el ${fechaHora(r.completadaEn)}`}
+              Registrada por <UserDisplayName usuario={r.usuario} /> el {fechaHora(r.creadaEn)}{r.completadaEn && ` · Completada por ${nombreUsuario(r.completadaPor)} el ${fechaHora(r.completadaEn)}`}
             </p>
           </div>
           <b className={r.estado === 'COMPLETADA' ? 'text-green-700' : 'text-amber-800'}>{r.estado === 'COMPLETADA' ? 'Completada' : 'En proceso'}</b>
@@ -95,7 +100,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
         {p.total > 0 && (
           <div className="space-y-1">
             <div role="progressbar" aria-label="Documentos resueltos" aria-valuemin={0} aria-valuemax={100} aria-valuenow={porcentaje} className="h-3 overflow-hidden rounded-full bg-slate-200">
-              <div className="h-full bg-[#052A79] transition-all" style={{ width: `${porcentaje}%` }} />
+              <div className="h-full bg-fg-azul transition-all" style={{ width: `${porcentaje}%` }} />
             </div>
             <p aria-live="polite" className="text-sm text-slate-600">
               {p.resueltos} de {p.total} resueltos
@@ -103,7 +108,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
             </p>
           </div>
         )}
-        {(aviso || (!procesando && r.error)) && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{aviso || r.error}</p>}
+        {(aviso || (!procesando && r.error)) && <Alert tipo="error">{aviso || r.error}</Alert>}
         {r.estado === 'EN_PROCESO' && (
           <>
             <p className="text-sm text-slate-600">El rango corregido entra al inventario cuando todos los documentos estén resueltos. Puedes salir y continuar después.</p>
@@ -131,7 +136,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
         <section className="space-y-3" aria-label="Documentos de la rectificación">
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-semibold">Certificados y comprobantes</h3>
-            <button type="button" onClick={() => { void exportar(); }} className={botonSecundario}><Download size={16} /> Exportar</button>
+            <Button variante="excel" icono={FileSpreadsheet} onClick={() => { void exportar(); }}>Exportar Excel</Button>
           </div>
           <Tabla columnas={['Certificado', 'Sede', 'Comprobante', 'Qué corresponde', 'Estado', 'Detalle', 'Solicitud', '']} cargando={false} error="" vacio="" filas={r.documentos.length}>
             {r.documentos.slice((pagina - 1) * FILAS, pagina * FILAS).map((d) => (
@@ -145,7 +150,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
                 <td className="p-3 text-xs">{d.solicitudId || '-'}</td>
                 <td className="p-3">
                   {['ERROR', 'REQUIERE_INTERVENCION'].includes(d.estado) && (
-                    <button type="button" title={`Reintentar ${d.numero}`} disabled={procesando} onClick={() => { void procesar({ reintentar: true, documentoId: d.id }); }} className={botonIcono}><RefreshCw size={16} /></button>
+                    <IconButton accion="actualizar" title={`Reintentar ${d.numero}`} disabled={procesando} onClick={() => { void procesar({ reintentar: true, documentoId: d.id }); }} />
                   )}
                 </td>
               </tr>
@@ -166,7 +171,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
               <td className="p-3 text-red-700">{m.salida || '-'}</td>
               <td className="p-3 font-bold">{m.saldo}</td>
               <td className="whitespace-nowrap p-3 font-mono">{rango(m.desde, m.hasta)}</td>
-              <td className="p-3 text-xs">{m.usuario}</td>
+              <td className="p-3 text-xs"><UserDisplayName usuario={m.usuario} /></td>
             </tr>
           ))}
         </Tabla>
@@ -174,7 +179,7 @@ export function DetalleRectificacion({ id, iniciar, nombreTipo, onVolver }: {
       <details className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
         <summary className="cursor-pointer font-semibold">Historial ({r.eventos.length})</summary>
         <ul className="mt-3 space-y-1">
-          {r.eventos.map((e) => <li key={e.id}><span className="text-xs text-slate-500">{fechaHora(e.registradoEn)}, {e.usuario}:</span> {e.numero && <b>{e.numero}. </b>}{e.detalle || e.evento}</li>)}
+          {r.eventos.map((e) => <li key={e.id}><span className="text-xs text-slate-500">{fechaHora(e.registradoEn)}, <UserDisplayName usuario={e.usuario} />:</span> {e.numero && <b>{e.numero}. </b>}{e.detalle || e.evento}</li>)}
         </ul>
       </details>
     </div>

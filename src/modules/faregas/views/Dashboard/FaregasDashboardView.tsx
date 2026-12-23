@@ -1,4 +1,3 @@
-import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { arc, pie } from 'd3-shape';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useOutletContext } from 'react-router-dom';
@@ -6,11 +5,18 @@ import type { MainLayoutContext } from './MainLayout';
 import { faregasDashboardApi, type FiltrosDashboard, type VentasEmitidasDashboard } from '../../services/faregas-dashboard.api';
 import { obtenerRangoRapido, validarRangoFechasDashboard } from '../../utils/faregas-dashboard-fechas';
 import { DASHBOARD_TAB_CONFIG, resolverPermisosDashboard } from './dashboard-config';
+import { FileSpreadsheet, RefreshCw } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { MetricCard } from '../../components/ui/MetricCard';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Tabs } from '../../components/ui/Tabs';
+import { useNombreUsuario } from '../../utils/nombres-usuario';
+import { Alert } from '../../components/ui/Alert';
 
 const moneda = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 const cantidad = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
 const porcentaje = (n: number) => cantidad.format(n) + ' %';
-const azul = '#16458a';
+const azul = '#07358f';
 const naranja = '#b64a15';
 const verde = '#0f766e';
 const violeta = '#674795';
@@ -28,7 +34,7 @@ const explicacion = {
   detalleUsuarios: 'Detalle de las operaciones facturadas por cada usuario, según el emisor del comprobante.',
   detalleTipos: 'Muestra la cantidad facturada, el importe neto y su participación. Las notas de crédito y anulaciones se explican en el detalle por sede.',
 };
-const campo = 'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#16458a]';
+const campo = 'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-fg-medio';
 
 function Ayuda({ titulo, texto }: { titulo: string; texto: string }) {
   const id = useId();
@@ -62,17 +68,13 @@ function Ayuda({ titulo, texto }: { titulo: string; texto: string }) {
 }
 
 function Indicador({ titulo, valor, texto, principal = false }: { titulo: string; valor: string; texto: string; principal?: boolean }) {
-  return <article className={`flex min-h-28 flex-col justify-between rounded-xl border px-4 py-3 shadow-sm ${principal
-    ? 'border-[#0c2860] bg-[#0c2860] text-white' : 'border-slate-200 bg-white text-slate-900'}`}>
-    <div className="flex items-center justify-between gap-2 text-sm font-semibold"><span>{titulo}</span><Ayuda titulo={titulo} texto={texto} /></div>
-    <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums">{valor}</p>
-  </article>;
+  return <MetricCard titulo={titulo} valor={valor} principal={principal} ayuda={<Ayuda titulo={titulo} texto={texto} />} />;
 }
 
 function Seccion({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) {
   return <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-    <div className="mb-4 flex items-center justify-between gap-2 text-[#0c2860]">
-      <h2 className="text-base font-bold">{titulo}</h2><Ayuda titulo={titulo} texto={texto} />
+    <div className="mb-4 flex items-center justify-between gap-2 text-fg-profundo">
+      <h2 className="faregas-titulo-seccion">{titulo}</h2><Ayuda titulo={titulo} texto={texto} />
     </div>
     {children}
   </section>;
@@ -83,13 +85,13 @@ function Tabla({ columnas, filas, total }: { columnas: string[]; filas: Array<{ 
   if (filas.length === 0) return <p className="py-3 text-sm text-slate-500">Sin movimientos en este período.</p>;
   return <div className="max-h-72 overflow-auto" tabIndex={0} role="region" aria-label={`Tabla de ${columnas[0].toLowerCase()}`}>
     <table className="w-full text-sm">
-      <thead className="sticky top-0 bg-[#f0f4fa] text-slate-700">
+      <thead className="sticky top-0 bg-fg-superficie text-slate-700">
         <tr>{columnas.map((col, i) => <th key={col} scope="col" className={`whitespace-nowrap px-3 py-2 text-xs font-semibold ${i ? 'text-right' : 'text-left'}`}>{col}</th>)}</tr>
       </thead>
       <tbody>{filas.map(({ id, valores }) => <tr key={id} className="border-b border-slate-100 text-slate-700">
         {valores.map((valor, i) => <td key={columnas[i]} className={`px-3 py-2.5 ${i ? 'whitespace-nowrap text-right tabular-nums' : 'font-medium'}`}>{valor}</td>)}
       </tr>)}</tbody>
-      {total && <tfoot className="sticky bottom-0 bg-[#f0f4fa] font-bold text-[#0c2860]">
+      {total && <tfoot className="sticky bottom-0 bg-fg-superficie font-bold text-fg-profundo">
         <tr>{total.map((valor, i) => <td key={columnas[i]} className={`whitespace-nowrap px-3 py-2 ${i ? 'text-right tabular-nums' : ''}`}>{valor}</td>)}</tr>
       </tfoot>}
     </table>
@@ -111,7 +113,7 @@ function DonaVentas({ tipos, total }: { tipos: VentasEmitidasDashboard['tipos'];
   return <figure className="relative">
     <svg viewBox="0 0 140 140" width="160" height="160" className="mx-auto max-w-full" aria-label="Composición de ventas">
       <g transform="translate(70 70)">
-        <circle r="55" fill="none" stroke="#e2e8f0" strokeWidth="20" />
+        <circle r="55" fill="none" stroke="#c4d5e9" strokeWidth="20" />
         {segmentos.map(segmento => {
           const { id, tipo, neto, participacion } = segmento.data;
           return <path key={id} d={trazar(segmento) ?? undefined} fill={coloresTipo[id] || azul} stroke="white"
@@ -120,8 +122,8 @@ function DonaVentas({ tipos, total }: { tipos: VentasEmitidasDashboard['tipos'];
             onMouseEnter={() => setActivo(id)} onMouseLeave={() => setActivo(null)}
             onFocus={() => setActivo(id)} onBlur={() => setActivo(null)} />;
         })}
-        <text textAnchor="middle" y="-3" fill="#475569" fontSize="9">Venta neta</text>
-        <text textAnchor="middle" y="11" fill="#0c2860" fontSize="10" fontWeight="bold">{moneda.format(total)}</text>
+        <text textAnchor="middle" y="-3" fill="#465b73" fontSize="9">Venta neta</text>
+        <text textAnchor="middle" y="11" fill="#07358f" fontSize="10" fontWeight="bold">{moneda.format(total)}</text>
       </g>
     </svg>
     {seleccion && <span role="tooltip" className="pointer-events-none absolute left-0 top-0 rounded-lg border border-slate-200 bg-white p-2 text-xs shadow-sm">
@@ -165,11 +167,11 @@ function BarrasVerticales({ etiqueta, filas, enDinero = true }: { etiqueta: stri
           const indice = desde + i;
           const valor = indice * paso;
           return <g key={indice} aria-hidden="true">
-            <line x1={eje} x2={ancho - 12} y1={y(valor)} y2={y(valor)} stroke={indice === 0 ? '#64748b' : '#e2e8f0'} />
-            <text x={eje - 6} y={y(valor)} dy=".32em" textAnchor="end" fontSize="9" fill="#475569">{cantidad.format(valor)}</text>
+            <line x1={eje} x2={ancho - 12} y1={y(valor)} y2={y(valor)} stroke={indice === 0 ? '#465b73' : '#c4d5e9'} />
+            <text x={eje - 6} y={y(valor)} dy=".32em" textAnchor="end" fontSize="9" fill="#465b73">{cantidad.format(valor)}</text>
           </g>;
         })}
-        <line x1={eje} x2={eje} y1="20" y2="155" stroke="#64748b" />
+        <line x1={eje} x2={eje} y1="20" y2="155" stroke="#465b73" />
         {filas.map((f, indice) => {
           const x = eje + (indice + 0.5) * anchoCategoria;
           return <g key={f.id} tabIndex={0} role="img" aria-label={`${f.etiqueta}: ${formato.format(f.valor)}`}
@@ -178,7 +180,7 @@ function BarrasVerticales({ etiqueta, filas, enDinero = true }: { etiqueta: stri
             <rect x={x - anchoCategoria / 2} y="20" width={anchoCategoria} height="159" fill="transparent" />
             <rect x={x - anchoBarra / 2} y={Math.min(y(f.valor), cero)} width={anchoBarra}
               height={Math.abs(y(f.valor) - cero)} fill={color} />
-            <text x={x} y="172" textAnchor="middle" fill="#475569" fontSize="9">
+            <text x={x} y="172" textAnchor="middle" fill="#465b73" fontSize="9">
               {f.etiqueta.length > 11 ? f.etiqueta.slice(0, 9) + '…' : f.etiqueta}
             </text>
           </g>;
@@ -192,15 +194,16 @@ function BarrasVerticales({ etiqueta, filas, enDinero = true }: { etiqueta: stri
 }
 
 function CompararEmisores({ usuarios }: { usuarios: VentasEmitidasDashboard['usuarios'] }) {
+  const nombre = useNombreUsuario();
   const [medida, setMedida] = useState<'neto' | 'comprobantes'>('neto');
   const opciones = [['neto', 'Venta neta'], ['comprobantes', 'Comprobantes']] as const;
   const filas = [...usuarios].sort((a, b) => b[medida] - a[medida]).map(u => ({
-    id: u.usuario, etiqueta: u.usuario || 'Sin registro', valor: u[medida]
+    id: u.usuario, etiqueta: nombre(u.usuario, 'Sin registro'), valor: u[medida]
   }));
   return <>
     <div className="mb-2 inline-flex rounded-lg bg-slate-100 p-1" role="group" aria-label="Comparar usuarios por">
       {opciones.map(([id, nombre]) => <button key={id} type="button" aria-pressed={medida === id} onClick={() => setMedida(id)}
-        className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${medida === id ? 'bg-white text-[#0c2860] shadow-sm' : 'text-slate-600'}`}>
+        className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${medida === id ? 'bg-white text-fg-profundo shadow-sm' : 'text-slate-600'}`}>
         {nombre}
       </button>)}
     </div>
@@ -225,6 +228,7 @@ function Resumen({ datos }: { datos: VentasEmitidasDashboard }) {
 }
 
 function Detalle({ datos }: { datos: VentasEmitidasDashboard }) {
+  const nombre = useNombreUsuario();
   const t = datos.totales;
   return <div className="grid gap-4 xl:grid-cols-2">
     <div className="xl:col-span-2"><Seccion titulo="Detalle por sede" texto={explicacion.detalleSedes}>
@@ -234,7 +238,7 @@ function Detalle({ datos }: { datos: VentasEmitidasDashboard }) {
     </Seccion></div>
     <Seccion titulo="Detalle por usuario" texto={explicacion.detalleUsuarios}>
       <Tabla columnas={['Usuario', 'Certificados', 'Duplicados', 'Chips / Hojas', 'Venta neta']}
-        filas={datos.usuarios.map(u => ({ id: u.usuario, valores: [u.usuario || 'Sin registro', u.certificados, u.duplicados, cantidad.format(u.productos), moneda.format(u.neto)] }))} />
+        filas={datos.usuarios.map(u => ({ id: u.usuario, valores: [nombre(u.usuario, 'Sin registro'), u.certificados, u.duplicados, cantidad.format(u.productos), moneda.format(u.neto)] }))} />
     </Seccion>
     <Seccion titulo="Detalle por tipo de venta" texto={explicacion.detalleTipos}>
       <Tabla columnas={['Tipo', 'Cantidad', 'Venta neta', 'Participación']}
@@ -254,6 +258,7 @@ export function FaregasDashboardView() {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
   const { desde = '', hasta = '', plantaKey = '', usuario = '' } = filtros;
+  const nombre = useNombreUsuario();
   const plantaActiva = contexto?.plantaKey || '';
   const validacion = validarRangoFechasDashboard(desde, hasta);
   const efectivo = puedeVerGlobal ? plantaKey : plantaActiva;
@@ -279,10 +284,9 @@ export function FaregasDashboardView() {
   const aplicar = (cambio: Partial<FiltrosDashboard>) => setFiltros((actuales) => ({ ...actuales, ...cambio }));
   const totales = resultado?.totales;
   return <div className="fg-dashboard-emitidas space-y-4 pb-6">
-    <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 border-l-4 border-l-orange-500 bg-white px-5 py-4 shadow-sm">
-      <FaregasTitle className="text-[#0c2860]">Dashboard de ventas</FaregasTitle>
-      {puedeExportar && <a href="/faregas/reportes-financieros" className="text-sm font-semibold text-blue-700 hover:underline">Reportes financieros</a>}
-    </header>
+    <PageHeader titulo="Dashboard de ventas" descripcion="Ventas emitidas por sede, usuario y tipo en el período elegido.">
+      {puedeExportar && <a href="/faregas/reportes-financieros" className="inline-flex items-center gap-2 rounded-lg border border-fg-azul bg-white px-4 py-2 text-sm font-semibold text-fg-azul hover:bg-blue-50"><FileSpreadsheet aria-hidden="true" size={17} />Reportes financieros</a>}
+    </PageHeader>
     <form className="grid items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
       onSubmit={(event) => { event.preventDefault(); actualizar((n) => n + 1); }}>
       <label className="text-sm font-semibold text-slate-700">Fecha desde<input className={campo} type="date" value={desde} max={hasta} onChange={(e) => aplicar({ desde: e.target.value })} /></label>
@@ -296,20 +300,14 @@ export function FaregasDashboardView() {
       {(tab === 'detalle' || usuario) && <label className="text-sm font-semibold text-slate-700">Usuario emisor
         <select className={campo} value={usuario} onChange={(e) => aplicar({ usuario: e.target.value })}>
           <option value="">Todos</option>
-          {[...new Set([...(resultado?.emisores || []), ...(usuario ? [usuario] : [])])].map(u => <option key={u}>{u}</option>)}
+          {[...new Set([...(resultado?.emisores || []), ...(usuario ? [usuario] : [])])].map(u => <option key={u} value={u}>{nombre(u)}</option>)}
         </select>
       </label>}
-      <button className="flex items-center justify-center gap-2 rounded-lg bg-[#0c2860] px-4 py-2 text-sm font-semibold text-white hover:bg-[#16458a] disabled:opacity-50 lg:col-start-5"
-        type="submit" disabled={!validacion.valido || cargando}>Actualizar</button>
+      <Button type="submit" icono={RefreshCw} disabled={!validacion.valido || cargando} className="lg:col-start-5">Actualizar</Button>
     </form>
-    <nav aria-label="Secciones del Dashboard" className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5">
-      {DASHBOARD_TAB_CONFIG.map(({ id, label }) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
-        className={`rounded-lg px-4 py-2 text-sm font-bold ${tab === id ? 'bg-[#eaf0fa] text-[#0c2860] ring-1 ring-inset ring-blue-200' : 'text-slate-600 hover:bg-slate-50'}`}>
-        {label}
-      </button>)}
-    </nav>
-    {!validacion.valido && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{validacion.mensaje}</p>}
-    {validacion.valido && error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+    <Tabs etiqueta="Secciones del Dashboard" ajustadas activa={tab} onChange={setTab} pestanas={DASHBOARD_TAB_CONFIG.map(({ id, label }) => ({ id, texto: label }))} />
+    {!validacion.valido && <Alert tipo="aviso">{validacion.mensaje}</Alert>}
+    {validacion.valido && error && <Alert tipo="error">{error}</Alert>}
     {validacion.valido && cargando && <p role="status" className="px-1 py-3 text-sm text-slate-600">Consultando ventas emitidas…</p>}
     {validacion.valido && resultado && totales && <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

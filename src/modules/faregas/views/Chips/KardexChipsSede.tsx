@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Paginacion } from '../components/Paginacion';
 import { faregasChipsApi, type KardexChips, type MovimientoKardexChips } from '../../services/faregas-chips.api';
+import { UserDisplayName } from '../../components/ui/UserDisplayName';
+import { Alert } from '../../components/ui/Alert';
 
 const campo = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
@@ -83,11 +85,11 @@ export function KardexChipsSede({ sedeKey, version, nombreSede: nombre }: { sede
           <input type="date" className={`${campo} mt-1 bg-white`} value={desde} max={hasta || undefined} onChange={e => setDesde(e.target.value)} /></label>
         <label className="text-xs font-bold text-slate-600">Hasta
           <input type="date" className={`${campo} mt-1 bg-white`} value={hasta} min={desde || undefined} onChange={e => setHasta(e.target.value)} /></label>
-        <button type="button" onClick={buscar} className="rounded-lg bg-[#052A79] px-3 py-2 text-xs font-bold text-white hover:bg-[#041c53]">Buscar</button>
+        <button type="button" onClick={buscar} className="rounded-lg bg-fg-azul px-3 py-2 text-xs font-bold text-white hover:bg-fg-profundo">Buscar</button>
         <button type="button" onClick={() => { setDesde(''); setHasta(''); setTipo(''); setPagina(1); setFiltros({ desde: '', hasta: '', tipo: '' }); }}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">Limpiar</button>
       </div>
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
+      {error && <Alert tipo="error">{error}</Alert>}
       {kardex && <>
         <dl className="grid grid-cols-3 gap-2">
           {[
@@ -121,7 +123,7 @@ export function KardexChipsSede({ sedeKey, version, nombreSede: nombre }: { sede
                     <td className="px-3 py-2 text-right tabular-nums text-red-700">{m.salida || ''}</td>
                     <td className="px-3 py-2 text-right font-bold tabular-nums text-slate-800">{m.saldo}</td>
                     <td className="max-w-[300px] truncate px-3 py-2" title={detalle(m, nombreSede)}>{detalle(m, nombreSede) || '-'}</td>
-                    <td className="px-3 py-2">{m.usuario}</td>
+                    <td className="px-3 py-2"><UserDisplayName usuario={m.usuario} /></td>
                   </tr>
                 ))}
                 {!cargando && kardex.movimientos.length === 0 && <tr><td colSpan={7} className="p-6 text-center">Sin movimientos para estos filtros.</td></tr>}

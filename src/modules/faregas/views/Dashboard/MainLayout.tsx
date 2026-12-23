@@ -120,7 +120,7 @@ export function MainLayout({
 
   return (
     <div className="faregas-shell fixed inset-0 flex bg-slate-100 font-sans antialiased overflow-hidden">
-      <a href="#contenido-faregas" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-[#052a79]">
+      <a href="#contenido-faregas" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-fg-azul">
         Ir al contenido
       </a>
       <Sidebar

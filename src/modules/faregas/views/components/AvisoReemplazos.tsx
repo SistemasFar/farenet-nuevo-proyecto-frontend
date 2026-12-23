@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { faregasCorrelativosSedeApi, type SituacionNumero } from '../../services/faregas-correlativos-sede.api';
 import { CAUSA_REEMPLAZO, type ReemplazoCertificado } from '../../services/faregas-rectificaciones.api';
+import { Alert } from '../../components/ui/Alert';
 
 /** Cadena de números de un certificado emitido. Solo el último es válido. */
 export function AvisoReemplazos({ reemplazos }: { reemplazos?: ReemplazoCertificado[] | null }) {
@@ -33,5 +34,5 @@ export function AvisoNumeroConsultado({ busqueda }: { busqueda: string }) {
     return () => { vigente = false; };
   }, [numero]);
   if (!situacion || situacion.numero !== numero || situacion.situacion === 'VIGENTE') return null;
-  return <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-800">{situacion.mensaje}</div>;
+  return <Alert tipo="error">{situacion.mensaje}</Alert>;
 }

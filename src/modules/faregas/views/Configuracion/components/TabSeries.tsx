@@ -1,4 +1,4 @@
-import { Building2, Edit, Info, ListOrdered, Power, PowerOff, Search } from 'lucide-react';
+import { Building2, ListOrdered, Plus, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   faregasSeriesApi,
@@ -7,6 +7,9 @@ import {
   type TipoComprobanteFaregas
 } from '../../../services/faregas-series.api';
 import { exportarSeriesMaestro } from '../../../utils/faregas-series-exportacion';
+import { Button } from '../../../components/ui/Button';
+import { IconButton } from '../../../components/ui/IconButton';
+import { FilterBar } from '../../../components/ui/FilterBar';
 
 const TIPOS_COMPROBANTE: Array<{ value: TipoComprobanteFaregas; label: string }> = [
   { value: 'FACTURA', label: 'Factura' },
@@ -184,7 +187,7 @@ export default function TabSeries() {
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>
       )}
 
-      <div className="fg-filtros flex flex-wrap items-end gap-3">
+      <FilterBar>
         <div className="min-w-56 flex-1">
           <label className="mb-1 block text-xs font-bold text-slate-600">Buscar serie, nombre DMS o local</label>
           <div className="relative">
@@ -202,7 +205,7 @@ export default function TabSeries() {
           <select
             value={origen}
             onChange={(e) => setOrigen(e.target.value as typeof origen)}
-            className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-semibold focus:border-[#052A79] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-semibold focus:border-fg-azul focus:outline-none"
           >
             <option value="">Todos</option>
             <option value="NUBEFACT">Nubefact</option>
@@ -214,7 +217,7 @@ export default function TabSeries() {
           <select
             value={sede}
             onChange={(e) => setSede(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm focus:border-[#052A79] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm focus:border-fg-azul focus:outline-none"
           >
             <option value="">Todas las sedes</option>
             {sedes.map((item) => (
@@ -229,11 +232,11 @@ export default function TabSeries() {
           <select
             value={ambiente}
             onChange={(e) => setAmbiente(e.target.value as typeof ambiente)}
-            className="rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-bold focus:border-[#052A79] focus:outline-none"
+            className="rounded-lg border border-slate-300 bg-white p-2.5 text-sm font-bold focus:border-fg-azul focus:outline-none"
           >
             <option value="">Ambos</option>
             <option value="DEMO">DEMO</option>
-            <option value="PRODUCCION">PRODUCCIÓN</option>
+            <option value="PRODUCCION">Producción</option>
           </select>
         </div>
         <div className="min-w-52">
@@ -241,7 +244,7 @@ export default function TabSeries() {
           <select
             value={tipo}
             onChange={(e) => setTipo(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white p-2.5 text-sm focus:border-[#052A79] focus:outline-none"
+            className="rounded-lg border border-slate-300 bg-white p-2.5 text-sm focus:border-fg-azul focus:outline-none"
           >
             <option value="">Todos</option>
             {TIPOS_COMPROBANTE.map((item) => (
@@ -254,7 +257,7 @@ export default function TabSeries() {
           <select
             value={estado}
             onChange={(e) => setEstado(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm focus:border-[#052A79] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm focus:border-fg-azul focus:outline-none"
           >
             <option value="">Todos</option>
             <option value="1">Activas</option>
@@ -277,12 +280,12 @@ export default function TabSeries() {
           />
           Incluir series internas no registradas en DMS
         </label>
-      </div>
+      </FilterBar>
 
       <div className="fg-encabezado flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-sm font-bold text-slate-600">
           <span className="flex items-center gap-1">
-            <ListOrdered size={16} className="text-[#052A79]" />
+            <ListOrdered size={16} className="text-fg-azul" />
             {resumen.total} serie{resumen.total === 1 ? '' : 's'} · {resumen.activas} activas
           </span>
           {resumen.porOrigen.size > 0 && (
@@ -305,15 +308,12 @@ export default function TabSeries() {
           >
             {exportando ? 'Exportando...' : 'Exportar Excel DMS'}
           </button>
-          <button
-            type="button"
+          <Button icono={Plus}
             disabled={!migracionAplicada}
             title={migracionAplicada ? 'Crear serie exclusiva de Nubefact' : 'Migración Nubefact pendiente'}
-            onClick={() => setModal({ modo: 'CREAR_NUBEFACT' })}
-            className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#043a63] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            + Nueva serie Nubefact
-          </button>
+            onClick={() => setModal({ modo: 'CREAR_NUBEFACT' })}>
+            Nueva serie Nubefact
+          </Button>
         </div>
       </div>
 
@@ -348,7 +348,7 @@ export default function TabSeries() {
                   const puedeConfirmar = esNubefact && serie.entorno_emision === 'PRODUCCION';
                   return (
                     <tr key={serie.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-3 font-mono text-sm font-bold text-[#052A79]">
+                      <td className="px-3 py-3 font-mono text-sm font-bold text-fg-azul">
                         {serie.nombre_dms || '—'}
                         {serie.numero_dms && serie.numero_dms !== serie.serie && (
                           <div className="text-xs font-normal text-slate-500">{serie.numero_dms}</div>
@@ -357,7 +357,7 @@ export default function TabSeries() {
                       <td className="px-3 py-3 font-mono text-sm font-bold">
                         {serie.serie}
                         {serie.contingencia && (
-                          <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-700">CONTINGENCIA</span>
+                          <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-700">Contingencia</span>
                         )}
                       </td>
                       <td className="px-3 py-3 font-semibold">
@@ -402,24 +402,13 @@ export default function TabSeries() {
                       <td className="px-3 py-3">
                         <div className="flex justify-center gap-2">
                           {esNubefact && (
-                            <button
-                              type="button"
+                            <IconButton accion="editar"
                               onClick={() => setModal({ modo: 'EDITAR_NUBEFACT', serie })}
-                              title="Editar configuración de Nubefact"
-                              className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[#052A79] hover:bg-blue-100"
-                            >
-                              <Edit size={16} />
-                            </button>
+                              title="Editar configuración de Nubefact" />
                           )}
                           {esDms && (
-                            <button
-                              type="button"
-                              onClick={() => setModal({ modo: 'DETALLE_DMS', serie })}
-                              title="Ver y editar los datos del maestro DMS"
-                              className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[#052A79] hover:bg-blue-100"
-                            >
-                              <Info size={16} />
-                            </button>
+                            <IconButton accion="ver" title="Ver y editar los datos del maestro DMS"
+                              onClick={() => setModal({ modo: 'DETALLE_DMS', serie })} />
                           )}
                           {puedeConfirmar && (
                             <button
@@ -430,16 +419,9 @@ export default function TabSeries() {
                               {serie.confirmada_produccion ? 'Revocar producción' : 'Confirmar producción'}
                             </button>
                           )}
-                          <button
-                            type="button"
+                          <IconButton accion={serie.activo ? 'desactivar' : 'activar'}
                             onClick={() => void cambiarEstado(serie)}
-                            title={serie.activo ? 'Desactivar' : 'Activar'}
-                            className={serie.activo
-                              ? 'rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-red-700'
-                              : 'rounded-md border border-green-200 bg-green-50 px-2.5 py-1.5 text-green-700'}
-                          >
-                            {serie.activo ? <PowerOff size={16} /> : <Power size={16} />}
-                          </button>
+                            title={serie.activo ? 'Desactivar' : 'Activar'} />
                         </div>
                       </td>
                     </tr>
@@ -645,7 +627,7 @@ function SerieNubefactModal({
             <button type="button" disabled={saving} onClick={onClose} className="rounded-lg px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">
               Cancelar
             </button>
-            <button type="submit" disabled={saving} className="rounded-lg bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">
+            <button type="submit" disabled={saving} className="rounded-lg bg-fg-azul px-5 py-2 font-bold text-white disabled:opacity-50">
               {saving ? 'Guardando...' : 'Guardar'}
             </button>
           </div>
@@ -829,7 +811,7 @@ function DetalleDmsModal({
               Cerrar
             </button>
             {editable && (
-              <button type="submit" disabled={saving} className="rounded-lg bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">
+              <button type="submit" disabled={saving} className="rounded-lg bg-fg-azul px-5 py-2 font-bold text-white disabled:opacity-50">
                 {saving ? 'Guardando...' : 'Guardar'}
               </button>
             )}

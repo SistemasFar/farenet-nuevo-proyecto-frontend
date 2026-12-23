@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { faregasCorrelativosSedeApi as api, MIXTO, type CatalogoCorrelativos, type Recepcion } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, Modal } from './comun';
-import { botonIcono, botonSecundario, campo, hoy, mensajeError, nombreSerie } from './utilidades';
+import { botonSecundario, campo, hoy, mensajeError, nombreSerie } from './utilidades';
+import { IconButton } from '../../../../components/ui/IconButton';
 
 interface Cierre { onCerrar: () => void; onListo: () => void }
 
@@ -62,7 +63,7 @@ export function ModalRegularizar({ catalogo, rango, onCerrar, onListo }: Cierre 
     }
     const ok = await Swal.fire({
       title: 'Regularizar el rango mixto', icon: 'warning', showCancelButton: true, confirmButtonText: 'Regularizar', cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#052A79', reverseButtons: true, focusCancel: true,
+      confirmButtonColor: '#07358F', reverseButtons: true, focusCancel: true,
       text: 'El rango mixto quedará cerrado y la sede ya no podrá volver al modo anterior. Los números que no incluyas en un tramo dejarán de usarse.',
     });
     if (!ok.isConfirmed) return;
@@ -94,7 +95,7 @@ export function ModalRegularizar({ catalogo, rango, onCerrar, onListo }: Cierre 
           </Etiqueta>
           <Etiqueta texto="Desde"><input type="number" value={t.rangoInicio} onChange={(e) => cambiar(i, 'rangoInicio', e.target.value)} className={campo} /></Etiqueta>
           <Etiqueta texto="Hasta"><input type="number" value={t.rangoFin} onChange={(e) => cambiar(i, 'rangoFin', e.target.value)} className={campo} /></Etiqueta>
-          <button type="button" aria-label="Quitar tramo" disabled={tramos.length === 1} onClick={() => setTramos(tramos.filter((_, j) => j !== i))} className={`${botonIcono} mb-1 disabled:opacity-40`}><Trash2 size={16} /></button>
+          <IconButton accion="eliminar" title="Quitar tramo" disabled={tramos.length === 1} onClick={() => setTramos(tramos.filter((_, j) => j !== i))} className="mb-1" />
         </div>
       ))}
       <button type="button" onClick={() => setTramos([...tramos, TRAMO_VACIO])} className={botonSecundario}><Plus size={16} /> Agregar tramo</button>

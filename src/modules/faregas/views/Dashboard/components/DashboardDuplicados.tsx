@@ -1,5 +1,6 @@
 import React from 'react';
 import type { DuplicadoDetalleItem, PaginadoResponse } from '../../../services/faregas-dashboard.api';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 interface DashboardDuplicadosProps {
   data: PaginadoResponse<DuplicadoDetalleItem> | null;
@@ -36,9 +37,9 @@ export const DashboardDuplicados: React.FC<DashboardDuplicadosProps> = ({
             Registro cronológico oficial de certificados duplicados emitidos y facturados
           </p>
         </div>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+        <StatusBadge tono="neutro">
           Total: {total}
-        </span>
+        </StatusBadge>
       </div>
 
       <div className="overflow-x-auto">
@@ -98,9 +99,9 @@ export const DashboardDuplicados: React.FC<DashboardDuplicadosProps> = ({
                     {d.numeroCertificadoOriginal || `ID #${d.certificadoOriginalId}`}
                   </td>
                   <td className="px-3 py-2.5 text-center">
-                    <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">
+                    <StatusBadge tono="info">
                       Duplicado #{d.numeroDuplicado}
-                    </span>
+                    </StatusBadge>
                   </td>
                   <td className="px-3 py-2.5">
                     <span className="font-semibold text-slate-700">{d.tipoCertificado}</span>

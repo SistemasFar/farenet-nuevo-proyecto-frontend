@@ -1,7 +1,10 @@
-import { Edit } from 'lucide-react';
+import { Plus } from 'lucide-react';
+
 import { useEffect, useState } from 'react';
 import { faregasFormatosApi, type Formato } from '../../../services/faregas-formatos.api';
 import FormatoDetalleModal from './FormatoDetalleModal';
+import { IconButton } from '../../../components/ui/IconButton';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 export default function TabFormatos() {
   const [formatos, setFormatos] = useState<Formato[]>([]);
@@ -66,9 +69,9 @@ export default function TabFormatos() {
           <span className="font-semibold text-gray-700">Administración de Formatos Dinámicos</span>
           <button
             onClick={() => handleOpenCreateModal()}
-            className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white"
           >
-            + Nuevo Formato
+            <Plus aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Nuevo Formato
           </button>
         </div>
 
@@ -103,32 +106,28 @@ export default function TabFormatos() {
                       <td className="px-4 py-3 text-gray-600">{f.motor}</td>
                       <td className="px-4 py-3 text-center">
                         {f.es_protegido && f.motor === 'SISTEMA' ? (
-                          <span className="font-semibold text-blue-700">SISTEMA / INTEGRADO</span>
+                          <span className="font-semibold text-blue-700">Sistema / integrado</span>
                         ) : f.tiene_version_vigente ? (
-                          <span className="text-green-600 font-semibold">VIGENTE</span>
+                          <span className="text-green-600 font-semibold">Vigente</span>
                         ) : (
-                          <span className="text-gray-500 font-semibold">SIN VERSIÓN</span>
+                          <span className="text-gray-500 font-semibold">Sin versión</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${f.activo ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        <StatusBadge tono={f.activo ? 'exito' : 'error'}>
                           {f.activo ? 'ACTIVO' : 'INACTIVO'}
-                        </span>
+                        </StatusBadge>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${f.es_protegido ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                        <StatusBadge tono={f.es_protegido ? 'aviso' : 'info'}>
                           {f.es_protegido ? 'PROTEGIDO' : 'DINÁMICO'}
-                        </span>
+                        </StatusBadge>
                       </td>
                       <td className="px-4 py-3 text-center">
                         <div className="flex justify-center gap-2">
-                          <button
+                          <IconButton accion="editar"
                             onClick={() => setSelectedFormato(f)}
-                            title="Gestionar Versiones" 
-                            className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[#052A79] hover:bg-blue-100 transition-colors"
-                          >
-                            <Edit size={18} />
-                          </button>
+                            title="Gestionar Versiones" />
                         </div>
                       </td>
                     </tr>
@@ -169,7 +168,7 @@ export default function TabFormatos() {
               </div>
               <div className="fg-modal-pie">
                 <button type="button" disabled={saving} onClick={() => { setShowCreateModal(false); setFormatoPadreParaCrear(null); }} className="rounded px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" disabled={saving} className="rounded bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button>
+                <button type="submit" disabled={saving} className="rounded bg-fg-azul px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button>
               </div>
             </form>
           </div>

@@ -137,7 +137,7 @@ describe('ModalVentaChips — venta serializada y por cantidad', () => {
     });
     expect(container.textContent).toContain('S/ 1260.00');
 
-    const validar = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('VALIDAR STOCK')) as HTMLButtonElement;
+    const validar = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Validar stock')) as HTMLButtonElement;
     await act(async () => { validar.click(); await Promise.resolve(); });
     expect(api.validarVentaDirecta).toHaveBeenCalledWith({ productoInventariableId: 2, cantidad: 100 });
     expect(container.textContent).toContain('100');
@@ -146,7 +146,7 @@ describe('ModalVentaChips — venta serializada y por cantidad', () => {
   it('muestra un solo plan y guarda las fechas de las tres cuotas editadas desde Pago', async () => {
     await cargarProductos();
     await seleccionar(2);
-    const validar = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('VALIDAR STOCK'))!;
+    const validar = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('Validar stock'))!;
     await act(async () => validar.click());
     const seleccionarValor = async (valor: string) => {
       const control = [...container.querySelectorAll('select')].find(item => [...item.options].some(option => option.value === valor))!;
@@ -183,7 +183,7 @@ describe('ModalVentaChips — venta serializada y por cantidad', () => {
       cantidad.dispatchEvent(new Event('input', { bubbles: true }));
       cantidad.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    const validar = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('VALIDAR STOCK')) as HTMLButtonElement;
+    const validar = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('Validar stock')) as HTMLButtonElement;
     await act(async () => { validar.click(); await Promise.resolve(); });
     expect(container.textContent).toContain('Stock insuficiente.');
     expect(Array.from(container.querySelectorAll('button')).some((button) => button.textContent?.includes('Confirmar Venta y Emitir') && !button.hasAttribute('disabled'))).toBe(false);

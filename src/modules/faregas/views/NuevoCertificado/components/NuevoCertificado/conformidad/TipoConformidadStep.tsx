@@ -17,7 +17,7 @@ export function TipoConformidadStep({ formData, setFormData, onNext }: TipoConfo
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-      <h3 className="text-sm font-black text-[#052a79] mb-4">Tipo de Conformidad</h3>
+      <h3 className="text-sm font-black text-fg-azul mb-4">Tipo de Conformidad</h3>
       
       <div className="bg-slate-50 border border-slate-100 p-6 rounded-xl mb-6">
         <div className="grid grid-cols-1 gap-6">
@@ -34,7 +34,7 @@ export function TipoConformidadStep({ formData, setFormData, onNext }: TipoConfo
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-bold text-slate-500">Características Registrables a Modificar *</label>
             <textarea
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-[#052a79] min-h-[100px]"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-fg-azul min-h-[100px]"
               value={formData.caracteristicasRegistrables || ''}
               onChange={(e) => setFormData({ ...formData, caracteristicasRegistrables: e.target.value })}
               placeholder="Describa las características que se están modificando..."
@@ -49,7 +49,7 @@ export function TipoConformidadStep({ formData, setFormData, onNext }: TipoConfo
           disabled={!isFormValid}
           onClick={onNext}
           className={`px-8 py-3 rounded-xl font-black text-sm transition-all shadow-md
-            ${isFormValid ? 'bg-[#052a79] text-white hover:bg-blue-800' : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'}
+            ${isFormValid ? 'bg-fg-azul text-white hover:bg-blue-800' : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'}
           `}
         >
           Siguiente: Características Finales

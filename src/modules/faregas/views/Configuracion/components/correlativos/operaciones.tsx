@@ -1,7 +1,9 @@
-import { Ban } from 'lucide-react';
+
 import type { Movimiento, MovimientoCentral } from '../../../../services/faregas-correlativos-sede.api';
 import { Modal, Tabla } from './comun';
-import { botonIconoRojo, CLAVES, deRecurso, fechaHora, numerosDe, RECURSOS } from './utilidades';
+import { CLAVES, deRecurso, fechaHora, numerosDe, RECURSOS } from './utilidades';
+import { IconButton } from '../../../../components/ui/IconButton';
+import { UserDisplayName } from '../../../../components/ui/UserDisplayName';
 
 type Asiento = Movimiento | MovimientoCentral;
 
@@ -26,7 +28,7 @@ export function ModalOperacion<T extends Asiento>({ titulo, movimientos, onCerra
   const [primero] = movimientos;
   return (
     <Modal titulo={titulo} guardando={false} soloLectura textoGuardar="" onCerrar={onCerrar} onGuardar={onCerrar}>
-      <p className="text-sm text-slate-600">{fechaHora(primero.registradoEn)}. Registrado por {primero.usuario}.</p>
+      <p className="text-sm text-slate-600">{fechaHora(primero.registradoEn)}. Registrado por <UserDisplayName usuario={primero.usuario} />.</p>
       <Tabla columnas={['Recurso', 'Entrada', 'Salida', 'Saldo anterior', 'Saldo', 'Movimiento', ...(anular ? ['Acciones'] : [])]}
         cargando={false} error="" vacio="" filas={movimientos.length}>
         {CLAVES.map((recurso) => deRecurso(movimientos, recurso)).filter((m) => m !== undefined).map((m) => {
@@ -40,7 +42,7 @@ export function ModalOperacion<T extends Asiento>({ titulo, movimientos, onCerra
               <td className="p-3 font-bold">{m.saldoPosterior}</td>
               <td className="p-3 text-xs">N° {m.id}</td>
               {anular && <td className="p-3">{accion && (
-                <button type="button" title={accion.titulo} aria-label={`${accion.titulo}: ${RECURSOS[m.recurso].toLowerCase()}`} onClick={accion.accion} className={botonIconoRojo}><Ban size={16} /></button>
+                <IconButton accion="anular" title={accion.titulo} aria-label={`${accion.titulo}: ${RECURSOS[m.recurso].toLowerCase()}`} onClick={accion.accion} />
               )}</td>}
             </tr>
           );

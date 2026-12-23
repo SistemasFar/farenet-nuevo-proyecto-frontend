@@ -3,22 +3,18 @@
    (data-vista="dashboard") conserva su identidad gráfica, y los certificados y
    comprobantes se dibujan en marcos aislados que estas reglas no alcanzan. */
 :root {
-  --fg-primario: #052a79;
-  --fg-primario-activo: #031c54;
-  --fg-exito: #047857;
-  --fg-exito-activo: #065f46;
-  --fg-peligro: #b91c1c;
-  --fg-peligro-activo: #991b1b;
-  --fg-fondo-suave: #f8fafc;
-  --fg-texto-fuerte: #0f172a;
-  --fg-texto-secundario: #64748b;
+  --fg-primario: #07358f;
+  --fg-primario-activo: #09265d;
+  --fg-exito: #18764c;
+  --fg-exito-activo: #125c3b;
+  --fg-peligro: #c8303e;
+  --fg-peligro-activo: #a92431;
+  --fg-fondo-suave: #eaf1f9;
+  --fg-texto-fuerte: #10254a;
+  --fg-texto-secundario: #465b73;
 }
 
 .fg-modal {
-  --fg-superficie: #fff;
-  --fg-borde: #e2e8f0;
-  --fg-borde-campo: #cbd5e1;
-  --fg-foco: #174f91;
   --fg-radio-cuadro: 0.75rem;
   --fg-radio-control: 0.5rem;
   --fg-control-alto: 2.25rem;
@@ -39,7 +35,7 @@
   color: var(--fg-texto-secundario);
 }
 
-:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(label, legend, th, thead, button).capitalize,
+:is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(label, legend, th, thead, button, h1, h2, h3, h4, h5).capitalize,
 :is(#contenido-faregas:not([data-vista="dashboard"]), .fg-modal) :where(thead, thead tr, th):is(.uppercase, .capitalize) {
   letter-spacing: normal;
   text-transform: none;
@@ -203,7 +199,8 @@
 }
 
 .fg-pestanas--ajustadas {
-  width: auto;
+  width: fit-content;
+  max-width: 100%;
 }
 
 .fg-pestanas > .fg-pestana.fg-pestana {
@@ -227,7 +224,7 @@
   transition: background-color 0.15s, color 0.15s;
 }
 
-.fg-pestanas > .fg-pestana.fg-pestana:hover:not(:disabled) {
+.fg-pestanas > .fg-pestana.fg-pestana:hover:not(:disabled, [data-activa="true"]) {
   background-color: #f1f5f9;
   color: #0f172a;
 }

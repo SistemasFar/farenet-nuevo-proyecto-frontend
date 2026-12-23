@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import Swal from 'sweetalert2';
+import { confirmarConMotivo } from '../../../../components/ui/confirmar';
 import { periodoArchivo } from '../../../../utils/nombre-archivo';
 import { MIXTO, type CatalogoCorrelativos, type FiltrosCorrelativos, type Movimiento, type Nivel, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
 
@@ -17,11 +17,10 @@ export interface PanelProps {
   serieInicial?: string | null;
 }
 
-export const campo = 'w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-[#052A79] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500';
-export const botonPrimario = 'flex items-center justify-center gap-2 rounded-lg bg-[#052A79] px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-50';
-export const botonSecundario = 'flex items-center justify-center gap-2 rounded-lg border border-[#052A79] bg-white px-4 py-2 text-sm font-bold text-[#052A79] hover:bg-blue-50 disabled:opacity-50';
+export const campo = 'w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-fg-azul focus:outline-none disabled:bg-slate-100 disabled:text-slate-500';
+export const botonPrimario = 'flex items-center justify-center gap-2 rounded-lg bg-fg-azul px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-50';
+export const botonSecundario = 'flex items-center justify-center gap-2 rounded-lg border border-fg-azul bg-white px-4 py-2 text-sm font-bold text-fg-azul hover:bg-blue-50 disabled:opacity-50';
 export const botonPeligro = 'rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-50';
-export { botonIcono, botonIconoRojo } from '../../../components/botones-accion';
 
 export const CLASES_NIVEL: Record<Nivel, { punto: string; texto: string; etiqueta: string; fila: string }> = {
   VERDE: { punto: 'bg-green-500', texto: 'text-green-800', etiqueta: 'Disponible', fila: 'bg-green-50 hover:bg-green-100' },
@@ -36,14 +35,7 @@ export const fechaCorta = (valor: string | null) => (valor ? valor.slice(0, 10).
 export const fechaHora = (valor: string) => new Date(valor).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' });
 export const nombreSerie = (serie: string, nombre?: string | null) => (serie === MIXTO ? 'Mixto histórico' : `DG-${serie}${nombre ? ` ${nombre}` : ''}`);
 
-export const pedirMotivo = async (title: string, text: string, confirmButtonText: string) => {
-  const r = await Swal.fire({
-    title, text, icon: 'warning', input: 'textarea', inputLabel: 'Motivo', inputAttributes: { maxlength: '500' },
-    inputValidator: (valor) => (valor?.trim() ? null : 'Indica el motivo.'),
-    showCancelButton: true, confirmButtonText, cancelButtonText: 'Cancelar', confirmButtonColor: '#052A79', reverseButtons: true, focusCancel: true,
-  });
-  return r.isConfirmed ? String(r.value).trim() : null;
-};
+export const pedirMotivo = (titulo: string, texto: string, boton: string) => confirmarConMotivo({ titulo, texto, boton, peligro: true });
 
 /** Consulta con descarte de respuestas viejas: si el filtro cambia, la anterior no pisa a la nueva. */
 export function useConsulta<T>(consultar: () => Promise<T>, version: number) {

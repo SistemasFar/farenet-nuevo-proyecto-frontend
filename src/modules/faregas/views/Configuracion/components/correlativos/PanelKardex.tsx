@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Ban, Download, Eye, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, FileSpreadsheet } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { exportarExcel } from '../../../../utils/exportar-excel';
 import { nombreArchivo } from '../../../../utils/nombre-archivo';
@@ -9,7 +9,12 @@ import {
 } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, FiltroFechas, Modal, Paginador, Tabla } from './comun';
 import { CeldaRecurso, ModalOperacion } from './operaciones';
-import { botonIcono, botonIconoRojo, botonPrimario, botonSecundario, campo, CLAVES, codigoError, deRecurso, fechaHora, filtrosArchivo, mensajeError, nombreSerie, numerosDe, pedirMotivo, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { botonPrimario, campo, CLAVES, codigoError, deRecurso, fechaHora, filtrosArchivo, mensajeError, nombreSerie, numerosDe, pedirMotivo, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { IconButton } from '../../../../components/ui/IconButton';
+import { UserDisplayName } from '../../../../components/ui/UserDisplayName';
+import { nombreUsuario } from '../../../../utils/nombres-usuario';
+import { Button } from '../../../../components/ui/Button';
+import { FilterBar } from '../../../../components/ui/FilterBar';
 
 const MOVIMIENTOS: Record<TipoMovimiento, string> = {
   RECEPCION: 'Recepción', SALDO_INICIAL: 'Saldo inicial', CONSUMO: 'Consumo', ANULACION: 'Anulación de certificado', AJUSTE: 'Ajuste',
@@ -32,7 +37,7 @@ const COLUMNAS_EXCEL = [
   { key: 'posterior', header: 'Saldo posterior', width: 14 }, { key: 'desde', header: 'Número inicial', width: 14 }, { key: 'hasta', header: 'Número final', width: 14 },
   { key: 'certificado', header: 'Certificado', width: 22 }, { key: 'certificadoAnterior', header: 'Certificado anterior', width: 22 },
   { key: 'reemplazadoPor', header: 'Reemplazado por', width: 22 }, { key: 'documento', header: 'Documento', width: 18 }, { key: 'motivo', header: 'Motivo', width: 34 },
-  { key: 'responsable', header: 'Responsable de recepción', width: 28 }, { key: 'usuario', header: 'Usuario', width: 18 },
+  { key: 'responsable', header: 'Responsable de recepción', width: 28 }, { key: 'usuario', header: 'Usuario', width: 28 },
 ];
 
 function ModalAjuste({ catalogo, plantaKey, onCerrar, onListo }: { catalogo: CatalogoCorrelativos; plantaKey: string; onCerrar: () => void; onListo: () => void }) {
@@ -66,7 +71,7 @@ function ModalAjuste({ catalogo, plantaKey, onCerrar, onListo }: { catalogo: Cat
         const r = await Swal.fire({
           title: 'Hay certificados cobrados que usan este stock', icon: 'warning', showCancelButton: true, reverseButtons: true, focusCancel: true,
           text: 'Si continúas, algunos certificados ya cobrados quedarán pendientes hasta que registres una nueva recepción.',
-          confirmButtonText: 'Registrar de todos modos', cancelButtonText: 'Cancelar', confirmButtonColor: '#052A79',
+          confirmButtonText: 'Registrar de todos modos', cancelButtonText: 'Cancelar', confirmButtonColor: '#07358F',
         });
         if (r.isConfirmed) await guardar(true);
         return;
@@ -151,7 +156,7 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
         recurso: RECURSOS[m.recurso], movimiento: MOVIMIENTOS[m.tipo], origen: m.origen ? ORIGENES[m.origen] : '', entrada: m.entrada, salida: m.salida, anterior: m.saldoAnterior,
         posterior: m.saldoPosterior, desde: m.numeroDesde, hasta: m.numeroHasta, certificado: m.numeroCertificado,
         certificadoAnterior: m.numeroAnterior, reemplazadoPor: m.reemplazadoPor, documento: m.documento,
-        motivo: m.motivo, responsable: m.responsable, usuario: m.usuario,
+        motivo: m.motivo, responsable: m.responsable, usuario: nombreUsuario(m.usuario),
       })));
       if (total > filas.length) await Swal.fire('Exportación parcial', `Se exportaron ${filas.length} de ${total} movimientos. Reduce el período para descargar el resto.`, 'warning');
     } catch (fallo) {
@@ -161,7 +166,7 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
 
   return (
     <div className="space-y-4">
-      <div className="fg-filtros flex flex-wrap items-end gap-3">
+      <FilterBar>
         <Etiqueta texto="Movimiento">
           <select value={filtros.movimiento || ''} onChange={(e) => cambiar({ movimiento: e.target.value })} className={campo}>
             <option value="">Todos</option>
@@ -182,11 +187,11 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
         </Etiqueta>
         <FiltroFechas filtros={filtros} cambiar={cambiar} />
         <div className="flex-1" />
-        <button type="button" onClick={() => { void exportar(); }} className={botonSecundario}><Download size={16} /> Excel</button>
+        <Button variante="excel" icono={FileSpreadsheet} onClick={() => { void exportar(); }}>Exportar Excel</Button>
         {catalogo.permisos.ajustar && (
           <button type="button" onClick={() => setAjuste(true)} className={botonPrimario}><SlidersHorizontal size={16} /> Registrar ajuste</button>
         )}
-      </div>
+      </FilterBar>
       <Tabla columnas={['Fecha y hora', 'Tipo', 'Movimiento', 'Números', 'Correlativos', 'Hojas', 'Stickers', 'Origen y destino', 'Usuario', 'Observación', 'Acciones']}
         cargando={cargando} error={error} vacio="No hay movimientos con estos filtros." filas={datos?.filas.length || 0}>
         {datos?.filas.map(({ operacion: clave, movimientos }) => {
@@ -202,10 +207,10 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
                 {m.tipo === 'CONSUMO' && m.origen && <span className="block text-xs font-normal text-slate-500">{ORIGENES[m.origen]}</span>}
                 {movimientos.every((x) => x.compensado) && <span className="block text-xs font-normal text-slate-500">Anulado</span>}
               </td>
-              <td className="whitespace-nowrap p-3 font-mono text-[#052A79]">{numerosDe(movimientos)}</td>
+              <td className="whitespace-nowrap p-3 font-mono text-fg-azul">{numerosDe(movimientos)}</td>
               {CLAVES.map((r) => <CeldaRecurso key={r} movimiento={deRecurso(movimientos, r)} />)}
               <td className="p-3 text-xs">{recorrido(m)}</td>
-              <td className="p-3 text-xs">{m.usuario}</td>
+              <td className="p-3 text-xs"><UserDisplayName usuario={m.usuario} /></td>
               <td className="max-w-56 p-3 text-xs">
                 {[m.numeroCertificado, m.documento, m.motivo].filter(Boolean).join('. ') || '-'}
                 {m.numeroAnterior && <span className="block text-slate-500">Reemplaza al {m.numeroAnterior}</span>}
@@ -214,9 +219,9 @@ export function PanelKardex({ catalogo, plantaKey, version, refrescar, serieInic
               </td>
               <td className="p-3">
                 <div className="flex gap-2">
-                  <button type="button" title="Ver detalle" onClick={() => setOperacion(movimientos)} className={botonIcono}><Eye size={16} /></button>
+                  <IconButton accion="ver" title="Ver detalle" onClick={() => setOperacion(movimientos)} />
                   {anulables.length === 1 && (
-                    <button type="button" title={anulables[0].titulo} onClick={anulables[0].accion} className={botonIconoRojo}><Ban size={16} /></button>
+                    <IconButton accion="anular" title={anulables[0].titulo} onClick={anulables[0].accion} />
                   )}
                 </div>
               </td>
@@ -262,10 +267,10 @@ export function PanelHistorial({ plantaKey, version }: PanelProps) {
         </Tabla>
       </section>
       <section className="space-y-3">
-        <div className="fg-filtros flex flex-wrap items-end gap-3">
+        <FilterBar>
           <h3 className="flex-1 text-base font-bold text-slate-800">Certificados reemplazados</h3>
           <FiltroFechas filtros={filtros} cambiar={cambiarFechas} />
-        </div>
+        </FilterBar>
         <Tabla columnas={['Fecha y hora', 'Sede', 'Tipo', 'Anulado por reemplazo', 'Certificado nuevo', 'Origen', 'Motivo', 'Usuario']}
           cargando={reemplazos.cargando} error={reemplazos.error} vacio="No hay certificados reemplazados en este período." filas={reemplazos.datos?.filas.length || 0}>
           {reemplazos.datos?.filas.map((m) => (
@@ -277,10 +282,10 @@ export function PanelHistorial({ plantaKey, version }: PanelProps) {
                 {m.serie === MIXTO && <span className="block text-xs text-slate-500">Número del rango mixto</span>}
               </td>
               <td className="whitespace-nowrap p-3 font-mono text-red-700">{m.numeroAnterior}</td>
-              <td className="whitespace-nowrap p-3 font-mono font-bold text-[#052A79]">{m.numeroNuevo}</td>
+              <td className="whitespace-nowrap p-3 font-mono font-bold text-fg-azul">{m.numeroNuevo}</td>
               <td className="p-3">{ORIGENES[m.origen]}</td>
               <td className="max-w-64 p-3 text-xs">{m.motivo}</td>
-              <td className="p-3 text-xs">{m.usuario}</td>
+              <td className="p-3 text-xs"><UserDisplayName usuario={m.usuario} /></td>
             </tr>
           ))}
         </Tabla>
@@ -295,7 +300,7 @@ export function PanelHistorial({ plantaKey, version }: PanelProps) {
               <td className="whitespace-nowrap p-3 text-xs">{fechaHora(e.registradoEn)}</td>
               <td className="p-3 font-bold">{e.sede || 'Todas'}</td>
               <td className="p-3">{e.mensaje || e.evento}</td>
-              <td className="p-3 text-xs">{e.usuario || '-'}</td>
+              <td className="p-3 text-xs"><UserDisplayName usuario={e.usuario} /></td>
             </tr>
           ))}
         </Tabla>

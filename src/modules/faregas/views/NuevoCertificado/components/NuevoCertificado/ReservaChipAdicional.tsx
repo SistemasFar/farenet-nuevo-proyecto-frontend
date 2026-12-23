@@ -38,7 +38,7 @@ export function ReservaChipAdicional({ certificadoId }: ReservaChipAdicionalProp
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm mt-4">
       <div className="flex items-center gap-2 mb-4">
-        <Tag className="h-5 w-5 text-[#f59e0b]" />
+        <Tag className="h-5 w-5 text-fg-dorado" />
         <h4 className="text-sm font-bold tracking-wider text-slate-700">Adicionales</h4>
       </div>
       
@@ -46,7 +46,7 @@ export function ReservaChipAdicional({ certificadoId }: ReservaChipAdicionalProp
         <input 
           type="checkbox" 
           id="chkChip"
-          className="h-5 w-5 rounded border-slate-300 text-[#052a79] focus:ring-[#052a79]"
+          className="h-5 w-5 rounded border-slate-300 text-fg-azul focus:ring-fg-azul"
           checked={quiereChip}
           onChange={(e) => setQuiereChip(e.target.checked)}
           disabled={estado === 'RESERVED' || estado === 'LOADING'}
@@ -65,7 +65,7 @@ export function ReservaChipAdicional({ certificadoId }: ReservaChipAdicionalProp
               value={numeroChip}
               onChange={(e) => setNumeroChip(e.target.value)}
               placeholder="Escanea o escribe el número de chip..."
-              className="h-10 w-full rounded-lg border-2 border-slate-200 pl-10 pr-4 text-sm font-bold text-slate-800 transition-colors focus:border-[#052a79] focus:ring-0"
+              className="h-10 w-full rounded-lg border-2 border-slate-200 pl-10 pr-4 text-sm font-bold text-slate-800 transition-colors focus:border-fg-azul focus:ring-0"
               disabled={estado === 'LOADING'}
               autoFocus
             />
@@ -73,9 +73,9 @@ export function ReservaChipAdicional({ certificadoId }: ReservaChipAdicionalProp
           <button
             type="submit"
             disabled={estado === 'LOADING' || !numeroChip.trim()}
-            className="flex min-w-[120px] items-center justify-center gap-2 rounded-lg bg-[#052a79] px-4 font-black text-white text-xs transition hover:bg-[#052a79]/90 disabled:opacity-50"
+            className="flex min-w-[120px] items-center justify-center gap-2 rounded-lg bg-fg-azul px-4 font-black text-white text-xs transition hover:bg-fg-azul/90 disabled:opacity-50"
           >
-            {estado === 'LOADING' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'RESERVAR CHIP'}
+            {estado === 'LOADING' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Reservar chip'}
           </button>
         </form>
       )}

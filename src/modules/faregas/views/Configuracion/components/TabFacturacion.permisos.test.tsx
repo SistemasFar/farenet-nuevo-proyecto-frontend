@@ -27,12 +27,12 @@ it('ignora la URL directa a Series sin permiso y muestra las tres pestañas solo
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   try {
     await render(['MENU_FACTURACION_COMPROBANTES']);
-    expect(tabs()).toEqual(['COMPROBANTES']);
+    expect(tabs()).toEqual(['Comprobantes']);
     expect(host.textContent).toContain('Panel comprobantes');
     expect(host.textContent).not.toContain('Panel series');
 
     await render(['MENU_FACTURACION_SERIES', 'MENU_FACTURACION_COMPROBANTES', 'MENU_FACTURACION_CLIENTES']);
-    expect(tabs()).toEqual(['SERIES', 'COMPROBANTES', 'CLIENTES']);
+    expect(tabs()).toEqual(['Series', 'Comprobantes', 'Clientes']);
     expect(host.textContent).toContain('Panel series');
   } finally {
     await act(async () => root.unmount());

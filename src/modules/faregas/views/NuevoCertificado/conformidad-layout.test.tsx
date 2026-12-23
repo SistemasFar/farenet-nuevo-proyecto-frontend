@@ -247,7 +247,7 @@ describe('Conformidad: Layout oficial y reglas por servicio', () => {
     expect(html).toContain('value="CAMBIO DE MOTOR"');
 
     // Uso original
-    expect(html).toContain('USO ORIGINAL DEL VEHÍCULO');
+    expect(html).toContain('Uso original del vehículo');
     expect(html).toContain('PERSONAS');
     expect(html).toContain('MERCANCÍAS');
     expect(html).not.toContain('MIXTO');

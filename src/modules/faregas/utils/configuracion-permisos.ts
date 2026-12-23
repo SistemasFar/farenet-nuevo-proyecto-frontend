@@ -31,11 +31,11 @@ export const resolverPermisosConfiguracionFaregas = (permisos: readonly string[]
   const hasCatalogo = hasCategorias || hasServicios || hasProductos;
   const tabs: ConfiguracionTabAutorizada[] = [];
 
-  if (hasSedes) tabs.push({ id: 'SEDES', label: 'SEDES / CATEGORÍAS DMS' });
-  if (hasCatalogo) tabs.push({ id: 'CATALOGO', label: 'CATÁLOGO' });
-  if (hasTarifas) tabs.push({ id: 'TARIFAS', label: 'TARIFAS' });
-  if (hasCorrelativos) tabs.push({ id: 'CORRELATIVOS', label: 'CORRELATIVOS' });
-  if (hasEmpresas) tabs.push({ id: 'EMPRESAS', label: 'EMPRESAS' });
+  if (hasSedes) tabs.push({ id: 'SEDES', label: 'Sedes / Categorías DMS' });
+  if (hasCatalogo) tabs.push({ id: 'CATALOGO', label: 'Catálogo' });
+  if (hasTarifas) tabs.push({ id: 'TARIFAS', label: 'Tarifas' });
+  if (hasCorrelativos) tabs.push({ id: 'CORRELATIVOS', label: 'Correlativos' });
+  if (hasEmpresas) tabs.push({ id: 'EMPRESAS', label: 'Empresas' });
 
   return {
     hasSedes,

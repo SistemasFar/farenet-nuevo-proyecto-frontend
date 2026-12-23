@@ -129,7 +129,7 @@ describe('InicioView - tieneCertificadoDefinitivo y visualización del número D
     expect(inicioViewCode).toContain('void verComprobante(ins.id)');
     expect(inicioViewCode).toContain('crearNotaCredito(');
     expect(inicioViewCode).toContain('mensajeBloqueoAnulacionCertificado(ins)');
-    expect(inicioViewCode).toContain('<ClipboardX size={16} />');
+    expect(inicioViewCode).toContain('accion="anular"');
     expect(inicioViewCode.match(/Solicitar anulación total — requiere autorización de un usuario con permiso para aprobar/g)?.length).toBe(2);
 
     expect(modalCode).toContain('Solicitar anulación total');
@@ -353,7 +353,7 @@ describe('InicioView - tieneCertificadoDefinitivo y visualización del número D
     expect(inicioViewCode).toContain('notaCreditoPdfDisponible');
     expect(inicioViewCode).toContain('abrirPdfNotaCreditoNubefact');
     expect(inicioViewCode).toContain('Ver / Descargar nota de crédito');
-    expect(inicioViewCode).toContain('border-orange-300 bg-orange-50');
+    expect(inicioViewCode).toContain('accion="verNotaCredito"');
     expect(inicioViewCode).toContain('puedeVerNotaCredito && ins.notaCreditoId');
   });
 });

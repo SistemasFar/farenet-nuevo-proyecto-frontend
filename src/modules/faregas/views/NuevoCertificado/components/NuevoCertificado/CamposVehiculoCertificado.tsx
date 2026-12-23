@@ -5,7 +5,7 @@ import type { CampoVehiculoCertificado } from '../../faregas-certificado-campos'
 import { MensajeError, propsCampo, claseConError, type ErroresCampo } from '../../faregas-wizard-errores';
 import { esCampoEnteroCertificado, formatearConteoDosDigitos, normalizarEnteroCertificado } from '../../faregas-formulario-operativo';
 
-const CLASE_CAMPO = 'h-9 w-full rounded-lg border-2 border-slate-200 px-2 py-1 text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors';
+const CLASE_CAMPO = 'h-9 w-full rounded-lg border-2 border-slate-200 px-2 py-1 text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors';
 
 type Props = {
   esGlpInicial?: boolean;
@@ -150,7 +150,7 @@ export function CamposVehiculoCertificado({
             className={claseConError(CLASE_CAMPO, esError)}
             data-campo-error={esError || undefined}
           >
-            <option value="">-- SELECCIONAR --</option>
+            <option value="">-- Seleccionar --</option>
             {categoriasVehiculares.map((categoria) => (
               <option key={categoria.key} value={categoria.key}>{categoria.nombre}</option>
             ))}
@@ -164,7 +164,7 @@ export function CamposVehiculoCertificado({
       return (
         <div key={campo.campo} data-campo-certificado={campo.campo} data-columna-certificado={campo.columnaCertificado}>
           {etiqueta}
-          <div className="flex min-h-9 items-center rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-1 font-semibold text-[#052a79]">
+          <div className="flex min-h-9 items-center rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-1 font-semibold text-fg-azul">
             {String(valor(campo) || 'PENDIENTE')}
           </div>
           <p className="mt-1 text-[10px] font-semibold text-blue-700">Dato automático del proceso.</p>

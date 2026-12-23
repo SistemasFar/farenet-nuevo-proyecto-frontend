@@ -436,6 +436,8 @@ export const faregasCorrelativosSedeApi = {
     enviar<AvanceRectificacion>(`${BASE}/rectificaciones/${id}/procesar`, 'POST', datos),
   almacenCentral: () => leer<SerieCentral[]>(`${BASE}/almacen-central`),
   operacionesCentral: (filtros: FiltrosCorrelativos) => leer<Pagina<Operacion<MovimientoCentral>>>(`${BASE}/almacen-central/operaciones${consulta(filtros)}`),
+  /** Un movimiento por fila, para el Kardex. */
+  movimientosCentral: (filtros: FiltrosCorrelativos) => leer<Pagina<MovimientoCentral>>(`${BASE}/almacen-central/movimientos${consulta(filtros)}`),
   recibirEnCentral: (datos: DatosCentral) => enviar<unknown>(`${BASE}/almacen-central/recepciones`, 'POST', datos),
   anularRecepcionCentral: (solicitud: string, motivo: string) =>
     enviar<unknown>(`${BASE}/almacen-central/recepciones/${solicitud}/anular`, 'POST', { motivo, idempotencia: crypto.randomUUID() }),

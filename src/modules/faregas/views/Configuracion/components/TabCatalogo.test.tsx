@@ -38,7 +38,7 @@ describe('TabCatalogo', () => {
       />);
     });
 
-    expect(host.querySelector('button')?.textContent).toContain('OPERACIÓN Y FORMATOS');
+    expect(host.querySelector('button')?.textContent).toContain('Operación y formatos');
     expect(host.textContent).toContain('OPERACIONES Y FORMATOS');
     expect(host.textContent).not.toContain('ADMINISTRACIÓN DE CATEGORÍAS');
   });

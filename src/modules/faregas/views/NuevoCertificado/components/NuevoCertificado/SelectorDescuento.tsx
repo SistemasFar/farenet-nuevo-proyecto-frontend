@@ -145,7 +145,7 @@ export function SelectorDescuento({
         icon: 'warning',
         title: 'Pagos registrados',
         text: 'Para aplicar cortesía debe eliminar los pagos registrados previamente.',
-        confirmButtonColor: '#052a79'
+        confirmButtonColor: '#07358F'
       });
       return;
     }
@@ -227,7 +227,7 @@ export function SelectorDescuento({
       )}
       <div className="space-y-1.5">
         <label htmlFor="selector-descuento-directo" className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-          <Tag className="h-3.5 w-3.5 text-[#052a79]" />
+          <Tag className="h-3.5 w-3.5 text-fg-azul" />
           Descuento
         </label>
 
@@ -239,9 +239,9 @@ export function SelectorDescuento({
               checked={modoDescuento === 'sin'}
               onChange={() => void seleccionarSinDescuento()}
               disabled={disabled || aplicando}
-              className="h-4 w-4 text-[#052a79] focus:ring-[#052a79]"
+              className="h-4 w-4 text-fg-azul focus:ring-fg-azul"
             />
-            <span className="text-sm font-bold text-slate-700">SIN DESCUENTO</span>
+            <span className="text-sm font-bold text-slate-700">Sin descuento</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -250,9 +250,9 @@ export function SelectorDescuento({
               checked={modoDescuento === 'con'}
               onChange={() => void seleccionarConDescuento()}
               disabled={disabled || aplicando}
-              className="h-4 w-4 text-[#052a79] focus:ring-[#052a79]"
+              className="h-4 w-4 text-fg-azul focus:ring-fg-azul"
             />
-            <span className="text-sm font-bold text-slate-700">CON DESCUENTO</span>
+            <span className="text-sm font-bold text-slate-700">Con descuento</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -261,18 +261,18 @@ export function SelectorDescuento({
                 checked={modoDescuento === 'cortesia'}
                 onChange={() => void handleSeleccionarCortesia()}
                 disabled={disabled || aplicando}
-                className="h-4 w-4 text-[#052a79] focus:ring-[#052a79]"
+                className="h-4 w-4 text-fg-azul focus:ring-fg-azul"
               />
               <span className="text-sm font-bold text-emerald-700 flex items-center gap-1">
                 <Sparkles className="h-3.5 w-3.5" />
-                CORTESÍA
+                Cortesía
               </span>
           </label>
         </div>
 
         {modoDescuento === 'con' && cargandoLista ? (
           <div className="flex items-center gap-2.5 h-[42px] px-4 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin text-[#052a79]" />
+            <Loader2 className="h-4 w-4 animate-spin text-fg-azul" />
             Cargando descuentos configurados para este servicio...
           </div>
         ) : modoDescuento === 'con' && errorCarga ? (
@@ -291,7 +291,7 @@ export function SelectorDescuento({
               value={descuentoSeleccionadoId}
               onChange={(e) => void handleSeleccionarDescuento(e.target.value)}
               disabled={disabled || aplicando}
-              className="h-[44px] w-full rounded-xl border-2 border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0 disabled:opacity-60 cursor-pointer"
+              className="h-[44px] w-full rounded-xl border-2 border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors focus:border-fg-medio focus:ring-0 disabled:opacity-60 cursor-pointer"
             >
               <option value="">-- Seleccione un descuento de la lista --</option>
               {descuentosDisponibles.map((desc) => (
@@ -302,7 +302,7 @@ export function SelectorDescuento({
             </select>
             {aplicando && (
               <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                <Loader2 className="h-4 w-4 animate-spin text-[#052a79]" />
+                <Loader2 className="h-4 w-4 animate-spin text-fg-azul" />
               </div>
             )}
           </div>

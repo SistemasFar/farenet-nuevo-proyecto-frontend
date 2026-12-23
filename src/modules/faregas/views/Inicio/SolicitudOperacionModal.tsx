@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ClipboardX, Loader2, PlayCircle, RefreshCw, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, PlayCircle, RefreshCw, ShieldAlert, X, FileX } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { formatearFechaDocumento } from './NotaCreditoModal';
 import {
@@ -14,6 +14,7 @@ import {
   type ResultadoAprobarYEjecutar,
   type SolicitudOperacion,
 } from '../../services/faregas-solicitudes-operacion.api';
+import { UserDisplayName } from '../../components/ui/UserDisplayName';
 
 interface Props {
   certificadoId: number | null;
@@ -355,7 +356,7 @@ export function SolicitudOperacionModal({
           {resultado && (
             <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900">
               <div className="font-bold">Solicitud #{resultado.id} registrada</div>
-              <p className="text-sm">Quedó en estado <strong>PENDIENTE DE APROBACIÓN</strong>. No se anuló ni modificó ningún documento.</p>
+              <p className="text-sm">Quedó en estado <strong>Pendiente de aprobación</strong>. No se anuló ni modificó ningún documento.</p>
               <button type="button" onClick={onCerrar} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Cerrar</button>
             </div>
           )}
@@ -363,14 +364,14 @@ export function SolicitudOperacionModal({
           {!cargando && solicitud && !resultado && (
             <div className="space-y-4">
               <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm md:grid-cols-2">
-                <div><span className="block text-xs font-semibold text-slate-500">SOLICITANTE</span><strong>{solicitud.usuarioSolicitante}</strong></div>
-                <div><span className="block text-xs font-semibold text-slate-500">SEDE</span>{solicitud.plantaNombre || solicitud.plantaKey}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">CERTIFICADO</span>{solicitud.numeroCertificado || '-'}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">COMPROBANTE</span>{solicitud.nroComprobante || 'No aplica'}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">OPERACIÓN</span>{etiquetaTipoSolicitud(solicitud.tipoOperacion)}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">FECHA SOLICITUD</span>{new Date(solicitud.fechaSolicitud).toLocaleString('es-PE')}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">ESTADO</span><span className={`inline-flex rounded-full border px-2 py-1 text-xs font-bold ${claseEstadoSolicitudDetalle(solicitud.estado)}`}>{etiquetaEstadoSolicitudDetallado(solicitud)}</span></div>
-                <div><span className="block text-xs font-semibold text-slate-500">IMPORTE FINAL</span>{solicitud.importeFinal === null || solicitud.importeFinal === undefined ? '-' : `${solicitud.monedaImporteFinal || 'PEN'} ${Number(solicitud.importeFinal).toFixed(2)}`}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Solicitado por</span><strong><UserDisplayName usuario={solicitud.usuarioSolicitante} /></strong></div>
+                <div><span className="block text-xs font-semibold text-slate-500">Sede</span>{solicitud.plantaNombre || solicitud.plantaKey}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Certificado</span>{solicitud.numeroCertificado || '-'}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Comprobante</span>{solicitud.nroComprobante || 'No aplica'}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Operación</span>{etiquetaTipoSolicitud(solicitud.tipoOperacion)}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Fecha solicitud</span>{new Date(solicitud.fechaSolicitud).toLocaleString('es-PE')}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Estado</span><span className={`inline-flex rounded-full border px-2 py-1 text-xs font-bold ${claseEstadoSolicitudDetalle(solicitud.estado)}`}>{etiquetaEstadoSolicitudDetallado(solicitud)}</span></div>
+                <div><span className="block text-xs font-semibold text-slate-500">Importe final</span>{solicitud.importeFinal === null || solicitud.importeFinal === undefined ? '-' : `${solicitud.monedaImporteFinal || 'PEN'} ${Number(solicitud.importeFinal).toFixed(2)}`}</div>
               </div>
 
               {detalle?.bloqueoImporte && (
@@ -382,16 +383,16 @@ export function SolicitudOperacionModal({
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
                 <h4 className="mb-2 text-xs font-bold uppercase text-slate-600">Estado de ejecución</h4>
                 <div className="grid gap-2 md:grid-cols-2">
-                  <div><span className="block text-xs font-semibold text-slate-500">COMPROBANTE</span>{estadoFiscal?.comprobante || solicitud.nroComprobante || '-'}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">TIPO DE COMPROBANTE</span>{estadoFiscal?.tipoComprobante || '-'}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">ESTADO FISCAL</span>{etiquetaEstadoFiscal(estadoFiscal?.estado)}{estadoFiscal?.pendienteSunat ? ' · PENDIENTE_SUNAT' : ''}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">ACEPTADA SUNAT</span>{estadoFiscal?.aceptadaSunat === true ? 'SÍ' : estadoFiscal?.aceptadaSunat === false ? 'NO' : 'PENDIENTE / SIN CONFIRMAR'}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">RESOLUCIÓN FISCAL</span>{etiquetaResultadoFiscal(resolucionFiscal?.resultado)}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">OPERACIÓN APLICABLE</span>{etiquetaOperacionFiscal(resolucionFiscal?.operacion)}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">PLAZO FISCAL DE BAJA</span>{resolucionFiscal?.plazo?.fechaBase ? `${resolucionFiscal.plazo.dias} días · vence ${new Date(resolucionFiscal.plazo.venceEn || resolucionFiscal.plazo.fechaBase).toLocaleDateString('es-PE')}` : 'Sin evidencia suficiente'}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">TICKET / RESULTADO</span>{ultimaAnulacion?.ticketSunat || ultimaNota?.nroComprobante || 'Sin operación enviada'}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">EJECUTOR</span>{solicitud.usuarioEjecucion || 'Sin ejecutar'}</div>
-                  <div><span className="block text-xs font-semibold text-slate-500">ESTADO TÉCNICO</span>{etiquetaEstadoTecnico(String((detalle?.estadoTecnico as Record<string, unknown> | null)?.estado || ''))}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Comprobante</span>{estadoFiscal?.comprobante || solicitud.nroComprobante || '-'}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Tipo de comprobante</span>{estadoFiscal?.tipoComprobante || '-'}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Estado fiscal</span>{etiquetaEstadoFiscal(estadoFiscal?.estado)}{estadoFiscal?.pendienteSunat ? ' · PENDIENTE_SUNAT' : ''}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Aceptada SUNAT</span>{estadoFiscal?.aceptadaSunat === true ? 'SÍ' : estadoFiscal?.aceptadaSunat === false ? 'NO' : 'Pendiente / sin confirmar'}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Resolución fiscal</span>{etiquetaResultadoFiscal(resolucionFiscal?.resultado)}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Operación aplicable</span>{etiquetaOperacionFiscal(resolucionFiscal?.operacion)}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Plazo fiscal de baja</span>{resolucionFiscal?.plazo?.fechaBase ? `${resolucionFiscal.plazo.dias} días · vence ${new Date(resolucionFiscal.plazo.venceEn || resolucionFiscal.plazo.fechaBase).toLocaleDateString('es-PE')}` : 'Sin evidencia suficiente'}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Ticket / resultado</span>{ultimaAnulacion?.ticketSunat || ultimaNota?.nroComprobante || 'Sin operación enviada'}</div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Ejecutado por</span><UserDisplayName usuario={solicitud.usuarioEjecucion} vacio="Sin ejecutar" /></div>
+                  <div><span className="block text-xs font-semibold text-slate-500">Estado técnico</span>{etiquetaEstadoTecnico(String((detalle?.estadoTecnico as Record<string, unknown> | null)?.estado || ''))}</div>
                 </div>
                 {solicitud.estado === 'APROBADA' && !solicitud.usuarioEjecucion && (
                   <p className="mt-2 rounded border border-amber-200 bg-amber-50 p-2 text-amber-900">
@@ -435,10 +436,10 @@ export function SolicitudOperacionModal({
               </div>
 
               <div className="rounded-lg border border-slate-200 bg-white p-3">
-                <h4 className="text-xs font-bold text-slate-500">MOTIVO</h4>
+                <h4 className="text-xs font-bold text-slate-500">Motivo</h4>
                 <p className="mt-1 text-sm text-slate-800">{solicitud.motivo}</p>
                 {solicitud.justificacionDecision && (
-                  <p className="mt-2 text-sm text-slate-600">Decisión de {solicitud.usuarioDecision}: {solicitud.justificacionDecision}</p>
+                  <p className="mt-2 text-sm text-slate-600">Decisión de <UserDisplayName usuario={solicitud.usuarioDecision} />: {solicitud.justificacionDecision}</p>
                 )}
               </div>
 
@@ -455,7 +456,7 @@ export function SolicitudOperacionModal({
                   </button>
                 )}
                 {puedeEjecutar && (
-                  <button type="button" disabled={procesando} onClick={() => void ejecutarAnulacion()} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : 'bg-[#052A79]'}`}>
+                  <button type="button" disabled={procesando} onClick={() => void ejecutarAnulacion()} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : 'bg-fg-azul'}`}>
                     {esAutoejecucion ? <ShieldAlert size={16} /> : <PlayCircle size={16} />}
                     {esAutoejecucion
                       ? 'Autoejecutar (excepcional)'
@@ -471,13 +472,13 @@ export function SolicitudOperacionModal({
           {!cargando && contexto && !resultado && !solicitud && (
             <>
               <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm md:grid-cols-2">
-                <div><span className="block text-xs font-semibold text-slate-500">NÚMERO DG</span><strong>{mostrar(contexto.certificado.numero)}</strong></div>
-                <div><span className="block text-xs font-semibold text-slate-500">FECHA DE EMISIÓN</span>{mostrar(contexto.certificado.fechaEmision)}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">TIPO DE CERTIFICADO</span>{mostrar(contexto.certificado.tipo)}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">PLACA</span>{mostrar(contexto.certificado.placa)}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">EMPRESA</span>{mostrar(contexto.empresa.nombre)}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">SEDE</span>{mostrar(contexto.planta.nombre)}</div>
-                <div><span className="block text-xs font-semibold text-slate-500">IMPORTE FINAL</span>{contexto.certificado.importeFinal === null || contexto.certificado.importeFinal === undefined ? '-' : `${contexto.certificado.monedaImporteFinal || 'PEN'} ${Number(contexto.certificado.importeFinal).toFixed(2)}`}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Número DG</span><strong>{mostrar(contexto.certificado.numero)}</strong></div>
+                <div><span className="block text-xs font-semibold text-slate-500">Fecha de emisión</span>{mostrar(contexto.certificado.fechaEmision)}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Tipo de certificado</span>{mostrar(contexto.certificado.tipo)}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Placa</span>{mostrar(contexto.certificado.placa)}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Empresa</span>{mostrar(contexto.empresa.nombre)}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Sede</span>{mostrar(contexto.planta.nombre)}</div>
+                <div><span className="block text-xs font-semibold text-slate-500">Importe final</span>{contexto.certificado.importeFinal === null || contexto.certificado.importeFinal === undefined ? '-' : `${contexto.certificado.monedaImporteFinal || 'PEN'} ${Number(contexto.certificado.importeFinal).toFixed(2)}`}</div>
               </div>
 
               {formularioBloqueado && (
@@ -493,11 +494,11 @@ export function SolicitudOperacionModal({
                 <h3 className="mb-3 text-sm font-bold text-blue-950">Comprobante electrónico asociado</h3>
                 {contexto.comprobante ? (
                   <div className="grid gap-3 text-sm md:grid-cols-2">
-                    <div><span className="block text-xs font-semibold text-slate-500">TIPO</span>{mostrar(contexto.comprobante.tipo)}</div>
-                    <div><span className="block text-xs font-semibold text-slate-500">SERIE Y NÚMERO</span>{mostrar(contexto.comprobante.numero || [contexto.comprobante.serie, contexto.comprobante.correlativo].filter(Boolean).join('-'))}</div>
-                    <div><span className="block text-xs font-semibold text-slate-500">FECHA DE EMISIÓN DEL DOCUMENTO RELACIONADO</span>{mostrar(formatearFechaDocumento(contexto.comprobante.fechaEmision))}</div>
-                    <div><span className="block text-xs font-semibold text-slate-500">IMPORTE</span>{contexto.comprobante.importeTotal === null ? '-' : `${contexto.comprobante.moneda || 'PEN'} ${contexto.comprobante.importeTotal.toFixed(2)}`}</div>
-                    <div className="md:col-span-2"><span className="block text-xs font-semibold text-slate-500">ESTADO FISCAL</span>{mostrar(contexto.comprobante.aceptadaSunat === true ? 'ACEPTADO SUNAT' : contexto.comprobante.estado)}</div>
+                    <div><span className="block text-xs font-semibold text-slate-500">Tipo</span>{mostrar(contexto.comprobante.tipo)}</div>
+                    <div><span className="block text-xs font-semibold text-slate-500">Serie y número</span>{mostrar(contexto.comprobante.numero || [contexto.comprobante.serie, contexto.comprobante.correlativo].filter(Boolean).join('-'))}</div>
+                    <div><span className="block text-xs font-semibold text-slate-500">Fecha de emisión del documento relacionado</span>{mostrar(formatearFechaDocumento(contexto.comprobante.fechaEmision))}</div>
+                    <div><span className="block text-xs font-semibold text-slate-500">Importe</span>{contexto.comprobante.importeTotal === null ? '-' : `${contexto.comprobante.moneda || 'PEN'} ${contexto.comprobante.importeTotal.toFixed(2)}`}</div>
+                    <div className="md:col-span-2"><span className="block text-xs font-semibold text-slate-500">Estado fiscal</span>{mostrar(contexto.comprobante.aceptadaSunat === true ? 'Aceptado SUNAT' : contexto.comprobante.estado)}</div>
                   </div>
                 ) : (
                   <p className="text-sm text-slate-700">No existe un comprobante electrónico asociado.</p>
@@ -540,9 +541,9 @@ export function SolicitudOperacionModal({
                   type="button"
                   disabled={guardando || !motivo.trim() || formularioBloqueado}
                   onClick={() => void enviar()}
-                  className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esSolicitudNotaCredito ? 'bg-[#052A79] hover:bg-blue-900' : 'bg-red-700 hover:bg-red-800'}`}
+                  className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esSolicitudNotaCredito ? 'bg-fg-azul hover:bg-blue-900' : 'bg-red-700 hover:bg-red-800'}`}
                 >
-                  {guardando ? <Loader2 size={16} className="animate-spin" /> : <ClipboardX size={16} />} Enviar solicitud
+                  {guardando ? <Loader2 size={16} className="animate-spin" /> : <FileX size={16} />} Enviar solicitud
                 </button>
               </div>
             </>

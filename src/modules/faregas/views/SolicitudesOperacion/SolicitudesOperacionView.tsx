@@ -1,6 +1,6 @@
 import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Eye, FileText, Loader2, PencilLine, PlayCircle, RefreshCw, ShieldAlert, X, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Eye, FileText, Loader2, PlayCircle, RefreshCw, ShieldAlert, X, XCircle, FilePenLine } from 'lucide-react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import type { MainLayoutContext } from '../Dashboard/MainLayout';
@@ -22,6 +22,9 @@ import { faregasRectificacionesApi } from '../../services/faregas-rectificacione
 import { DocumentosAsociadosEsquela } from '../../components/DocumentosAsociadosEsquela';
 import { tienePermisoRectificacion } from '../../utils/faregas-permisos-rectificacion';
 import { BuscarCertificadoRectificarModal } from './BuscarCertificadoRectificarModal';
+import { UserDisplayName } from '../../components/ui/UserDisplayName';
+import { nombreUsuario } from '../../utils/nombres-usuario';
+import { Button } from '../../components/ui/Button';
 
 const hoyLocal = () => {
   const ahora = new Date();
@@ -45,7 +48,7 @@ const clasesEstado = (estado: EstadoSolicitudOperacion) => {
 
 const JsonResumen = ({ titulo, data }: { titulo: string; data: Record<string, unknown> | null }) => (
   <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-    <h4 className="mb-2 text-xs font-bold uppercase text-slate-600">{titulo}</h4>
+    <h4 className="mb-2 text-xs font-bold text-slate-600">{titulo}</h4>
     {data ? (
       <dl className="grid gap-2 text-xs sm:grid-cols-2">
         {Object.entries(data).map(([clave, valor]) => (
@@ -94,7 +97,7 @@ function DetalleEsquela({ solicitud, esquela }: { solicitud: SolicitudOperacion;
         <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
           {dato('N° de operación de esquela', esquela.numeroOperacion)}
           {dato('Fecha y hora', fecha ? new Date(fecha).toLocaleString('es-PE') : null)}
-          {dato('Responsable', esquela.usuarioCierre || esquela.usuarioRegistro || solicitud.usuarioSolicitante)}
+          {dato('Responsable', nombreUsuario(esquela.usuarioCierre || esquela.usuarioRegistro || solicitud.usuarioSolicitante))}
           {dato('Sede', esquela.sede || solicitud.plantaNombre || solicitud.plantaKey)}
           {dato('Placa', esquela.placa || solicitud.placa)}
           {dato('Servicio y modalidad', servicio ? [servicio.servicioNombre, modalidad].filter(Boolean).join(' · ') : null, 'lg:col-span-3')}
@@ -466,17 +469,17 @@ function DetalleSolicitud({
           {esEsquela && solicitud.esquela && <DetalleEsquela solicitud={solicitud} esquela={solicitud.esquela} />}
           {!esEsquela && (<>
           <div className="grid gap-3 md:grid-cols-4">
-            <div><span className="block text-xs font-semibold text-slate-500">SOLICITANTE</span>{solicitud.usuarioSolicitante}</div>
-            <div><span className="block text-xs font-semibold text-slate-500">SEDE</span>{solicitud.plantaNombre || solicitud.plantaKey}</div>
-            <div><span className="block text-xs font-semibold text-slate-500">CERTIFICADO</span>{solicitud.numeroCertificado || '-'}</div>
-            <div><span className="block text-xs font-semibold text-slate-500">COMPROBANTE</span>{solicitud.nroComprobante || 'No aplica'}</div>
-            <div className="md:col-span-2"><span className="block text-xs font-semibold text-slate-500">OPERACIÓN</span>{etiquetaTipoSolicitud(solicitud.tipoOperacion)}</div>
-            <div><span className="block text-xs font-semibold text-slate-500">FECHA</span>{new Date(solicitud.fechaSolicitud).toLocaleString('es-PE')}</div>
-            <div><span className="block text-xs font-semibold text-slate-500">ESTADO</span><span className={`inline-flex rounded-full border px-2 py-1 text-xs font-bold ${clasesEstado(solicitud.estado)}`}>{etiquetaEstadoSolicitudDetallado(solicitud)}</span></div>
+            <div><span className="block text-xs font-semibold text-slate-500">Solicitado por</span><UserDisplayName usuario={solicitud.usuarioSolicitante} /></div>
+            <div><span className="block text-xs font-semibold text-slate-500">Sede</span>{solicitud.plantaNombre || solicitud.plantaKey}</div>
+            <div><span className="block text-xs font-semibold text-slate-500">Certificado</span>{solicitud.numeroCertificado || '-'}</div>
+            <div><span className="block text-xs font-semibold text-slate-500">Comprobante</span>{solicitud.nroComprobante || 'No aplica'}</div>
+            <div className="md:col-span-2"><span className="block text-xs font-semibold text-slate-500">Operación</span>{etiquetaTipoSolicitud(solicitud.tipoOperacion)}</div>
+            <div><span className="block text-xs font-semibold text-slate-500">Fecha</span>{new Date(solicitud.fechaSolicitud).toLocaleString('es-PE')}</div>
+            <div><span className="block text-xs font-semibold text-slate-500">Estado</span><span className={`inline-flex rounded-full border px-2 py-1 text-xs font-bold ${clasesEstado(solicitud.estado)}`}>{etiquetaEstadoSolicitudDetallado(solicitud)}</span></div>
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-lg border border-slate-200 p-3">
-              <span className="block text-xs font-semibold text-slate-500">{esRectificacion ? 'COMPROBANTE ASOCIADO (SIN CAMBIOS)' : 'ESTADO FISCAL ACTUAL'}</span>
+              <span className="block text-xs font-semibold text-slate-500">{esRectificacion ? 'Comprobante asociado (sin cambios)' : 'Estado fiscal actual'}</span>
               <strong className="mt-1 block text-sm">{esRectificacion
                 ? (estadoFiscalActual?.comprobante || solicitud.nroComprobante || 'Sin comprobante')
                 : etiquetaEstadoFiscal(estadoFiscalActual?.estado || estadoFiscalResultado)}</strong>
@@ -485,7 +488,7 @@ function DetalleSolicitud({
                 : estadoFiscalActual?.sunatDescripcion && <span className="text-xs text-slate-500">{estadoFiscalActual.sunatDescripcion}</span>}
             </div>
             <div className="rounded-lg border border-slate-200 p-3">
-              <span className="block text-xs font-semibold text-slate-500">{esRectificacion ? 'RESULTADO DE LA RECTIFICACIÓN' : 'ESTADO TÉCNICO'}</span>
+              <span className="block text-xs font-semibold text-slate-500">{esRectificacion ? 'Resultado de la rectificación' : 'Estado técnico'}</span>
               <strong className="mt-1 block text-sm">{esRectificacion
                 ? (solicitud.estado === 'COMPLETADA' ? `Versión ${solicitud.numeroVersion || 'aplicada'}` : 'Pendiente de ejecución')
                 : etiquetaEstadoTecnico(estadoTecnicoResultado)}</strong>
@@ -494,12 +497,12 @@ function DetalleSolicitud({
                 : 'Procedimiento técnico independiente y bloqueado por defecto.'}</span>
             </div>
             <div className="rounded-lg border border-slate-200 p-3">
-              <span className="block text-xs font-semibold text-slate-500">EJECUTOR</span>
-              <strong className="mt-1 block text-sm">{solicitud.usuarioEjecucion || 'Sin ejecutar'}</strong>
+              <span className="block text-xs font-semibold text-slate-500">Ejecutado por</span>
+              <strong className="mt-1 block text-sm"><UserDisplayName usuario={solicitud.usuarioEjecucion} vacio="Sin ejecutar" /></strong>
               {solicitud.autorizacionAutoejecucion && <span className="text-xs font-semibold text-amber-700">Autoejecución excepcional autorizada</span>}
             </div>
             <div className="rounded-lg border border-slate-200 p-3">
-              <span className="block text-xs font-semibold text-slate-500">EJECUTABILIDAD</span>
+              <span className="block text-xs font-semibold text-slate-500">Ejecutabilidad</span>
               <strong className={`mt-1 block text-sm ${puedeEjecutar ? 'text-emerald-700' : 'text-slate-700'}`}>{puedeEjecutar ? 'Ejecutable' : 'No ejecutable'}</strong>
               {ejecucion?.motivoBloqueo && <span className="text-xs text-amber-700">{ejecucion.motivoBloqueo}</span>}
             </div>
@@ -529,7 +532,7 @@ function DetalleSolicitud({
               </div>
             </div>
           ) : null}
-          <div className="rounded-lg border border-slate-200 p-3"><h4 className="text-xs font-bold text-slate-500">MOTIVO</h4><p className="mt-1 text-sm">{solicitud.motivo}</p>{solicitud.observaciones && <p className="mt-2 text-sm text-slate-600">{solicitud.observaciones}</p>}</div>
+          <div className="rounded-lg border border-slate-200 p-3"><h4 className="text-xs font-bold text-slate-500">Motivo</h4><p className="mt-1 text-sm">{solicitud.motivo}</p>{solicitud.observaciones && <p className="mt-2 text-sm text-slate-600">{solicitud.observaciones}</p>}</div>
           
           {solicitud.diferencias && solicitud.diferencias.length > 0 && (
             <div className="rounded-xl border border-indigo-200 bg-white p-4">
@@ -568,13 +571,13 @@ function DetalleSolicitud({
             <JsonResumen titulo="Resultado técnico" data={resultadoTecnico} />
           </div>
           </>)}
-          {solicitud.justificacionDecision && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm"><strong>Decisión de {solicitud.usuarioDecision}:</strong> {solicitud.justificacionDecision}</div>}
+          {solicitud.justificacionDecision && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm"><strong>{solicitud.estado === 'RECHAZADA' ? 'Rechazado por' : 'Autorizado por'} <UserDisplayName usuario={solicitud.usuarioDecision} />:</strong> {solicitud.justificacionDecision}</div>}
 
           <div className="rounded-xl border border-slate-200">
             <div className="border-b bg-slate-50 px-4 py-3 text-sm font-bold">Historial de eventos</div>
             {cargando ? <div className="p-4 text-sm text-slate-500">Cargando historial...</div> : (
               <div className="divide-y">
-                {historial.map((evento) => <div key={evento.id} className="flex gap-3 p-4 text-sm"><Clock3 size={17} className="mt-0.5 text-blue-700" /><div><div className="font-semibold">{evento.tipoEvento.replaceAll('_', ' ')}</div><div className="text-xs text-slate-500">{evento.usuarioResponsable} · {new Date(evento.fechaEvento).toLocaleString('es-PE')}</div>{evento.comentario && <p className="mt-1 text-slate-700">{evento.comentario}</p>}</div></div>)}
+                {historial.map((evento) => <div key={evento.id} className="flex gap-3 p-4 text-sm"><Clock3 size={17} className="mt-0.5 text-blue-700" /><div><div className="font-semibold">{evento.tipoEvento.replaceAll('_', ' ')}</div><div className="text-xs text-slate-500"><UserDisplayName usuario={evento.usuarioResponsable} /> · {new Date(evento.fechaEvento).toLocaleString('es-PE')}</div>{evento.comentario && <p className="mt-1 text-slate-700">{evento.comentario}</p>}</div></div>)}
               </div>
             )}
           </div>
@@ -590,7 +593,7 @@ function DetalleSolicitud({
             <button type="button" onClick={onCerrar} className="rounded-lg border px-4 py-2 text-sm font-semibold">Cerrar</button>
             {enlaceComprobante && !esEsquela && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', estadoFiscalActual!.facturacionId, 'pdf')} className="flex items-center gap-1 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"><FileText size={16} /> Ver comprobante</button>}
             {!esRectificacion && solicitud.certificadoId && ['EN_EJECUCION', 'REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) && <button type="button" disabled={sincronizando} onClick={() => void sincronizarEstadoFiscal()} className="flex items-center gap-1 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">{sincronizando ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar estado fiscal</button>}
-            {puedeEjecutar && <button type="button" disabled={procesando} onClick={() => void (esRectificacion ? ejecutarRectificacion() : ejecutarAnulacion())} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : esRectificacion ? 'bg-red-700' : 'bg-[#052A79]'}`}>{esAutoejecucion ? <ShieldAlert size={16} /> : esRectificacion ? <FileText size={16} /> : <PlayCircle size={16} />} {esAutoejecucion ? 'Autoejecutar (excepcional)' : esRectificacion ? 'Ejecutar rectificación' : ['REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) ? 'Reintentar ejecución' : esBajaVenta ? 'Enviar baja del comprobante' : 'Ejecutar anulación total'}</button>}
+            {puedeEjecutar && <button type="button" disabled={procesando} onClick={() => void (esRectificacion ? ejecutarRectificacion() : ejecutarAnulacion())} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : esRectificacion ? 'bg-fg-azul' : 'bg-red-700'}`}>{esAutoejecucion ? <ShieldAlert size={16} /> : esRectificacion ? <FilePenLine size={16} /> : <PlayCircle size={16} />} {esAutoejecucion ? 'Autoejecutar (excepcional)' : esRectificacion ? 'Ejecutar rectificación' : ['REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) ? 'Reintentar ejecución' : esBajaVenta ? 'Enviar baja del comprobante' : 'Ejecutar anulación total'}</button>}
             {(esBajaVenta || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && <button type="button" disabled={procesando} onClick={() => void decidir('cancelar')} className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700">Cancelar mi solicitud</button>}
             {(esBajaVenta || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeRechazar && <button type="button" disabled={procesando} onClick={() => void decidir('rechazar')} className="flex items-center gap-1 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white"><XCircle size={16} /> Rechazar</button>}
             {solicitud.tipoOperacion === 'ANULAR_AMBOS' && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarYEjecutar && <button type="button" id="btn-aprobar-y-ejecutar-anulacion-total" disabled={procesando} onClick={() => void aprobarYEjecutarAnulacion()} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{procesando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Aprobar y ejecutar anulación total</button>}
@@ -683,8 +686,8 @@ export function SolicitudesOperacionView() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><Link to="/faregas" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-blue-800"><ArrowLeft size={16} /> Volver a Inicio</Link><FaregasTitle className="text-slate-900">Solicitudes administrativas</FaregasTitle><p className="text-sm text-slate-500">Aprobación y ejecución controlada de anulaciones y rectificaciones. Cada operación conserva su aislamiento técnico y fiscal.</p></div>
           <div className="flex flex-wrap items-center gap-2">
-            {puedeIniciarRectificacion && <button type="button" onClick={() => setBuscandoCertificado(true)} className="flex items-center gap-2 rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white"><PencilLine size={16} /> Solicitar rectificación de certificado</button>}
-            <button type="button" onClick={() => void cargar()} className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-semibold"><RefreshCw size={16} /> Actualizar</button>
+            {puedeIniciarRectificacion && <Button variante="destacado" icono={FilePenLine} onClick={() => setBuscandoCertificado(true)}>Solicitar rectificación de certificado</Button>}
+            <Button variante="secundario" icono={RefreshCw} onClick={() => void cargar()}>Actualizar</Button>
           </div>
         </div>
 
@@ -694,7 +697,7 @@ export function SolicitudesOperacionView() {
           <label className="text-xs font-semibold text-slate-600">Estado<select value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-2 font-normal"><option value="">Todos</option>{estados.map((estado) => <option key={estado} value={estado}>{etiquetaEstadoSolicitud(estado)}</option>)}</select></label>
           <label className="text-xs font-semibold text-slate-600">Tipo<select value={filtros.tipoOperacion} onChange={(e) => setFiltros({ ...filtros, tipoOperacion: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-2 font-normal"><option value="">Todos</option>{tipos.map((tipo) => <option key={tipo} value={tipo}>{etiquetaTipoSolicitud(tipo)}</option>)}</select></label>
           <label className="text-xs font-semibold text-slate-600">Solicitante<input value={filtros.usuarioSolicitante} onChange={(e) => setFiltros({ ...filtros, usuarioSolicitante: e.target.value })} className="mt-1 w-full rounded-lg border px-2 py-2 font-normal" placeholder="Usuario" /></label>
-          <button type="button" onClick={() => void cargar(1)} className="self-end rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white">Buscar</button>
+          <button type="button" onClick={() => void cargar(1)} className="self-end rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white">Buscar</button>
         </div>
 
         {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">{error}</div>}
@@ -705,7 +708,7 @@ export function SolicitudesOperacionView() {
               <tbody className="divide-y">
                 {loading && <tr><td colSpan={7} className="p-10 text-center text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin" /> Cargando...</td></tr>}
                 {!loading && solicitudes.length === 0 && <tr><td colSpan={7} className="p-10 text-center text-slate-400">No existen solicitudes para los filtros seleccionados.</td></tr>}
-                {!loading && solicitudes.map((solicitud) => <tr key={solicitud.id} className="hover:bg-slate-50"><td className="px-4 py-3 whitespace-nowrap">{new Date(solicitud.fechaSolicitud).toLocaleString('es-PE')}</td><td className="px-4 py-3"><strong className="block">{solicitud.usuarioSolicitante}</strong><span className="text-xs text-slate-500">{solicitud.plantaNombre || solicitud.plantaKey}</span></td><td className="px-4 py-3"><strong className="block text-blue-800">{solicitud.numeroCertificado || '-'}</strong><span className="text-xs text-slate-500">{solicitud.nroComprobante || 'Sin comprobante'}</span></td><td className="px-4 py-3">{etiquetaTipoSolicitud(solicitud.tipoOperacion)}</td><td className="max-w-xs truncate px-4 py-3" title={solicitud.motivo}>{solicitud.motivo}</td><td className="px-4 py-3"><span className={`inline-flex rounded-full border px-2 py-1 text-xs font-bold ${clasesEstado(solicitud.estado)}`}>{etiquetaEstadoSolicitudDetallado(solicitud)}</span></td><td className="px-4 py-3 text-center"><button type="button" onClick={() => setSeleccionada(solicitud)} className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-800" aria-label={`Ver solicitud ${solicitud.id}`}><Eye size={17} /></button></td></tr>)}
+                {!loading && solicitudes.map((solicitud) => <tr key={solicitud.id} className="hover:bg-slate-50"><td className="px-4 py-3 whitespace-nowrap">{new Date(solicitud.fechaSolicitud).toLocaleString('es-PE')}</td><td className="px-4 py-3"><strong className="block"><UserDisplayName usuario={solicitud.usuarioSolicitante} /></strong><span className="text-xs text-slate-500">{solicitud.plantaNombre || solicitud.plantaKey}</span></td><td className="px-4 py-3"><strong className="block text-blue-800">{solicitud.numeroCertificado || '-'}</strong><span className="text-xs text-slate-500">{solicitud.nroComprobante || 'Sin comprobante'}</span></td><td className="px-4 py-3">{etiquetaTipoSolicitud(solicitud.tipoOperacion)}</td><td className="max-w-xs truncate px-4 py-3" title={solicitud.motivo}>{solicitud.motivo}</td><td className="px-4 py-3"><span className={`inline-flex rounded-full border px-2 py-1 text-xs font-bold ${clasesEstado(solicitud.estado)}`}>{etiquetaEstadoSolicitudDetallado(solicitud)}</span></td><td className="px-4 py-3 text-center"><button type="button" onClick={() => setSeleccionada(solicitud)} className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-800" aria-label={`Ver solicitud ${solicitud.id}`}><Eye size={17} /></button></td></tr>)}
               </tbody>
             </table>
           </div>

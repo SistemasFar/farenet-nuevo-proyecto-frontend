@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import TabCategorias from './TabCategorias';
 import TabProductos from './TabProductos';
 import TabOperacionesWrapper from './TabOperacionesWrapper';
+import { Tabs } from '../../../components/ui/Tabs';
 
 type CatalogoTab = 'CATEGORIAS' | 'FISCALES' | 'OPERACIONES';
 
@@ -16,30 +17,16 @@ interface Props {
 
 export default function TabCatalogo({ hasCategorias, hasServicios, hasProductos, hasTarifas, onGoToTarifas }: Props) {
   const tabs = useMemo(() => [
-    ...(hasProductos ? [{ id: 'FISCALES' as const, label: 'PRODUCTOS FISCALES', icon: PackageSearch }] : []),
-    ...(hasCategorias ? [{ id: 'CATEGORIAS' as const, label: 'TIPOS DE CERTIFICADO', icon: Tags }] : []),
-    ...(hasServicios ? [{ id: 'OPERACIONES' as const, label: 'OPERACIÓN Y FORMATOS', icon: FileCheck2 }] : [])
+    ...(hasProductos ? [{ id: 'FISCALES' as const, texto: 'Productos fiscales', icono: PackageSearch }] : []),
+    ...(hasCategorias ? [{ id: 'CATEGORIAS' as const, texto: 'Tipos de certificado', icono: Tags }] : []),
+    ...(hasServicios ? [{ id: 'OPERACIONES' as const, texto: 'Operación y formatos', icono: FileCheck2 }] : [])
   ], [hasCategorias, hasProductos, hasServicios]);
   
   const [activeTab, setActiveTab] = useState<CatalogoTab>(tabs[0]?.id || 'FISCALES');
 
   return (
     <div className="space-y-5">
-      <div className="fg-pestanas">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button 
-              key={tab.id} 
-              type="button" 
-              onClick={() => setActiveTab(tab.id)} 
-              className="fg-pestana" data-activa={activeTab === tab.id}
-            >
-              <Icon size={17} /> {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs etiqueta="Secciones del catálogo" pestanas={tabs} activa={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'FISCALES' && hasProductos && (
         <TabProductos canViewRelations={hasProductos || hasServicios} canViewTarifas={hasTarifas} onGoToTarifas={onGoToTarifas} />

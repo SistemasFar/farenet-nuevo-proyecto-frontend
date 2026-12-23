@@ -1,0 +1,474 @@
+/* Tema visual de FAREGAS: azul corporativo y amarillo dorado.
+   Este archivo es el único lugar donde se definen los colores. Los componentes usan las utilidades `fg-*`
+   (text-fg-azul, bg-fg-dorado...) o las escalas de Tailwind, que aquí se ajustan a la paleta.
+   Las escalas solo cambian dentro de FAREGAS: FARENET conserva las suyas. */
+@theme static {
+  --color-fg-azul: #07358f;
+  --color-fg-profundo: #09265d;
+  --color-fg-medio: #2374ce;
+  --color-fg-dorado: #f5b719;
+  --color-fg-dorado-suave: #ffe7a0;
+  --color-fg-fondo: #e6edf6;
+  --color-fg-superficie: #f1f6fc;
+  --color-fg-borde: #c4d5e9;
+  --color-fg-texto: #10254a;
+  --color-fg-secundario: #465b73;
+  --color-fg-exito: #18764c;
+  --color-fg-exito-fondo: #e7f6ef;
+  /* La advertencia (#A57308) y la consulta de NC (#C57819) se oscurecen solo para texto, por contraste. */
+  --color-fg-aviso: #a57308;
+  --color-fg-aviso-texto: #8a5f05;
+  --color-fg-aviso-fondo: #fff3d6;
+  --color-fg-error: #c8303e;
+  --color-fg-error-fondo: #fdebec;
+  --color-fg-info: #1755a1;
+  --color-fg-info-fondo: #e8f1fd;
+  --color-fg-nc: #7942b3;
+  --color-fg-nc-fondo: #f0e7fc;
+  --color-fg-nc-ver: #c57819;
+  --color-fg-nc-ver-texto: #9a5a0e;
+  --color-fg-nc-ver-fondo: #fff0de;
+}
+
+:is(.faregas-shell, .faregas-screen, .fg-modal) {
+  --color-slate-50: #eaf1f9;
+  --color-slate-100: #dfe9f5;
+  --color-slate-200: #c4d5e9;
+  --color-slate-300: #a9c0da;
+  --color-slate-400: #687c95;
+  --color-slate-500: #50657e;
+  --color-slate-600: #465b73;
+  --color-slate-700: #2b4163;
+  --color-slate-800: #10254a;
+  --color-slate-900: #0c1d3c;
+  --color-gray-50: var(--color-slate-50);
+  --color-gray-100: var(--color-slate-100);
+  --color-gray-200: var(--color-slate-200);
+  --color-gray-300: var(--color-slate-300);
+  --color-gray-400: var(--color-slate-400);
+  --color-gray-500: var(--color-slate-500);
+  --color-gray-600: var(--color-slate-600);
+  --color-gray-700: var(--color-slate-700);
+  --color-gray-800: var(--color-slate-800);
+  --color-gray-900: var(--color-slate-900);
+
+  --color-blue-50: #e8f1fd;
+  --color-blue-100: #d5e5fa;
+  --color-blue-200: #b2cff1;
+  --color-blue-300: #86b2e6;
+  --color-blue-400: #5394dc;
+  --color-blue-500: #2374ce;
+  --color-blue-600: #1a63b8;
+  --color-blue-700: #1755a1;
+  --color-blue-800: #0d4296;
+  --color-blue-900: #07358f;
+  --color-blue-950: #09265d;
+  --color-indigo-50: var(--color-blue-50);
+  --color-indigo-200: var(--color-blue-200);
+  --color-indigo-700: var(--color-blue-700);
+  --color-indigo-900: var(--color-blue-900);
+
+  --color-amber-50: #fff8e6;
+  --color-amber-100: #fff3d6;
+  --color-amber-200: #ffe7a0;
+  --color-amber-300: #f9d25f;
+  --color-amber-400: #f7c43c;
+  --color-amber-500: #f5b719;
+  --color-amber-600: #a57308;
+  --color-amber-700: #8a5f05;
+  --color-amber-800: #755004;
+  --color-amber-900: #5c3f03;
+  --color-amber-950: #422d02;
+
+  --color-green-50: #e7f6ef;
+  --color-green-100: #d3eee1;
+  --color-green-200: #addcc6;
+  --color-green-300: #7cc4a2;
+  --color-green-500: #249a66;
+  --color-green-600: #18764c;
+  --color-green-700: #18764c;
+  --color-green-800: #125c3b;
+  --color-green-900: #0d462d;
+  --color-emerald-50: var(--color-green-50);
+  --color-emerald-100: var(--color-green-100);
+  --color-emerald-200: var(--color-green-200);
+  --color-emerald-300: var(--color-green-300);
+  --color-emerald-500: var(--color-green-500);
+  --color-emerald-600: var(--color-green-600);
+  --color-emerald-700: var(--color-green-700);
+  --color-emerald-800: var(--color-green-800);
+  --color-emerald-900: var(--color-green-900);
+
+  --color-red-50: #fdebec;
+  --color-red-100: #fadadd;
+  --color-red-200: #f3b7bd;
+  --color-red-300: #e98c96;
+  --color-red-500: #d8404e;
+  --color-red-600: #c8303e;
+  --color-red-700: #b42734;
+  --color-red-800: #911d29;
+  --color-red-900: #731620;
+  --color-rose-50: var(--color-red-50);
+  --color-rose-600: var(--color-red-600);
+  --color-rose-700: var(--color-red-700);
+
+  --color-violet-50: #f0e7fc;
+  --color-violet-100: #e5d6f8;
+  --color-violet-200: #cfb5ee;
+  --color-violet-700: #7942b3;
+  --color-violet-800: #623393;
+  --color-purple-50: var(--color-violet-50);
+  --color-purple-100: var(--color-violet-100);
+  --color-purple-200: var(--color-violet-200);
+  --color-purple-700: var(--color-violet-700);
+  --color-purple-800: var(--color-violet-800);
+
+  --color-orange-50: #fff0de;
+  --color-orange-100: #ffe3c2;
+  --color-orange-200: #f7cd9c;
+  --color-orange-300: #ecb06a;
+  --color-orange-400: #dd9438;
+  --color-orange-600: #c57819;
+  --color-orange-700: #9a5a0e;
+}
+
+/* ---------- Estructura: fondo, menú lateral y barra superior ---------- */
+.faregas-shell {
+  background-color: var(--color-fg-fondo);
+  color: var(--color-fg-texto);
+}
+
+.faregas-shell #contenido-faregas {
+  background: linear-gradient(180deg, #eef3fa 0, var(--color-fg-fondo) 16rem);
+}
+
+.faregas-shell .fg-menu {
+  border-color: #061c47;
+  background: linear-gradient(180deg, #0c3277 0%, var(--color-fg-profundo) 45%, #071d49 100%);
+}
+
+.faregas-shell .fg-menu-enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  color: #dce8f8;
+  font-size: 0.90625rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.faregas-shell .fg-menu-enlace:hover {
+  background-color: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.faregas-shell .fg-menu-enlace:focus-visible {
+  outline: 2px solid var(--color-fg-dorado);
+  outline-offset: 2px;
+}
+
+.faregas-shell .fg-menu-enlace[aria-current="page"] {
+  border-color: #ffd873;
+  background: linear-gradient(180deg, #ffcf4d 0%, var(--color-fg-dorado) 60%, #eaa90c 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 2px 6px rgb(3 15 42 / 0.35);
+  color: var(--color-fg-profundo);
+  font-weight: 600;
+}
+
+.faregas-shell .fg-barra {
+  border-color: #061f58;
+  background: linear-gradient(180deg, #0d45ab 0%, var(--color-fg-azul) 60%, #062d7b 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 2px 8px rgb(9 38 93 / 0.22);
+}
+
+/* ---------- Tarjetas y paneles ---------- */
+:is(.faregas-shell, .faregas-screen, .fg-modal) {
+  --fg-superficie: var(--color-fg-superficie);
+  --fg-borde: var(--color-fg-borde);
+  --fg-borde-campo: #a9c0da;
+  --fg-foco: var(--color-fg-medio);
+  --fg-sombra-cuadro: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 3px rgb(16 37 74 / 0.09);
+}
+
+:where(.faregas-shell #contenido-faregas)
+  :where(div, section, article, form, aside).bg-white:is(.rounded-lg, .rounded-xl, .rounded-2xl):not([role="dialog"], [aria-modal], .fg-modal-panel, .absolute, .fixed, .fg-blanco) {
+  background: linear-gradient(180deg, #f9fbfe 0, var(--color-fg-superficie) 4rem);
+}
+
+.fg-modal .fg-modal-panel {
+  border: 1px solid #a9c0da;
+  background-color: #f8fbfe;
+  color: var(--color-fg-texto);
+}
+
+.fg-modal .fg-modal-cabecera {
+  border-bottom-color: var(--color-fg-borde);
+  background: linear-gradient(180deg, #fff 0, #eaf2fb 100%);
+}
+
+.fg-modal .fg-modal-pie {
+  border-top-color: var(--color-fg-borde);
+  background-color: var(--color-fg-superficie);
+}
+
+.fg-modal {
+  background-color: rgb(9 38 93 / 0.5);
+}
+
+/* ---------- Campos ---------- */
+:is(.faregas-shell #contenido-faregas, .fg-modal)
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], :disabled, [readonly]), select:not(:disabled), textarea:not(:disabled, [readonly])):not([class*="bg-"]) {
+  background-color: #fff;
+}
+
+:is(.faregas-shell #contenido-faregas, .fg-modal)
+  :where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus:not([aria-invalid="true"], [class*="border-red"]) {
+  border-color: var(--color-fg-medio);
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 3px rgb(35 116 206 / 0.18);
+}
+
+:is(.faregas-shell, .fg-modal) :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--color-fg-azul);
+}
+
+/* ---------- Botones ---------- */
+:is(.faregas-shell #contenido-faregas, .fg-modal) :where(button, a).text-white:is(.bg-fg-azul, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-blue-900):not(:disabled) {
+  border: 1px solid #052a72;
+  background: linear-gradient(180deg, #1650b8 0%, var(--color-fg-azul) 55%, #062e7c 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(9 38 93 / 0.25);
+}
+
+:is(.faregas-shell #contenido-faregas, .fg-modal) :where(button, a).text-white:is(.bg-fg-azul, .bg-blue-600, .bg-blue-700, .bg-blue-800, .bg-blue-900):hover:not(:disabled) {
+  background: linear-gradient(180deg, #0f46a8 0%, #062e7c 55%, var(--color-fg-profundo) 100%);
+}
+
+:is(.faregas-shell, .faregas-screen, .fg-modal) .bg-gold-3d,
+.fg-boton-dorado.fg-boton-dorado {
+  border: 1px solid #d99b06;
+  background: linear-gradient(180deg, #ffd45c 0%, var(--color-fg-dorado) 60%, #e9a90e 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 1px 2px rgb(92 63 3 / 0.25);
+  color: var(--color-fg-profundo);
+  text-shadow: none;
+}
+
+:is(.faregas-shell, .faregas-screen, .fg-modal) .bg-gold-3d:hover,
+.fg-boton-dorado.fg-boton-dorado:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffcb3d 0%, #eeb012 60%, #dc9d07 100%);
+  transform: none;
+}
+
+:is(.faregas-shell, .faregas-screen) .text-gold-3d {
+  background: none;
+  color: var(--color-fg-dorado);
+  filter: none;
+}
+
+/* Botones de icono de las tablas: 34 px de alto e iconos de 17 px, un tono por función. */
+.fg-icono {
+  --fg-icono-color: var(--color-fg-info);
+  --fg-icono-fondo: var(--color-fg-info-fondo);
+  --fg-icono-borde: #b2cff1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid var(--fg-icono-borde);
+  background-color: var(--fg-icono-fondo);
+  color: var(--fg-icono-color);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+:is(.faregas-shell #contenido-faregas, .fg-modal) .fg-icono.fg-icono {
+  min-width: 2.125rem;
+  min-height: 2.125rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+.fg-icono svg {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  flex-shrink: 0;
+}
+
+.fg-icono:hover:not(:disabled) {
+  border-color: var(--fg-icono-color);
+  background-color: color-mix(in srgb, var(--fg-icono-fondo) 82%, var(--fg-icono-color));
+}
+
+.fg-icono[data-tono="dorado"] {
+  --fg-icono-color: var(--color-fg-aviso-texto);
+  --fg-icono-fondo: var(--color-fg-aviso-fondo);
+  --fg-icono-borde: #f2cf74;
+}
+
+.fg-icono[data-tono="rojo"] {
+  --fg-icono-color: var(--color-fg-error);
+  --fg-icono-fondo: var(--color-fg-error-fondo);
+  --fg-icono-borde: #f3b7bd;
+}
+
+.fg-icono[data-tono="verde"] {
+  --fg-icono-color: var(--color-fg-exito);
+  --fg-icono-fondo: var(--color-fg-exito-fondo);
+  --fg-icono-borde: #addcc6;
+}
+
+.fg-icono[data-tono="morado"] {
+  --fg-icono-color: var(--color-fg-nc);
+  --fg-icono-fondo: var(--color-fg-nc-fondo);
+  --fg-icono-borde: #cfb5ee;
+}
+
+.fg-icono[data-tono="naranja"] {
+  --fg-icono-color: var(--color-fg-nc-ver-texto);
+  --fg-icono-fondo: var(--color-fg-nc-ver-fondo);
+  --fg-icono-borde: #ecb06a;
+}
+
+.fg-icono[data-tono="neutro"],
+.fg-icono:disabled {
+  --fg-icono-color: #687c95;
+  --fg-icono-fondo: #e6edf6;
+  --fg-icono-borde: #c4d5e9;
+}
+
+.fg-icono:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* ---------- Estados ---------- */
+.fg-estado {
+  --fg-estado-color: var(--color-fg-secundario);
+  --fg-estado-fondo: #e1eaf5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--fg-estado-color) 28%, transparent);
+  border-radius: 999px;
+  background-color: var(--fg-estado-fondo);
+  color: var(--fg-estado-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+
+.fg-estado[data-tono="exito"] { --fg-estado-color: var(--color-fg-exito); --fg-estado-fondo: var(--color-fg-exito-fondo); }
+.fg-estado[data-tono="aviso"] { --fg-estado-color: var(--color-fg-aviso-texto); --fg-estado-fondo: var(--color-fg-aviso-fondo); }
+.fg-estado[data-tono="error"] { --fg-estado-color: var(--color-fg-error); --fg-estado-fondo: var(--color-fg-error-fondo); }
+.fg-estado[data-tono="info"] { --fg-estado-color: var(--color-fg-info); --fg-estado-fondo: var(--color-fg-info-fondo); }
+.fg-estado[data-tono="nc"] { --fg-estado-color: var(--color-fg-nc); --fg-estado-fondo: var(--color-fg-nc-fondo); }
+
+/* ---------- Tablas ---------- */
+:is(.faregas-shell #contenido-faregas, .fg-modal) :is(thead, thead.bg-slate-50, thead.bg-gray-50, .overflow-auto > table > thead.sticky, .overflow-x-auto > table > thead.sticky) {
+  background: linear-gradient(180deg, #e4eefa 0, #d6e4f5 100%);
+  color: #1d3a66;
+}
+
+:is(.faregas-shell #contenido-faregas, .fg-modal) thead th {
+  color: #1d3a66;
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+:is(.faregas-shell #contenido-faregas, .fg-modal) tbody tr:where(:hover):where(:not([class*="hover:bg"])) {
+  background-color: #e8f1fd;
+}
+
+/* ---------- Pestañas ---------- */
+.fg-pestanas {
+  border-color: var(--color-fg-borde);
+  background: linear-gradient(180deg, #f9fbfe 0, var(--color-fg-superficie) 100%);
+}
+
+.fg-pestanas > .fg-pestana.fg-pestana {
+  color: var(--color-fg-secundario);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.fg-pestanas > .fg-pestana.fg-pestana:hover:not(:disabled, [data-activa="true"]) {
+  background-color: #e0ebf8;
+  color: var(--color-fg-texto);
+}
+
+.fg-pestanas > .fg-pestana.fg-pestana[data-activa="true"] {
+  background: linear-gradient(180deg, #1650b8 0%, var(--color-fg-azul) 60%);
+  box-shadow: inset 0 -3px 0 var(--color-fg-dorado);
+  color: #fff;
+}
+
+/* ---------- Jerarquía ---------- */
+.faregas-shell .faregas-titulo {
+  color: var(--color-fg-texto);
+}
+
+:is(.faregas-shell #contenido-faregas) .faregas-titulo-seccion {
+  color: var(--color-fg-azul);
+}
+
+.fg-indicador {
+  color: var(--color-fg-texto);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 2.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Mensajes de confirmación ---------- */
+body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) {
+  border: 1px solid #a9c0da;
+  background-color: #f8fbfe;
+  color: var(--color-fg-secundario);
+}
+
+body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-title {
+  color: var(--color-fg-azul);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fg-modal .fg-modal-panel {
+    animation: fg-aparecer 0.14s ease-out;
+  }
+}
+
+@keyframes fg-aparecer {
+  from { opacity: 0; transform: translateY(0.375rem); }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  :is(.faregas-shell #contenido-faregas, .fg-modal) .fg-icono.fg-icono {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+.fg-indicador-principal {
+  border-color: #061c47;
+  background: linear-gradient(180deg, #1650b8 0%, var(--color-fg-azul) 50%, var(--color-fg-profundo) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 3px rgb(9 38 93 / 0.3);
+}
+
+.fg-indicador-principal .fg-indicador {
+  color: #fff;
+}
+
+/* Los avisos se montan fuera del módulo: solo toman el azul de FAREGAS mientras su pantalla está abierta. */
+body:has(.faregas-shell) .swal2-container {
+  --swal2-confirm-button-background-color: var(--color-fg-azul, #07358f);
+}

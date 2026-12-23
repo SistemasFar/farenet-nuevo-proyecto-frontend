@@ -1,5 +1,7 @@
 import React from 'react';
 import type { CertificadoDetalleItem, PaginadoResponse } from '../../../services/faregas-dashboard.api';
+import { UserDisplayName } from '../../../components/ui/UserDisplayName';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 interface DashboardCertificadosProps {
   data: PaginadoResponse<CertificadoDetalleItem> | null;
@@ -29,9 +31,9 @@ export const DashboardCertificados: React.FC<DashboardCertificadosProps> = ({
           <h3 className="text-sm font-bold text-slate-800">Certificados Registrados</h3>
           <p className="text-sm text-slate-500">Listado oficial de certificados GLP, GNV y Conformidad</p>
         </div>
-        <span className="text-xs px-2.5 py-1 bg-slate-100 text-slate-700 font-semibold rounded-full">
+        <StatusBadge tono="neutro">
           Total: {total}
-        </span>
+        </StatusBadge>
       </div>
 
       <div className="overflow-x-auto">
@@ -134,8 +136,8 @@ export const DashboardCertificados: React.FC<DashboardCertificadosProps> = ({
                       );
                     })()}
                   </td>
-                  <td className="py-2.5 px-3 text-slate-600 font-mono text-xs">
-                    {c.usuarioCreacion}
+                  <td className="py-2.5 px-3 text-slate-600 text-xs">
+                    <UserDisplayName usuario={c.usuarioCreacion} />
                   </td>
                 </tr>
               ))

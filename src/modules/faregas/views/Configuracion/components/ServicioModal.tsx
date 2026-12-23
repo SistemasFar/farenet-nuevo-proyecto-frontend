@@ -228,7 +228,7 @@ export function ServicioModal({
     <div className="fg-modal fixed inset-0 z-50">
       <div className="fg-modal-panel fg-modal-panel--amplia fg-modal-panel--relleno max-w-4xl">
         <div className="fg-modal-cabecera">
-          <div><p className="text-xs font-bold capitalize tracking-wide text-blue-600">{categoria.codigo} · {categoria.nombre}</p><h3 className="mt-1 text-xl font-bold text-[#052A79]">{mode === 'CREATE' ? 'Configurar nueva operación' : 'Configurar operación'}</h3><p className="mt-1 text-sm text-slate-500">Define el comportamiento y las sedes usando la misma configuración oficial de Operación y Formatos.</p></div>
+          <div><p className="text-xs font-bold capitalize tracking-wide text-blue-600">{categoria.codigo} · {categoria.nombre}</p><h3 className="mt-1 text-xl font-bold text-fg-azul">{mode === 'CREATE' ? 'Configurar nueva operación' : 'Configurar operación'}</h3><p className="mt-1 text-sm text-slate-500">Define el comportamiento y las sedes usando la misma configuración oficial de Operación y Formatos.</p></div>
           <button type="button" aria-label="Cerrar" onClick={onClose} className="rounded-lg px-3 py-2 font-bold text-slate-500 hover:bg-slate-100">✕</button>
         </div>
         {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</div>}
@@ -381,7 +381,7 @@ export function ServicioModal({
               type="submit"
               disabled={saving || haySedesSeleccionadasIncompletas}
               title={haySedesSeleccionadasIncompletas ? 'Completa el producto fiscal de todas las sedes seleccionadas.' : undefined}
-              className="rounded-lg bg-[#052A79] px-5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-fg-azul px-5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? 'Guardando...' : 'Guardar configuración'}
             </button>

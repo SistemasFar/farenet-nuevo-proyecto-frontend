@@ -134,7 +134,7 @@ export default function PlantillaSistemaEditor({ formatoId, onClose, onActivated
 
   return (
     <div className="fg-pantalla fixed inset-0 z-[70] flex flex-col bg-slate-100">
-      <header className="flex items-center justify-between border-b bg-[#052A79] px-5 py-3 text-white">
+      <header className="flex items-center justify-between border-b bg-fg-azul px-5 py-3 text-white">
         <div>
           <h2 className="text-base font-bold">Diseñador visual — {formato?.nombre || 'Certificado real'}</h2>
           <p className="text-xs text-blue-100">

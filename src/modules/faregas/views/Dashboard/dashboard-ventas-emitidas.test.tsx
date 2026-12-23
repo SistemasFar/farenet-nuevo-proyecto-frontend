@@ -37,7 +37,7 @@ it('presenta solo dos pestañas, cuatro tarjetas en cada una y ayudas que se abr
   const root = createRoot(host);
   try {
     await act(async () => root.render(<FaregasDashboardView />));
-    expect([...host.querySelectorAll('nav button')].map(b => b.textContent)).toEqual(['Resumen Ejecutivo', 'Detalle Operativo']);
+    expect([...host.querySelectorAll('[role="tab"]')].map(b => b.textContent)).toEqual(['Resumen Ejecutivo', 'Detalle Operativo']);
     expect(host.querySelectorAll('article')).toHaveLength(4);
     expect(host.querySelectorAll('section h2')).toHaveLength(3);
     const sedes = host.querySelector('svg[aria-label="Ventas netas por sede"]')!;
@@ -63,7 +63,7 @@ it('presenta solo dos pestañas, cuatro tarjetas en cada una y ayudas que se abr
     expect(host.querySelector('[role="tooltip"]')?.textContent).toMatch(/descuentos y ajustes/);
     await act(async () => info.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(host.querySelector('[role="tooltip"]')).toBeNull();
-    await act(async () => host.querySelectorAll('nav button')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    await act(async () => host.querySelectorAll('[role="tab"]')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(host.querySelectorAll('article')).toHaveLength(4);
     expect(host.querySelectorAll('table')).toHaveLength(3);
     expect(host.querySelectorAll('details, summary, section svg')).toHaveLength(0);

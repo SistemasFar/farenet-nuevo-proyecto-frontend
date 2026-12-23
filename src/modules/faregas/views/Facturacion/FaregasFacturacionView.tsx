@@ -1,21 +1,16 @@
-import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import type { MainLayoutContext } from '../Dashboard/MainLayout';
 import TabFacturacion from '../Configuracion/components/TabFacturacion';
 import { faregasFacturacionAdminApi, type TrabajoContingenciaAdmin } from '../../services/faregas-facturacion-admin.api';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 export function FaregasFacturacionView() {
   const { plantaKey, plantaNombre, permisos } = useOutletContext<MainLayoutContext>();
 
   return (
     <div className="space-y-4">
-      <header className="mb-4 sm:mb-6">
-        <FaregasTitle className="text-gray-800">Facturación electrónica</FaregasTitle>
-        <p className="text-sm text-gray-500">
-          Administración de series, emisión de comprobantes y gestión de clientes.
-        </p>
-      </header>
+      <PageHeader titulo="Facturación electrónica" descripcion="Administración de series, emisión de comprobantes y gestión de clientes." />
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
         <div className="p-3 sm:p-6">

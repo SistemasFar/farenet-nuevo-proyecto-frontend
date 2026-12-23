@@ -14,6 +14,8 @@ import {
   type ServicioOriginalEsquela,
 } from '../../services/faregas-esquela.api';
 import { DocumentosAsociadosEsquela } from '../../components/DocumentosAsociadosEsquela';
+import { UserDisplayName } from '../../components/ui/UserDisplayName';
+import { Alert } from '../../components/ui/Alert';
 
 export type TipoOperacionCertificado = 'NORMAL' | 'ESQUELA';
 
@@ -87,7 +89,7 @@ const erroresTecnicosDe = (e: unknown): ErrorTecnicoEmision[] => {
 };
 
 const etiqueta = 'block text-[11px] font-bold uppercase tracking-wide text-slate-500';
-const campo = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-[#052A79] focus:outline-none';
+const campo = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-fg-azul focus:outline-none';
 
 const fecha = (valor?: string | null) => {
   if (!valor) return '-';
@@ -177,7 +179,7 @@ export function ServicioHeredado({ servicio, numeroCertificado, placa, comproban
   if (!servicio) return null;
   return (
     <section className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4" aria-label="Servicio heredado de la operación original">
-      <h4 className="mb-1 text-sm font-black text-[#052A79]">Servicio heredado (solo lectura)</h4>
+      <h4 className="mb-1 text-sm font-black text-fg-azul">Servicio heredado (solo lectura)</h4>
       <p className="mb-3 text-xs text-slate-600">La esquela usa el mismo tipo de certificado y la misma modalidad de la operación original.</p>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Dato titulo="Código del certificado original" valor={numeroCertificado || 'Sin certificado emitido'} />
@@ -223,11 +225,11 @@ function DocumentoActual({ documento }: { documento: DocumentoEsquela | null }) 
     <div className="flex flex-wrap items-center gap-3 text-xs text-slate-700">
       <span className="font-bold">{documento.nombre}</span>
       <span>{(documento.tamano / 1024).toFixed(0)} KB</span>
-      <span>{fecha(documento.subidoEn)} · {documento.usuario}</span>
+      <span>{fecha(documento.subidoEn)} · <UserDisplayName usuario={documento.usuario} /></span>
       <button
         type="button"
         onClick={() => guardarDocumentoEsquela(documento).catch((e) => Swal.fire('No se pudo descargar', e.message, 'error'))}
-        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 font-bold text-[#052A79] hover:bg-slate-50"
+        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 font-bold text-fg-azul hover:bg-slate-50"
       >
         <Download className="h-3.5 w-3.5" /> Descargar
       </button>
@@ -338,7 +340,7 @@ export function EsquelaDatosIniciales({ certificadoId, resumen, soloLectura, onC
     return (
       <div className="space-y-4">
         <section className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <h3 className="text-sm font-black text-[#052A79]">Certificación por esquela</h3>
+          <h3 className="text-sm font-black text-fg-azul">Certificación por esquela</h3>
           <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Dato titulo="Certificado u operación original" valor={resumen.origenNumeroCertificado || `Operación ${resumen.origenCertificadoId}`} />
             <Dato titulo="Placa" valor={resumen.placa} />
@@ -355,7 +357,7 @@ export function EsquelaDatosIniciales({ certificadoId, resumen, soloLectura, onC
             <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
               {selectorArchivo}
               <button type="button" onClick={reemplazarDocumento} disabled={guardando || !archivo}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#052A79] px-4 py-2 text-xs font-black text-white disabled:bg-slate-300">
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-fg-azul px-4 py-2 text-xs font-black text-white disabled:bg-slate-300">
                 {guardando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
                 {resumen.documento ? 'Reemplazar documento' : 'Adjuntar documento'}
               </button>
@@ -385,14 +387,14 @@ export function EsquelaDatosIniciales({ certificadoId, resumen, soloLectura, onC
           </div>
           <div className="flex items-end">
             <button type="button" onClick={buscar} disabled={buscando}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#052A79] px-4 py-2 text-xs font-black text-white disabled:bg-slate-300">
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-fg-azul px-4 py-2 text-xs font-black text-white disabled:bg-slate-300">
               {buscando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Buscar
             </button>
           </div>
         </div>
       </section>
 
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <Alert tipo="error">{error}</Alert>}
 
       {resultado && (
         <>

@@ -1,3 +1,4 @@
+import { useNombreUsuario, usuariosConNombre } from '../../utils/nombres-usuario';
 import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
@@ -25,6 +26,7 @@ export const ReportesFinancierosView: React.FC = () => {
   const [hasta, setHasta] = useState(hoyLima);
   const [plantaKey, setPlantaKey] = useState('');
   const [usuarioEmisor, setUsuarioEmisor] = useState('');
+  useNombreUsuario();
   const [reporte, setReporte] = useState<string>(REPORTES[0].id);
   const [tipoExportacion, setTipoExportacion] = useState<'documentos' | 'resumen' | 'dashboard' | null>(null);
   const reporteSeleccionado = useMemo(() => REPORTES.find((item) => item.id === reporte), [reporte]);
@@ -47,7 +49,7 @@ export const ReportesFinancierosView: React.FC = () => {
     if (!rangoValido) { window.alert(mensajeRango); return; }
     setTipoExportacion('dashboard');
     try {
-      const datos = await faregasDashboardApi.obtenerVentasEmitidas({ ...filtros, usuario: usuarioEmisor.trim() }, { exportar: true });
+      const datos = await faregasDashboardApi.obtenerVentasEmitidas({ ...filtros, usuario: usuarioEmisor }, { exportar: true });
       exportarResumenDashboard(datos, filtros, sedeArchivo);
     } catch (error) {
       window.alert(`No se pudo exportar el Resumen Dashboard: ${error instanceof Error ? error.message : 'Error inesperado.'}`);
@@ -124,8 +126,11 @@ export const ReportesFinancierosView: React.FC = () => {
           </label>
         </div>
         {reporte === 'dashboard' && <label className="mt-3 block max-w-xs text-sm font-semibold text-slate-700">Usuario emisor
-          <input type="text" value={usuarioEmisor} maxLength={128} onChange={(e) => setUsuarioEmisor(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal" placeholder="Todos" />
+          <select value={usuarioEmisor} onChange={(e) => setUsuarioEmisor(e.target.value)}
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
+            <option value="">Todos</option>
+            {usuariosConNombre().map((u) => <option key={u.username} value={u.username}>{u.nombre}</option>)}
+          </select>
         </label>}
         {!rangoValido && mensajeRango && (
           <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">{mensajeRango}{validacionRango.fechaMaximaPermitida ? ` Fecha máxima permitida: ${validacionRango.fechaMaximaPermitida}.` : ''}</p>

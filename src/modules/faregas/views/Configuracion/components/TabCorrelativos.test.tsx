@@ -157,9 +157,9 @@ describe('Almacén central de correlativos', () => {
     expect([...distribucion.querySelectorAll('button')].map((b) => b.title)).toEqual(['Ver detalle']);
     const [ver, anular] = [...ingreso.querySelectorAll('button')];
     expect([ver.title, anular.title]).toEqual(['Ver detalle', 'Anular ingreso']);
-    expect(ver.className).toContain('bg-blue-50');
-    expect(anular.className).toContain('bg-red-50');
-    expect(anular.querySelector('.lucide-ban')).not.toBeNull();
+    expect([ver.dataset.tono, anular.dataset.tono]).toEqual(['azul', 'rojo']);
+    expect(ver.querySelector('.lucide-eye')).not.toBeNull();
+    expect(anular.querySelector('.lucide-file-x, .lucide-file-x-corner')).not.toBeNull();
     await pulsar(ver);
     expect([...host.querySelectorAll('form tbody tr')].map((f) => celdas(f)[5])).toEqual(['N° 1', 'N° 2', 'N° 3']);
     await pulsar(boton('Volver'));
@@ -437,7 +437,7 @@ describe('Configuración, Correlativos', () => {
     await escribir(campo('Desde'), '2026-11-01');
     const filtros = 'estado=AGOTADO';
     expect(peticiones.at(-1)!.ruta).toContain(filtros);
-    await pulsar(boton('Excel'));
+    await pulsar(boton('Exportar Excel'));
     const exportacion = new URLSearchParams(peticiones.at(-1)!.ruta.split('?')[1]);
     expect(Object.fromEntries(exportacion)).toEqual({ pagina: '1', limite: '5000', plantaKey: 'P2', serie: '41', estado: 'AGOTADO', desde: '2026-11-01' });
     expect(vi.mocked(exportarExcel).mock.calls[0][3][0]).toMatchObject({ sede: 'SURCO', dg: '41', desde: 70521, hasta: 70560, cantidad: 40, fecha: '16/11/2026' });

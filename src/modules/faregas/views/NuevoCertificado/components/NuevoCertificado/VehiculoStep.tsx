@@ -31,9 +31,10 @@ import {
 import { CamposVehiculoCertificado } from './CamposVehiculoCertificado';
 import { normalizarEnteroCertificado } from '../../faregas-formulario-operativo';
 import { limpiarNumeroChip } from '../../../Chips/chips-ingreso-masivo';
+import { StatusBadge } from '../../../../components/ui/StatusBadge';
 
 /** Clase original de los campos del paso; el error sólo sustituye el color. */
-const CLASE_CAMPO = 'w-full p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors';
+const CLASE_CAMPO = 'w-full p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors';
 
 const COMBUSTIBLE_POSTERIOR_GLP = 'BI-COMBUSTIBLE GLP';
 const COMBUSTIBLES_GLP_ANUAL = new Set(['BI-COMBUSTIBLE GLP', 'GLP']);
@@ -587,13 +588,13 @@ export function VehiculoStep({
         )}
         <div className="mb-4 flex items-center justify-end gap-2">
           {tipoCertificado === 'GNV_ANUAL' && modalidadCertificado === 'INICIAL' && (
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-[10px] font-black text-[#052a79]">
-              MODALIDAD: INICIAL
-            </span>
+            <StatusBadge tono="info">
+              Modalidad: inicial
+            </StatusBadge>
           )}
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-[10px] font-black text-[#052a79]">
-            ORIGEN: {vehiculoOrigen}{['FARENET', 'FAREGAS', 'MIXTO'].includes(vehiculoOrigen) ? ' (EDITABLE)' : ''}
-          </span>
+          <StatusBadge tono="info">
+            Origen: {vehiculoOrigen}{['FARENET', 'FAREGAS', 'MIXTO'].includes(vehiculoOrigen) ? ' (EDITABLE)' : ''}
+          </StatusBadge>
         </div>
         <CamposVehiculoCertificado
           campos={camposVehiculoCertificado}
@@ -612,27 +613,27 @@ export function VehiculoStep({
         {camposVehiculoCertificado.length === 0 && <>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">MARCA{required('marca') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Marca{required('marca') && <span className="text-red-500">*</span>}</label>
             <input name="marca" value={formVehiculo.marca || ''} onChange={handleVehiculo} {...propsCampo('marca', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="marca" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">MODELO{required('modelo') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Modelo{required('modelo') && <span className="text-red-500">*</span>}</label>
             <input name="modelo" value={formVehiculo.modelo || ''} onChange={handleVehiculo} {...propsCampo('modelo', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="modelo" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">VERSIÓN{required('version') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Versión{required('version') && <span className="text-red-500">*</span>}</label>
             <input name="version" value={formVehiculo.version || ''} onChange={handleVehiculo} {...propsCampo('version', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="version" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">AÑO FABRICACIÓN{required('anioFabricacion') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Año fabricación{required('anioFabricacion') && <span className="text-red-500">*</span>}</label>
             <input name="anioFabricacion" value={formVehiculo.anioFabricacion || ''} onChange={handleVehiculo} {...propsCampo('anioFabricacion', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="anioFabricacion" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">AÑO MODELO{required('anioModelo') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Año modelo{required('anioModelo') && <span className="text-red-500">*</span>}</label>
             <input name="anioModelo" value={formVehiculo.anioModelo || ''} onChange={handleVehiculo} {...propsCampo('anioModelo', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="anioModelo" errores={erroresCampo} />
           </div>
@@ -642,32 +643,32 @@ export function VehiculoStep({
             <MensajeError campo="vin" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">SERIE CHASIS{required('serieChasis') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Serie chasis{required('serieChasis') && <span className="text-red-500">*</span>}</label>
             <input name="serieChasis" value={formVehiculo.serieChasis || ''} onChange={handleVehiculo} {...propsCampo('serieChasis', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="serieChasis" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">N° MOTOR{required('numeroMotor') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">N° motor{required('numeroMotor') && <span className="text-red-500">*</span>}</label>
             <input name="numeroMotor" value={formVehiculo.numeroMotor || ''} onChange={handleVehiculo} {...propsCampo('numeroMotor', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="numeroMotor" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">COMBUSTIBLE{required('combustible') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Combustible{required('combustible') && <span className="text-red-500">*</span>}</label>
             <input name="combustible" value={formVehiculo.combustible || ''} onChange={handleVehiculo} {...propsCampo('combustible', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="combustible" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">COLOR{required('color') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Color{required('color') && <span className="text-red-500">*</span>}</label>
             <input name="color" value={formVehiculo.color || ''} onChange={handleVehiculo} {...propsCampo('color', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="color" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">CLASE VEHICULAR{required('clase') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Clase vehicular{required('clase') && <span className="text-red-500">*</span>}</label>
             <input name="clase" value={formVehiculo.clase || ''} onChange={handleVehiculo} {...propsCampo('clase', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="clase" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">CATEGORÍA{required('categoria') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Categoría{required('categoria') && <span className="text-red-500">*</span>}</label>
             <select
               value={categoriaVehicular || ''}
               onChange={(event) => onCategoriaVehicularChange(event.target.value)}
@@ -676,7 +677,7 @@ export function VehiculoStep({
               aria-invalid={esError('categoria') ? true : undefined}
               aria-describedby={esError('categoria') ? 'error-categoria' : undefined}
             >
-              <option value="">-- SELECCIONAR --</option>
+              <option value="">-- Seleccionar --</option>
               {categoriasVehiculares.map((categoria) => (
                 <option key={categoria.key} value={categoria.key}>{categoria.nombre}</option>
               ))}
@@ -684,57 +685,57 @@ export function VehiculoStep({
             <MensajeError campo="categoria" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">CARROCERÍA{required('carroceria') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Carrocería{required('carroceria') && <span className="text-red-500">*</span>}</label>
             <input name="carroceria" value={formVehiculo.carroceria || ''} onChange={handleVehiculo} {...propsCampo('carroceria', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="carroceria" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">NÚMERO CILINDROS{required('numeroCilindros') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Número cilindros{required('numeroCilindros') && <span className="text-red-500">*</span>}</label>
             <input name="numeroCilindros" value={formVehiculo.numeroCilindros || ''} onChange={handleVehiculo} {...propsCampo('numeroCilindros', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="numeroCilindros" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">CILINDRADA{required('cilindrada') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Cilindrada{required('cilindrada') && <span className="text-red-500">*</span>}</label>
             <input name="cilindrada" value={formVehiculo.cilindrada || ''} onChange={handleVehiculo} {...propsCampo('cilindrada', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="cilindrada" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">EJES / RUEDAS *</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Ejes / ruedas *</label>
             <div className="flex gap-2">
-                <input name="numeroEjes" value={formVehiculo.numeroEjes || ''} onChange={handleVehiculo} className="w-1/2 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Ejes" />
-                <input name="numeroRuedas" value={formVehiculo.numeroRuedas || ''} onChange={handleVehiculo} className="w-1/2 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Ruedas" />
+                <input name="numeroEjes" value={formVehiculo.numeroEjes || ''} onChange={handleVehiculo} className="w-1/2 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Ejes" />
+                <input name="numeroRuedas" value={formVehiculo.numeroRuedas || ''} onChange={handleVehiculo} className="w-1/2 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Ruedas" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">ASIENTOS / PASAJEROS *</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Asientos / pasajeros *</label>
             <div className="flex gap-2">
-                <input name="numeroAsientos" value={formVehiculo.numeroAsientos || ''} onChange={handleVehiculo} className="w-1/2 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Asientos" />
-                <input name="numeroPasajeros" value={formVehiculo.numeroPasajeros || ''} onChange={handleVehiculo} className="w-1/2 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Pasajeros" />
+                <input name="numeroAsientos" value={formVehiculo.numeroAsientos || ''} onChange={handleVehiculo} className="w-1/2 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Asientos" />
+                <input name="numeroPasajeros" value={formVehiculo.numeroPasajeros || ''} onChange={handleVehiculo} className="w-1/2 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Pasajeros" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">PESO NETO / BRUTO / UTIL *</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Peso neto / bruto / util *</label>
             <div className="flex gap-2">
-              <input name="pesoNeto" value={formVehiculo.pesoNeto || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Neto" />
-              <input name="pesoBruto" value={formVehiculo.pesoBruto || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Bruto" />
-              <input name="cargaUtil" value={formVehiculo.cargaUtil || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Util" />
+              <input name="pesoNeto" value={formVehiculo.pesoNeto || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Neto" />
+              <input name="pesoBruto" value={formVehiculo.pesoBruto || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Bruto" />
+              <input name="cargaUtil" value={formVehiculo.cargaUtil || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Util" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">POTENCIA{required('potencia') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Potencia{required('potencia') && <span className="text-red-500">*</span>}</label>
             <input name="potencia" value={formVehiculo.potencia || ''} onChange={handleVehiculo} {...propsCampo('potencia', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="potencia" errores={erroresCampo} />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">LARGO / ANCHO / ALTO (M) *</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Largo / ancho / alto (M) *</label>
             <div className="flex gap-2">
-              <input name="longitud" value={formVehiculo.longitud || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Largo" />
-              <input name="ancho" value={formVehiculo.ancho || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Ancho" />
-              <input name="alto" value={formVehiculo.alto || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors" placeholder="Alto" />
+              <input name="longitud" value={formVehiculo.longitud || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Largo" />
+              <input name="ancho" value={formVehiculo.ancho || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Ancho" />
+              <input name="alto" value={formVehiculo.alto || ''} onChange={handleVehiculo} className="w-1/3 p-2 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors" placeholder="Alto" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">FÓRMULA RODANTE{required('formulaRodante') && <span className="text-red-500">*</span>}</label>
+            <label className="block text-xs font-bold text-slate-500 mb-1">Fórmula rodante{required('formulaRodante') && <span className="text-red-500">*</span>}</label>
             <input name="formulaRodante" value={formVehiculo.formulaRodante || ''} onChange={handleVehiculo} {...propsCampo('formulaRodante', erroresCampo, CLASE_CAMPO)} />
             <MensajeError campo="formulaRodante" errores={erroresCampo} />
           </div>
@@ -749,7 +750,7 @@ export function VehiculoStep({
 
       {/* 2. SECCIÓN DINÁMICA SEGÚN CERTIFICADO */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h4 className="text-lg font-bold text-[#052a79] capitalize tracking-wider mb-6 border-b pb-2">
+        <h4 className="text-lg font-bold text-fg-azul capitalize tracking-wider mb-6 border-b pb-2">
           {tipoCertificado === 'GLP_ANUAL'
             ? 'B. COMPONENTES INSTALADOS GLP'
             : (tipoCertificado === 'GNV_ANUAL' && modalidadCertificado === 'INICIAL')
@@ -772,8 +773,8 @@ export function VehiculoStep({
               data-seccion-glp-inicial={!esGlpAnual ? 'componentes' : undefined}
             >
               <div className="mb-3 flex items-center justify-between border-b pb-2">
-                <h5 className="font-bold text-slate-800">COMPONENTES INSTALADOS GLP</h5>
-                <span className="text-[11px] font-bold text-slate-500">TABLA DEL CERTIFICADO</span>
+                <h5 className="font-bold text-slate-800">Componentes instalados GLP</h5>
+                <span className="text-[11px] font-bold text-slate-500">Tabla del certificado</span>
               </div>
               <MensajeError campo="glp.componentes" errores={erroresCampo} />
 
@@ -781,9 +782,9 @@ export function VehiculoStep({
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
-                       <th className="p-2 text-center w-12">ÍTEM</th>
-                       <th className="p-2 w-32">COMPONENTE</th>
-                       <th className="p-2 w-44">MARCA *</th>
+                       <th className="p-2 text-center w-12">Ítem</th>
+                       <th className="p-2 w-32">Componente</th>
+                       <th className="p-2 w-44">Marca *</th>
                        <th className="p-2 min-w-[240px]">MODELO (*) *</th>
                        <th className="p-2 w-44">N° DE SERIE *</th>
                     </tr>
@@ -797,14 +798,14 @@ export function VehiculoStep({
                            <td className="p-2 text-center font-bold text-slate-400 align-top pt-3">
                             {esGlpAnual ? (esCilindro ? '1' : 'Q') : idx + 1}
                           </td>
-                           <td className="p-2 font-black text-[#052a79] align-top pt-3">
+                           <td className="p-2 font-black text-fg-azul align-top pt-3">
                             {comp.componente}
                           </td>
                            <td className="p-2 align-top">
                             <input
                               value={comp.marca || ''}
                               onChange={e => handleComponenteGlp(idx, 'marca', e.target.value)}
-                              className={claseConError("min-h-10 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0", esError(claveComponente('glp', comp.componente, 'marca')))}
+                              className={claseConError("min-h-10 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-fg-medio focus:ring-0", esError(claveComponente('glp', comp.componente, 'marca')))}
                               data-campo-error={esError(claveComponente('glp', comp.componente, 'marca')) ? true : undefined}
                               placeholder="Marca"
                             />
@@ -814,14 +815,14 @@ export function VehiculoStep({
                             {esCilindro ? (
                               <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
                                 <div className="min-w-0">
-                                  <label className="mb-0.5 block text-[10px] font-bold text-slate-500">CAPACIDAD (L) *</label>
+                                  <label className="mb-0.5 block text-[10px] font-bold text-slate-500">Capacidad (L) *</label>
                                   <input
                                     value={comp.capacidadLitros || ''}
                                     onChange={e => handleComponenteGlp(idx, 'capacidadLitros', e.target.value)}
                                     inputMode="numeric"
                                     data-tipo-dato="entero"
                                     maxLength={5}
-                                    className={claseConError("h-9 w-full rounded-md border-2 border-slate-200 px-2 text-xs font-semibold text-slate-800 focus:border-[#f59e0b] focus:ring-0", esError(claveComponente('glp', comp.componente, 'capacidadLitros')))}
+                                    className={claseConError("h-9 w-full rounded-md border-2 border-slate-200 px-2 text-xs font-semibold text-slate-800 focus:border-fg-medio focus:ring-0", esError(claveComponente('glp', comp.componente, 'capacidadLitros')))}
                                     data-campo-error={esError(claveComponente('glp', comp.componente, 'capacidadLitros')) ? true : undefined}
                                     placeholder="Litros"
                                   />
@@ -829,7 +830,7 @@ export function VehiculoStep({
                                 </div>
                                 <span className="select-none pt-5 text-base font-black text-slate-400" aria-hidden="true">/</span>
                                 <div className="min-w-0">
-                                  <label className="mb-0.5 block text-[10px] font-bold text-slate-500">MES-AÑO *</label>
+                                  <label className="mb-0.5 block text-[10px] font-bold text-slate-500">Mes-año *</label>
                                   <input
                                     value={comp.periodoFabricacionInput !== undefined
                                       ? comp.periodoFabricacionInput
@@ -838,7 +839,7 @@ export function VehiculoStep({
                                     inputMode="text"
                                     data-tipo-dato="mes-anio"
                                     maxLength={7}
-                                    className={claseConError("h-9 w-full rounded-md border-2 border-slate-200 px-2 text-center text-xs font-semibold text-slate-800 focus:border-[#f59e0b] focus:ring-0", esError(claveComponente('glp', comp.componente, 'anioFabricacion')))}
+                                    className={claseConError("h-9 w-full rounded-md border-2 border-slate-200 px-2 text-center text-xs font-semibold text-slate-800 focus:border-fg-medio focus:ring-0", esError(claveComponente('glp', comp.componente, 'anioFabricacion')))}
                                     data-campo-error={esError(claveComponente('glp', comp.componente, 'anioFabricacion')) ? true : undefined}
                                     placeholder="MM-AAAA"
                                     title="Ingrese MM-AAAA. También se acepta AAAA-MM o solo AAAA."
@@ -851,7 +852,7 @@ export function VehiculoStep({
                                 <input
                                   value={comp.modelo || ''}
                                   onChange={e => handleComponenteGlp(idx, 'modelo', e.target.value)}
-                                  className={claseConError("min-h-10 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0", esError(claveComponente('glp', comp.componente, 'modelo')))}
+                                  className={claseConError("min-h-10 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-fg-medio focus:ring-0", esError(claveComponente('glp', comp.componente, 'modelo')))}
                                   data-campo-error={esError(claveComponente('glp', comp.componente, 'modelo')) ? true : undefined}
                                   placeholder="Modelo del regulador"
                                 />
@@ -863,7 +864,7 @@ export function VehiculoStep({
                             <input
                               value={comp.numeroSerie || ''}
                               onChange={e => handleComponenteGlp(idx, 'numeroSerie', e.target.value)}
-                              className={claseConError("min-h-10 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0", esError(claveComponente('glp', comp.componente, 'numeroSerie')))}
+                              className={claseConError("min-h-10 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-fg-medio focus:ring-0", esError(claveComponente('glp', comp.componente, 'numeroSerie')))}
                               data-campo-error={esError(claveComponente('glp', comp.componente, 'numeroSerie')) ? true : undefined}
                               placeholder="N° de Serie"
                             />
@@ -887,8 +888,8 @@ export function VehiculoStep({
                 data-seccion-glp-inicial="conversion"
               >
                 <div className="mb-3 flex items-center justify-between border-b pb-2">
-                  <h5 className="font-bold text-[#052a79]">C. CAMBIO REALIZADO EN LA CONVERSIÓN GLP</h5>
-                  <span className="text-[11px] font-bold text-slate-500">VALORES DEL CERTIFICADO</span>
+                  <h5 className="font-bold text-fg-azul">C. Cambio realizado en la conversión GLP</h5>
+                  <span className="text-[11px] font-bold text-slate-500">Valores del certificado</span>
                 </div>
 
                 <div className={`overflow-x-auto rounded-lg border bg-white ${combustibleGlpSinCambio ? 'border-red-400' : 'border-slate-200'}`} data-campo-error={combustibleGlpSinCambio ? true : undefined}>
@@ -896,7 +897,7 @@ export function VehiculoStep({
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
                         <th className="p-2 text-center w-12">N°</th>
-                        <th className="p-2 w-52 sm:w-64">CARACTERÍSTICA</th>
+                        <th className="p-2 w-52 sm:w-64">Característica</th>
                         <th className="p-2">VALOR</th>
                       </tr>
                     </thead>
@@ -905,7 +906,7 @@ export function VehiculoStep({
                         <td className="p-2 text-center font-bold text-slate-400 align-middle">11</td>
                         <td className="p-2 font-bold text-slate-700 align-middle">Combustible</td>
                         <td className="p-2 align-middle">
-                          <div className="flex min-h-9 items-center rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-1 font-black text-[#052a79]">
+                          <div className="flex min-h-9 items-center rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-1 font-black text-fg-azul">
                             {COMBUSTIBLE_POSTERIOR_GLP}
                           </div>
                         </td>
@@ -965,7 +966,7 @@ export function VehiculoStep({
               <div className={claseConError("mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3", esError('glp.verificaciones'))} data-campo-error={esError('glp.verificaciones') ? true : undefined}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h5 className="font-bold text-[#052a79]">
+                    <h5 className="font-bold text-fg-azul">
                       {esGlpAnual ? 'C. VERIFICACIONES DE SEGURIDAD GLP' : 'D. VERIFICACIONES DE SEGURIDAD GLP'}
                     </h5>
                     <p className="mt-1 text-xs leading-5 text-blue-800">Si toda la inspección es conforme, usa este único botón. Después sólo modifica el punto que presente una observación.</p>
@@ -1012,7 +1013,7 @@ export function VehiculoStep({
                               ? 'bg-emerald-100 text-emerald-700'
                               : 'bg-amber-100 text-amber-700'
                         }`}>
-                          {verif.cumple === false ? 'NO CUMPLE' : verif.cumple === true ? 'CUMPLE' : 'PENDIENTE'}
+                          {verif.cumple === false ? 'No cumple' : verif.cumple === true ? 'Cumple' : 'Pendiente'}
                         </span>
                         <button
                           type="button"
@@ -1023,7 +1024,7 @@ export function VehiculoStep({
                               : 'border-red-200 bg-white text-red-600 hover:bg-red-50'
                           }`}
                         >
-                          {verif.cumple === false ? 'MARCAR CUMPLE' : 'REPORTAR NO CUMPLE'}
+                          {verif.cumple === false ? 'Marcar cumple' : 'Reportar no cumple'}
                         </button>
                       </div>
                     </div>
@@ -1041,13 +1042,13 @@ export function VehiculoStep({
                 className="rounded-xl border border-slate-200 bg-white p-4"
                 data-seccion-glp-anual="vigencia-expediente"
               >
-                <h5 className="mb-4 border-b border-slate-200 pb-2 font-bold text-[#052a79]">
-                  D. VIGENCIA / EXPEDIENTE
+                <h5 className="mb-4 border-b border-slate-200 pb-2 font-bold text-fg-azul">
+                  D. Vigencia / expediente
                 </h5>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-500">
-                      VIGENCIA HASTA
+                      Vigencia hasta
                     </label>
                     <input type="date" name="fechaVigencia" value={formGlp.fechaVigencia || ''} onChange={handleGlp} min={obtenerFechaHoyPeru()}
                       className={claseConError(CLASE_CAMPO, esError('glp.fechaVigencia'))}
@@ -1056,9 +1057,9 @@ export function VehiculoStep({
                     <MensajeError campo="glp.fechaVigencia" errores={erroresCampo} />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-500">EXPEDIENTE TÉCNICO</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-500">Expediente técnico</label>
                     <div className="rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-2">
-                      <p className="font-black text-[#052a79]">
+                      <p className="font-black text-fg-azul">
                         {numeroCertificadoOficial || 'Se asignará automáticamente al emitir'}
                       </p>
                       <p className="mt-1 text-[10px] font-bold text-blue-600">
@@ -1079,13 +1080,13 @@ export function VehiculoStep({
                 className="rounded-xl border border-slate-200 bg-white p-4"
                 data-seccion-glp-inicial="vigencia-expediente"
               >
-                <h5 className="mb-4 border-b border-slate-200 pb-2 font-bold text-[#052a79]">
-                  E. VIGENCIA / EXPEDIENTE
+                <h5 className="mb-4 border-b border-slate-200 pb-2 font-bold text-fg-azul">
+                  E. Vigencia / expediente
                 </h5>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
                     <label className="block text-xs font-bold text-slate-500 mb-1">
-                      VIGENCIA HASTA
+                      Vigencia hasta
                     </label>
                     <input type="date" name="fechaVigencia" value={formGlp.fechaVigencia || ''} onChange={handleGlp} min={obtenerFechaHoyPeru()}
                       className={claseConError(CLASE_CAMPO, esError('glp.fechaVigencia'))}
@@ -1094,9 +1095,9 @@ export function VehiculoStep({
                     <MensajeError campo="glp.fechaVigencia" errores={erroresCampo} />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-500">EXPEDIENTE TÉCNICO</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-500">Expediente técnico</label>
                     <div className="rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-2">
-                      <p className="font-black text-[#052a79]">
+                      <p className="font-black text-fg-azul">
                         {numeroCertificadoOficial || 'Se asignará automáticamente al emitir'}
                       </p>
                       <p className="mt-1 text-[10px] font-bold text-blue-600">
@@ -1127,8 +1128,8 @@ export function VehiculoStep({
                   data-seccion-gnv="componentes"
                 >
                   <div className="mb-3 flex items-center justify-between border-b pb-2">
-                    <h5 className="font-bold text-slate-800">B. COMPONENTES INSTALADOS GNV</h5>
-                    <span className="text-[11px] font-bold text-slate-500">TABLA DEL CERTIFICADO</span>
+                    <h5 className="font-bold text-slate-800">B. Componentes instalados GNV</h5>
+                    <span className="text-[11px] font-bold text-slate-500">Tabla del certificado</span>
                   </div>
                   <MensajeError campo="gnv.componentes" errores={erroresCampo} />
 
@@ -1137,11 +1138,11 @@ export function VehiculoStep({
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
                           <th className="p-2 text-center w-12">N°</th>
-                          <th className="p-2 w-32">COMPONENTE</th>
-                          <th className="p-2 w-44">MARCA *</th>
+                          <th className="p-2 w-32">Componente</th>
+                          <th className="p-2 w-44">Marca *</th>
                           <th className="p-2 w-44">N° DE SERIE *</th>
                           <th className="p-2 w-36">CAP. (Lts) *</th>
-                          <th className="p-2 w-36">FECHA FAB. (MM/AA) *</th>
+                          <th className="p-2 w-36">Fecha fab. (MM/AA) *</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -1153,7 +1154,7 @@ export function VehiculoStep({
                               <td className="p-2 text-center font-bold text-slate-400 align-middle">
                                 {comp.orden || idx + 1}
                               </td>
-                              <td className="p-2 font-black text-[#052a79] align-middle">
+                              <td className="p-2 font-black text-fg-azul align-middle">
                                 {esReductor ? 'REDUCTOR' : 'CILINDRO(S)'}
                               </td>
                               <td className="p-2 align-middle">
@@ -1161,7 +1162,7 @@ export function VehiculoStep({
                                   value={comp.marca || ''}
                                   onChange={e => handleComponenteGnv(idx, 'marca', e.target.value)}
                                   className={claseConError(
-                                    "min-h-9 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0",
+                                    "min-h-9 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-fg-medio focus:ring-0",
                                     esError(claveComponente('gnv', comp.componente, 'marca'))
                                   )}
                                   data-campo-error={esError(claveComponente('gnv', comp.componente, 'marca')) ? true : undefined}
@@ -1174,7 +1175,7 @@ export function VehiculoStep({
                                   value={comp.numeroSerie || ''}
                                   onChange={e => handleComponenteGnv(idx, 'numeroSerie', e.target.value)}
                                   className={claseConError(
-                                    "min-h-9 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0",
+                                    "min-h-9 w-full rounded-md border-2 border-slate-200 p-2 font-semibold capitalize text-slate-800 transition-colors focus:border-fg-medio focus:ring-0",
                                     esError(claveComponente('gnv', comp.componente, 'numeroSerie'))
                                   )}
                                   data-campo-error={esError(claveComponente('gnv', comp.componente, 'numeroSerie')) ? true : undefined}
@@ -1196,11 +1197,11 @@ export function VehiculoStep({
                                             const seleccion = e.target.value as 'VALOR' | 'NO_APLICA';
                                             handleModoCapacidadGnv(idx, seleccion);
                                           }}
-                                          className="h-9 shrink-0 rounded-md border-2 border-slate-200 px-2 text-xs font-bold text-slate-700 transition-colors focus:border-[#f59e0b] focus:ring-0"
+                                          className="h-9 shrink-0 rounded-md border-2 border-slate-200 px-2 text-xs font-bold text-slate-700 transition-colors focus:border-fg-medio focus:ring-0"
                                           aria-label={`Tipo de capacidad para ${comp.componente}`}
                                         >
-                                          <option value="VALOR">INGRESAR VALOR</option>
-                                          <option value="NO_APLICA">NO APLICA</option>
+                                          <option value="VALOR">Ingresar valor</option>
+                                          <option value="NO_APLICA">No aplica</option>
                                         </select>
 
                                         {!esNoAplica && (
@@ -1212,7 +1213,7 @@ export function VehiculoStep({
                                               data-tipo-dato="entero"
                                               maxLength={5}
                                               className={claseConError(
-                                                "h-9 w-full rounded-md border-2 border-slate-200 px-2 text-xs font-semibold text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0",
+                                                "h-9 w-full rounded-md border-2 border-slate-200 px-2 text-xs font-semibold text-slate-800 transition-colors focus:border-fg-medio focus:ring-0",
                                                 esError(claveComponente('gnv', comp.componente, 'capacidadLitros'))
                                               )}
                                               data-campo-error={esError(claveComponente('gnv', comp.componente, 'capacidadLitros')) ? true : undefined}
@@ -1245,7 +1246,7 @@ export function VehiculoStep({
                                     }
                                   }}
                                   className={claseConError(
-                                    "min-h-9 w-full rounded-md border-2 border-slate-200 p-2 text-center text-xs font-semibold focus:border-[#f59e0b] focus:ring-0",
+                                    "min-h-9 w-full rounded-md border-2 border-slate-200 p-2 text-center text-xs font-semibold focus:border-fg-medio focus:ring-0",
                                     esError(claveComponente('gnv', comp.componente, 'fechaFabricacion'))
                                   )}
                                   data-campo-error={esError(claveComponente('gnv', comp.componente, 'fechaFabricacion')) ? true : undefined}
@@ -1266,8 +1267,8 @@ export function VehiculoStep({
                   data-seccion-gnv="conversion"
                 >
                   <div className="mb-3 flex items-center justify-between border-b pb-2">
-                    <h5 className="font-bold text-[#052a79]">C. CAMBIO REALIZADO EN LA CONVERSIÓN GNV</h5>
-                    <span className="text-[11px] font-bold text-slate-500">VALORES DEL CERTIFICADO</span>
+                    <h5 className="font-bold text-fg-azul">C. Cambio realizado en la conversión GNV</h5>
+                    <span className="text-[11px] font-bold text-slate-500">Valores del certificado</span>
                   </div>
 
                   <div className={`overflow-x-auto rounded-lg border bg-white ${combustibleGnvSinCambio ? 'border-red-400' : 'border-slate-200'}`} data-campo-error={combustibleGnvSinCambio ? true : undefined}>
@@ -1275,17 +1276,17 @@ export function VehiculoStep({
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
                           <th className="p-2 text-center w-12">N°</th>
-                          <th className="p-2 w-52 sm:w-64">CARACTERÍSTICA</th>
+                          <th className="p-2 w-52 sm:w-64">Característica</th>
                           <th className="p-2">VALOR</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         <tr className="hover:bg-slate-50/50 transition-colors">
                           <td className="p-2 text-center font-bold text-slate-400 align-middle">10</td>
-                          <td className="p-2 font-bold text-slate-700 align-middle">COMBUSTIBLE</td>
+                          <td className="p-2 font-bold text-slate-700 align-middle">Combustible</td>
                           <td className="p-2 align-middle">
-                            <div className="flex min-h-9 items-center rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-1 font-black text-[#052a79]">
-                              BI - COMBUSTIBLE GNV
+                            <div className="flex min-h-9 items-center rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-1 font-black text-fg-azul">
+                              BI - Combustible GNV
                             </div>
                           </td>
                         </tr>
@@ -1302,7 +1303,7 @@ export function VehiculoStep({
                               onChange={handleGnv}
                               placeholder="Ej. 1453"
                               className={claseConError(
-                                "min-h-9 w-full max-w-xs rounded-lg border-2 border-slate-200 px-3 py-1 font-bold text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0",
+                                "min-h-9 w-full max-w-xs rounded-lg border-2 border-slate-200 px-3 py-1 font-bold text-slate-800 transition-colors focus:border-fg-medio focus:ring-0",
                                 esError('gnv.pesoNetoPosterior') || pesoGnvSinCambio
                               )}
                               data-campo-error={esError('gnv.pesoNetoPosterior') || pesoGnvSinCambio ? true : undefined}
@@ -1339,9 +1340,9 @@ export function VehiculoStep({
               <>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-seccion-gnv="informacion-especifica">
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">MODALIDAD</label>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Modalidad</label>
                     <div className="flex min-h-[42px] items-center justify-between rounded-lg border-2 border-blue-100 bg-blue-50 px-3 py-2">
-                      <span className="font-black text-[#052a79]">{modalidadCertificado || 'NO DEFINIDA'}</span>
+                      <span className="font-black text-fg-azul">{modalidadCertificado || 'NO DEFINIDA'}</span>
                       <span className="text-[10px] font-bold text-blue-500">Seleccionada en datos iniciales</span>
                     </div>
                   </div>
@@ -1351,7 +1352,7 @@ export function VehiculoStep({
                   <div className={claseConError("mb-3 mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4", esError('gnv.verificaciones'))} data-campo-error={esError('gnv.verificaciones') ? true : undefined}>
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <div>
-                        <h5 className="font-bold text-[#052a79]">VERIFICACIONES DE INSPECCIÓN ANUAL GNV</h5>
+                        <h5 className="font-bold text-fg-azul">Verificaciones de inspección anual GNV</h5>
                         <p className="mt-1 text-xs text-blue-800">Si la inspección es conforme, usa un solo botón. Sólo modifica el punto que presente una observación.</p>
                       </div>
                       <button
@@ -1397,7 +1398,7 @@ export function VehiculoStep({
                                   ? 'bg-emerald-100 text-emerald-700'
                                   : 'bg-amber-100 text-amber-700'
                             }`}>
-                              {verif.cumple === false ? 'NO CUMPLE' : verif.cumple === true ? 'CUMPLE' : 'PENDIENTE'}
+                              {verif.cumple === false ? 'No cumple' : verif.cumple === true ? 'Cumple' : 'Pendiente'}
                             </span>
                             <button
                               type="button"
@@ -1408,7 +1409,7 @@ export function VehiculoStep({
                                   : 'border-red-200 bg-white text-red-600 hover:bg-red-50'
                               }`}
                             >
-                              {verif.cumple === false ? 'MARCAR CUMPLE' : 'REPORTAR NO CUMPLE'}
+                              {verif.cumple === false ? 'Marcar cumple' : 'Reportar no cumple'}
                             </button>
                           </div>
                         </div>
@@ -1420,9 +1421,9 @@ export function VehiculoStep({
                   </div>
 
                   <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4" data-seccion-gnv="vigencia">
-                    <h5 className="mb-4 border-b border-slate-200 pb-2 font-bold text-[#052a79]">VIGENCIA</h5>
+                    <h5 className="mb-4 border-b border-slate-200 pb-2 font-bold text-fg-azul">Vigencia</h5>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-500">VIGENCIA HASTA</label>
+                      <label className="mb-1 block text-xs font-bold text-slate-500">Vigencia hasta</label>
                       <input type="date" name="fechaVigencia" value={formGnv.fechaVigencia || ''} onChange={handleGnv} min={obtenerFechaHoyPeru()}
                         className={claseConError(CLASE_CAMPO, esError('gnv.fechaVigencia'))}
                         data-campo-error={esError('gnv.fechaVigencia') ? true : undefined}
@@ -1456,11 +1457,11 @@ export function VehiculoStep({
           <div className="space-y-4" data-seccion-conformidad="especifica">
             {/* 1. RECTIFICACIÓN DE CARACTERÍSTICAS REGISTRABLES */}
             <section className="rounded-lg border border-slate-200 bg-white p-4" data-seccion-conformidad="caracteristica-registrable">
-              <h5 className="mb-3 font-bold text-[#052a79]">1. Rectificación de características registrables</h5>
+              <h5 className="mb-3 font-bold text-fg-azul">1. Rectificación de características registrables</h5>
               <div className="space-y-4">
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-600">
-                    RECTIFICACIÓN DE CARACTERÍSTICAS REGISTRABLES{required('conformidad.caracteristicaRegistrable')}
+                    Rectificación de características registrables{required('conformidad.caracteristicaRegistrable')}
                   </label>
                   <div className="space-y-2">
                     <input
@@ -1483,7 +1484,7 @@ export function VehiculoStep({
                 {/* 2. USO ORIGINAL DEL VEHÍCULO */}
                 <div data-seccion-conformidad="uso-original">
                   <label className="mb-1 block text-xs font-bold text-slate-600">
-                    USO ORIGINAL DEL VEHÍCULO{required('conformidad.usoOriginalVehiculo')}
+                    Uso original del vehículo{required('conformidad.usoOriginalVehiculo')}
                   </label>
                   <div className="space-y-2">
                     <select
@@ -1499,7 +1500,7 @@ export function VehiculoStep({
                       className={claseConError(CLASE_CAMPO, esError('conformidad.usoOriginalVehiculo'))}
                       data-campo-error={esError('conformidad.usoOriginalVehiculo') ? true : undefined}
                     >
-                      <option value="">SELECCIONAR USO ORIGINAL</option>
+                      <option value="">Seleccionar uso original</option>
                       {USOS_ORIGINALES_CATALOGO.map((uso) => (
                         <option key={uso} value={uso}>{uso}</option>
                       ))}

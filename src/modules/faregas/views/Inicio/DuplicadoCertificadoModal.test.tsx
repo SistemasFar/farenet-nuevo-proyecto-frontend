@@ -309,7 +309,7 @@ describe('DuplicadoCertificadoModal - Validaciones de campos obligatorios', () =
     });
 
     expect(contenedor.textContent).toContain('El pago de S/ 50.00 ya está registrado.');
-    expect(contenedor.textContent).toContain('CONFIRMADO');
+    expect(contenedor.textContent).toContain('Confirmado');
     expect(contenedor.textContent).toContain('S/ 50.00');
     const boton = [...contenedor.querySelectorAll('button')].find((item) => item.textContent?.includes('Confirmar comprobante y habilitar duplicado'));
     await act(async () => boton?.click());

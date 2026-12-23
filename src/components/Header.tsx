@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { KeyRound, LogOut, Menu } from 'lucide-react';
 import type {
   PlantaAsignada,
   UserSession
@@ -7,6 +8,7 @@ import { NetworkStatus } from './NetworkStatus';
 import { BackendStatus } from './BackendStatus';
 import { FaregasNotificationBell } from './FaregasNotificationBell';
 import { CambiarContrasenaModal } from './CambiarContrasenaModal';
+import { cargarNombresUsuario, useNombreUsuario } from '@/modules/faregas/utils/nombres-usuario';
 import { useEmpresa } from '@/context/EmpresaContext';
 
 interface HeaderProps {
@@ -22,17 +24,6 @@ interface HeaderProps {
   faregasAccessToken?: string;
 }
 
-interface FaregasUsuarioResumen {
-  username: string;
-  nombreRazonSocial?: string;
-  nombres?: string;
-  apellidos?: string;
-}
-
-
-
-
-
 export interface UserAvatarProps {
   initial: string;
   className?: string;
@@ -43,10 +34,10 @@ export function UserAvatar({ initial, className = '' }: UserAvatarProps) {
 
   return (
     <span
-      className={`bg-gold-3d inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-300 text-base font-black text-white shadow-sm select-none ${className}`}
+      className={`bg-gold-3d inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-300 text-base font-bold text-fg-profundo shadow-sm select-none ${className}`}
       aria-label={`Inicial del operador: ${char}`}
     >
-      <span className="flex items-center justify-center text-center leading-none select-none text-white font-black">
+      <span className="flex items-center justify-center text-center leading-none select-none font-bold">
         {char}
       </span>
     </span>
@@ -75,27 +66,14 @@ export function Header({
 
 
 
-  const [nombreOperador, setNombreOperador] = useState('');
+  const nombreUsuario = useNombreUsuario();
 
   useEffect(() => {
-    if (isFaregas && user?.username) {
-      import('../modules/faregas/services/faregas-usuarios.api')
-        .then(({ faregasUsuariosApi }) => faregasUsuariosApi.obtenerUsuarios())
-        .then((usuarios: FaregasUsuarioResumen[]) => {
-          const u = usuarios.find((x) => x.username === user.username);
-          if (u) {
-            if (u.nombreRazonSocial) {
-              setNombreOperador(u.nombreRazonSocial);
-            } else if (u.nombres || u.apellidos) {
-              setNombreOperador(`${u.nombres || ''} ${u.apellidos || ''}`.trim());
-            }
-          }
-        })
-        .catch(console.error);
-    }
+    if (isFaregas && user?.username) void cargarNombresUsuario();
   }, [isFaregas, user?.username]);
 
-  const userName = String(nombreOperador || user?.nombreCompleto || user?.username || 'OPERADOR').toUpperCase();
+  const nombreRegistrado = nombreUsuario(user?.username, '');
+  const userName = String((nombreRegistrado !== user?.username && nombreRegistrado) || user?.nombreCompleto || user?.username || 'OPERADOR').toUpperCase();
 
   const userInitial = Array.from(userName.trim())[0]?.toUpperCase().slice(0, 1) || 'U';
 
@@ -129,8 +107,8 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-[#0033a0] text-white shadow-md">
-      <div className="flex min-h-[64px] items-center justify-between gap-1.5 px-2.5 sm:gap-2 py-2.5 sm:px-4 md:gap-4 md:px-6 md:py-3.5">
+    <header className="fg-barra sticky top-0 z-40 w-full border-b text-white">
+      <div className="flex min-h-[60px] items-center justify-between gap-1.5 px-2.5 sm:gap-2 py-2.5 sm:px-4 md:gap-4 md:px-6 md:py-2.5">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3 md:gap-4">
           <button
             type="button"
@@ -139,15 +117,15 @@ export function Header({
             title="Abrir menú"
             aria-label="Abrir menú"
           >
-            ☰
+            <Menu aria-hidden="true" size={20} />
           </button>
 
           <div className="leading-tight min-w-0">
             <div className="mb-0.5 hidden text-[10px] font-bold capitalize tracking-widest text-slate-300 opacity-90 sm:block">
               {empresaSeleccionada ? `${empresaSeleccionada.nombre} [${empresaSeleccionada.key}]` : 'EMPRESA NO SELECCIONADA'}
             </div>
-            <div className="truncate text-sm font-black tracking-wide text-gold-3d sm:text-base md:text-lg">
-              <span className="hidden sm:inline">SEDE ACTIVA: </span>{plantaName || 'SIN SEDE'}
+            <div className="truncate text-sm font-bold text-gold-3d sm:text-base md:text-lg">
+              <span className="hidden sm:inline">Sede activa: </span>{plantaName || 'SIN SEDE'}
             </div>
           </div>
         </div>
@@ -238,14 +216,14 @@ export function Header({
                         : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
                     }`}
                   >
-                    Cambiar Contraseña
+                    <KeyRound aria-hidden="true" size={16} /> Cambiar contraseña
                   </button>
                   <button
                     type="button"
                     onClick={onLogout}
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 transition px-4 py-2.5 text-xs font-bold"
                   >
-                    Cerrar Sesión
+                    <LogOut aria-hidden="true" size={16} /> Cerrar sesión
                   </button>
                 </div>
               </div>

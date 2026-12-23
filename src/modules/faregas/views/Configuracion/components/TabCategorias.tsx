@@ -1,5 +1,6 @@
+import { Download, Plus } from 'lucide-react';
 import Swal from 'sweetalert2';
-import { Edit, Power, PowerOff, Trash2 } from 'lucide-react';
+
 import { useEffect, useMemo, useState } from 'react';
 import {
   faregasConfigApi,
@@ -7,6 +8,8 @@ import {
   type ImpactoCategoria
 } from '../../../services/faregas-config.api';
 import { exportarExcel } from '../../../utils/exportar-excel';
+import { IconButton } from '../../../components/ui/IconButton';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 const categoriaVacia = (): Partial<CategoriaServicio> => ({
   codigo: '',
@@ -161,10 +164,10 @@ export default function TabCategorias() {
       const bloqueos = bloqueosImpacto(impacto);
       const confirmacion = await Swal.fire({
         title: bloqueos.length > 0
-          ? 'ELIMINACIÓN BLOQUEADA'
+          ? 'Eliminación bloqueada'
           : limpiaPruebaEnUI(impacto)
-            ? 'ELIMINAR DATOS DE PRUEBA'
-            : impacto.requiereConfirmacion ? 'ELIMINAR TIPO DE CERTIFICADO' : 'Eliminar tipo de certificado',
+            ? 'Eliminar datos de prueba'
+            : impacto.requiereConfirmacion ? 'Eliminar tipo de certificado' : 'Eliminar tipo de certificado',
         html: renderImpactoCategoria(impacto),
         icon: bloqueos.length > 0 ? 'error' : limpiaPruebaEnUI(impacto) ? 'warning' : impacto.requiereConfirmacion ? 'warning' : 'question',
         showCancelButton: bloqueos.length === 0,
@@ -172,9 +175,9 @@ export default function TabCategorias() {
         confirmButtonText: bloqueos.length > 0
           ? 'ENTENDIDO'
           : limpiaPruebaEnUI(impacto)
-            ? 'ELIMINAR TODO'
-            : impacto.requiereConfirmacion ? 'ELIMINAR TODO' : 'ELIMINAR',
-        cancelButtonText: 'CANCELAR',
+            ? 'Eliminar todo'
+            : impacto.requiereConfirmacion ? 'Eliminar todo' : 'Eliminar',
+        cancelButtonText: 'Cancelar',
         confirmButtonColor: bloqueos.length > 0 ? '#64748b' : '#dc2626',
         cancelButtonColor: '#64748b',
         reverseButtons: true,
@@ -212,7 +215,7 @@ export default function TabCategorias() {
         title: 'No se pudo eliminar',
         text: err instanceof Error ? err.message : 'No se eliminó nada.',
         icon: 'error',
-        confirmButtonText: 'CERRAR'
+        confirmButtonText: 'Cerrar'
       });
     } finally {
       setEliminando(null);
@@ -226,12 +229,12 @@ export default function TabCategorias() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Buscar por código, nombre o descripción..."
-          className="flex-1 rounded-lg border border-slate-300 p-2 text-sm focus:border-[#052A79] focus:outline-none"
+          className="flex-1 rounded-lg border border-slate-300 p-2 text-sm focus:border-fg-azul focus:outline-none"
         />
         <select
           value={estado}
           onChange={(event) => setEstado(event.target.value)}
-          className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-[#052A79] focus:outline-none md:w-48"
+          className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-fg-azul focus:outline-none md:w-48"
         >
           <option value="">Estado: Todos</option>
           <option value="1">Activas</option>
@@ -259,13 +262,13 @@ export default function TabCategorias() {
               })))}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              ↓ Exportar Excel
+              <Download aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Exportar Excel
             </button>
             <button
               onClick={() => { setMode('CREATE'); setActual(categoriaVacia()); setShowModal(true); }}
-              className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white"
+              className="rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white"
             >
-              + Nuevo Tipo de Certificado
+              <Plus aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Nuevo Tipo de Certificado
             </button>
           </div>
         </div>
@@ -291,17 +294,17 @@ export default function TabCategorias() {
                       <td className="px-4 py-3 font-medium text-gray-800">{categoria.nombre}</td>
                       <td className="px-4 py-3 text-gray-600">{categoria.descripcion || '-'}</td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${categoria.activo ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                        <StatusBadge tono={categoria.activo ? 'exito' : 'error'}>
                           {categoria.activo ? 'ACTIVA' : 'INACTIVA'}
-                        </span>
+                        </StatusBadge>
                       </td>
                       <td className="px-4 py-3 text-center">
                         <div className="flex justify-center gap-2">
-                          <button
+                          <IconButton accion="editar"
                             onClick={() => { setMode('EDIT'); setActual(categoria); setShowModal(true); }}
-                            title="Editar" className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[#052A79] hover:bg-blue-100 transition-colors"><Edit size={18} /></button>
-                          <button onClick={() => void cambiarEstado(categoria)} title={categoria.activo ? "Desactivar" : "Activar"} className={categoria.activo ? "rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-[#052A79] hover:bg-red-100 transition-colors" : "rounded-md border border-green-200 bg-green-50 px-2.5 py-1.5 text-[#052A79] hover:bg-green-100 transition-colors"}>{categoria.activo ? <PowerOff size={18} /> : <Power size={18} />}</button>
-                           <button onClick={() => void eliminarCategoria(categoria)} disabled={eliminando === categoria.id} title="Eliminar" className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-red-600 transition-colors hover:bg-red-100 disabled:cursor-wait disabled:opacity-50"><Trash2 size={18} /></button>
+                            title="Editar" />
+                          <IconButton accion={categoria.activo ? 'desactivar' : 'activar'} onClick={() => void cambiarEstado(categoria)} title={categoria.activo ? "Desactivar" : "Activar"} />
+                           <IconButton accion="eliminar" onClick={() => void eliminarCategoria(categoria)} disabled={eliminando === categoria.id} title="Eliminar" />
                         </div>
                       </td>
                     </tr>
@@ -340,7 +343,7 @@ export default function TabCategorias() {
               </div>
               <div className="fg-modal-pie">
                 <button type="button" disabled={saving} onClick={() => setShowModal(false)} className="rounded px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-                <button type="submit" disabled={saving} className="rounded bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button>
+                <button type="submit" disabled={saving} className="rounded bg-fg-azul px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button>
               </div>
             </form>
           </div>

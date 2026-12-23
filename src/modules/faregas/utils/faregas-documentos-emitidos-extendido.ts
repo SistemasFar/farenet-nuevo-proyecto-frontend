@@ -8,6 +8,7 @@ import {
   construirHojaHistorial,
   construirHojasReporteFinanciero
 } from './faregas-reporte-financiero';
+import { nombreUsuario } from './nombres-usuario';
 
 // FUSIÓN SIN PÉRDIDA: este módulo es el único generador de descarga.
 // Re-exporta el consolidado para que la vista llame una sola función.
@@ -296,7 +297,7 @@ export function construirHojasDocumentosEmitidosExtendido(data: DocumentosEmitid
       tipoDocCliente: doc.tipo_documento || '', numeroDocCliente: doc.numero_documento ? limpiarDoc(doc.numero_documento) : '', cliente: doc.cliente || '',
       subtotal: decimal(doc.base_imponible), descuentos: decimal(doc.descuento), igv: decimal(doc.igv), total: decimal(doc.importe_total), moneda: doc.moneda || '',
       fechaReferencia: fechaLocal(doc.fecha_referencia) || extra('fecha_referencia') || '', tipoReferencia: doc.tipo_referencia || extra('tipo_referencia') || '', numeroReferencia: doc.referencia_afectada || extra('numero_referencia') || '',
-      usuario: doc.usuario_emisor || (doc as any).usuario_creacion || '', tieneSolicitudAnulacion: (doc as any).documento_anulacion ? 'SÍ' : 'NO', estadoSolicitudAnulacion: estadoAnulacionUI, estado: [doc.estado || '', doc.entorno_facturador ? `ENTORNO: ${doc.entorno_facturador}` : 'ENTORNO NO INFORMADO', doc.proveedor ? `PROVEEDOR: ${doc.proveedor}` : '', doc.aceptada_sunat === true && String(doc.entorno_facturador).toUpperCase() === 'PRODUCCION' ? 'SUNAT: ACEPTADO PRODUCCIÓN' : doc.sunat_responsecode ? `SUNAT: ${doc.sunat_responsecode}` : 'SUNAT: SIN ACEPTACIÓN VERIFICABLE'].filter(Boolean).join(' | '), anulado: indicadorAnulacionComprobante(doc as any) ? 'Sí' : 'No',
+      usuario: nombreUsuario(doc.usuario_emisor || (doc as any).usuario_creacion, ''), tieneSolicitudAnulacion: (doc as any).documento_anulacion ? 'SÍ' : 'NO', estadoSolicitudAnulacion: estadoAnulacionUI, estado: [doc.estado || '', doc.entorno_facturador ? `ENTORNO: ${doc.entorno_facturador}` : 'ENTORNO NO INFORMADO', doc.proveedor ? `PROVEEDOR: ${doc.proveedor}` : '', doc.aceptada_sunat === true && String(doc.entorno_facturador).toUpperCase() === 'PRODUCCION' ? 'SUNAT: ACEPTADO PRODUCCIÓN' : doc.sunat_responsecode ? `SUNAT: ${doc.sunat_responsecode}` : 'SUNAT: SIN ACEPTACIÓN VERIFICABLE'].filter(Boolean).join(' | '), anulado: indicadorAnulacionComprobante(doc as any) ? 'Sí' : 'No',
       documentoAnulacion: doc.documento_anulacion || '', fechaAnulacionSolicitud: (doc as any).fecha_anulacion_solicitud ? fechaLocal((doc as any).fecha_anulacion_solicitud) : (doc as any).fecha_anulacion ? fechaLocal((doc as any).fecha_anulacion) : '', estadoAnulacionFiscal: anulacionConfirmada ? 'ANULADO' : esRechazada ? 'RECHAZADA' : doc.documento_anulacion ? 'PENDIENTE' : 'SIN SOLICITUD', fechaAnulacionConfirmada: (doc as any).fecha_anulacion_confirmacion ? fechaLocal((doc as any).fecha_anulacion_confirmacion) : '', ticketAnulacion: (doc as any).ticket_anulacion || '', motivoAnulacion: doc.motivo_anulacion || motivoFiscal,
       origen: doc.origen_peticion || '', tipoPago: tipoPagoExtendido, formaPago: formaPagoExtendido, montoPago: montoPagoExtendido,
       referenciaPago: doc.referencia_pago || '',

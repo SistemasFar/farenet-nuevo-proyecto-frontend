@@ -85,7 +85,7 @@ export function ChipBarcodeField({ value, certificadoId, onChange }: ChipBarcode
   return (
     <div>
       <label className="mb-1 block text-xs font-bold text-slate-500">
-        N° CHIP <span className="text-red-500">*</span>{' '}
+        N° chip <span className="text-red-500">*</span>{' '}
         <span className="font-normal text-slate-400">(código de barras)</span>
       </label>
       <div className="flex gap-2">
@@ -111,7 +111,7 @@ export function ChipBarcodeField({ value, certificadoId, onChange }: ChipBarcode
           type="button"
           onClick={() => void validar()}
           disabled={validacion.tipo === 'cargando'}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#052a79] px-3 py-2 text-xs font-black text-white disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg bg-fg-azul px-3 py-2 text-xs font-black text-white disabled:opacity-60"
         >
           {validacion.tipo === 'cargando' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanBarcode className="h-4 w-4" />}
           Validar

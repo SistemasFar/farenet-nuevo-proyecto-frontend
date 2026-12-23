@@ -160,7 +160,7 @@ export function GestorCuotasCredito({
           <span>Sin Saldo por Financiar</span>
         </div>
         <p>
-          No existe saldo pendiente para distribuir en cuotas. Para emitir a crédito, la operación debe conservar un saldo a financiar. Si se completó el pago, seleccione la condición <strong>CONTADO</strong>.
+          No existe saldo pendiente para distribuir en cuotas. Para emitir a crédito, la operación debe conservar un saldo a financiar. Si se completó el pago, seleccione la condición <strong>Contado</strong>.
         </p>
       </div>
     );
@@ -172,8 +172,8 @@ export function GestorCuotasCredito({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-200/60 pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#052A79]" />
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#052A79]">
+            <Calendar className="w-4 h-4 text-fg-azul" />
+            <h4 className="text-xs font-black uppercase tracking-wider text-fg-azul">
               PLAN DE CUOTAS — Programación de Cuotas al Crédito (Máx. {maxCuotas})
             </h4>
           </div>
@@ -196,8 +196,8 @@ export function GestorCuotasCredito({
                 onClick={() => handleSeleccionarCantidadCuotas(num)}
                 className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
                   activo
-                    ? 'bg-[#052A79] text-white shadow-sm ring-2 ring-[#052A79]/30'
-                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 hover:text-[#052A79]'
+                    ? 'bg-fg-azul text-white shadow-sm ring-2 ring-fg-azul/30'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 hover:text-fg-azul'
                 } disabled:opacity-50`}
               >
                 {num} {num === 1 ? 'Cuota' : 'Cuotas'}
@@ -214,13 +214,13 @@ export function GestorCuotasCredito({
             key={cuota.numeroCuota || idx}
             className="grid grid-cols-[56px_1fr_1fr_auto] items-center gap-2 rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm transition hover:border-blue-300"
           >
-            <div className="text-center font-mono text-xs font-black text-[#052A79] bg-blue-50 py-1.5 rounded">
+            <div className="text-center font-mono text-xs font-black text-fg-azul bg-blue-50 py-1.5 rounded">
               N° {String(cuota.numeroCuota).padStart(3, '0')}
             </div>
 
             <div>
               <label className="block text-[10px] font-bold text-slate-500">
-                FECHA VENCIMIENTO *
+                Fecha vencimiento *
               </label>
               <input
                 type="date"
@@ -229,13 +229,13 @@ export function GestorCuotasCredito({
                 max={fechaVencimientoCredito || undefined}
                 value={cuota.fechaPago}
                 onChange={(e) => handleActualizarCuota(idx, 'fechaPago', e.target.value)}
-                className="mt-0.5 w-full rounded border border-slate-300 p-1.5 text-xs font-semibold focus:border-[#052A79] focus:ring-1 focus:ring-[#052A79] disabled:bg-slate-100"
+                className="mt-0.5 w-full rounded border border-slate-300 p-1.5 text-xs font-semibold focus:border-fg-azul focus:ring-1 focus:ring-fg-azul disabled:bg-slate-100"
               />
             </div>
 
             <div>
               <label className="block text-[10px] font-bold text-slate-500">
-                IMPORTE (S/) *
+                Importe (S/) *
               </label>
               <input
                 type="number"
@@ -245,7 +245,7 @@ export function GestorCuotasCredito({
                 value={cuota.importe}
                 onChange={(e) => handleActualizarCuota(idx, 'importe', e.target.value)}
                 placeholder="0.00"
-                className="mt-0.5 w-full rounded border border-slate-300 p-1.5 text-xs font-bold text-slate-800 focus:border-[#052A79] focus:ring-1 focus:ring-[#052A79] disabled:bg-slate-100"
+                className="mt-0.5 w-full rounded border border-slate-300 p-1.5 text-xs font-bold text-slate-800 focus:border-fg-azul focus:ring-1 focus:ring-fg-azul disabled:bg-slate-100"
               />
             </div>
 
@@ -274,10 +274,10 @@ export function GestorCuotasCredito({
           type="button"
           disabled={disabled}
           onClick={handleAgregarCuota}
-          className="flex items-center justify-center gap-1.5 w-full py-2 bg-white hover:bg-blue-50 border border-dashed border-[#052A79]/40 rounded-lg text-xs font-bold text-[#052A79] transition disabled:opacity-50"
+          className="flex items-center justify-center gap-1.5 w-full py-2 bg-white hover:bg-blue-50 border border-dashed border-fg-azul/40 rounded-lg text-xs font-bold text-fg-azul transition disabled:opacity-50"
         >
           <PlusCircle className="w-4 h-4" />
-          AGREGAR CUOTA ({cuotas.length + 1} de {maxCuotas})
+          Agregar cuota ({cuotas.length + 1} de {maxCuotas})
         </button>
       )}
 

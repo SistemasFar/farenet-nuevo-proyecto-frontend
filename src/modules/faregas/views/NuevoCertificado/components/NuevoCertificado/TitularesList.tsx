@@ -9,7 +9,7 @@ import { resolverTipoComprobantePorDocumento } from '../../faregas-wizard.valida
 import { completarDocumentoPrincipal, esMismoNombre, obtenerTitularPrincipal } from '../../titular-principal';
 
 /** Clase original de los campos de titular; el error sólo cambia el color. */
-const CLASE_CAMPO = 'w-full h-[42px] px-3 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors';
+const CLASE_CAMPO = 'w-full h-[42px] px-3 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors';
 
 export interface TitularState {
   _uuid: string; // for React keys
@@ -295,7 +295,7 @@ export function TitularesList({
     <div className="space-y-4">
       {mostrarTitulares && (<>
       <div className="flex justify-between items-center border-b border-slate-200 pb-2" data-propietario-certificado={integrarPropietarioGlpAnual || undefined}>
-        <h4 className="text-sm font-bold text-[#052a79] capitalize tracking-wider">
+        <h4 className="text-sm font-bold text-fg-azul capitalize tracking-wider">
           {integrarPropietarioGlpAnual ? '1. PROPIETARIO' : '1. Propietario / Dueño del Vehículo'}
         </h4>
       </div>
@@ -312,25 +312,25 @@ export function TitularesList({
             </button>}
           </div>
           
-          <h5 className="font-bold text-slate-700 mb-3 text-sm">DUEÑO {index + 1} {index === 0 && '(PRINCIPAL)'}</h5>
+          <h5 className="font-bold text-slate-700 mb-3 text-sm">Dueño {index + 1} {index === 0 && '(PRINCIPAL)'}</h5>
 
           {index === 0 && !ocultarOpcionFacturar && (
-            <label className="mb-4 flex cursor-pointer items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#052a79]">
+            <label className="mb-4 flex cursor-pointer items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-fg-azul">
               <input
                 type="checkbox"
                 checked={facturarAlTitular}
                 onChange={(event) => handleFacturarAlTitularChange(event.target.checked)}
                 disabled={soloLectura}
-                className="h-4 w-4 accent-[#052a79]"
+                className="h-4 w-4 accent-fg-azul"
               />
-              FACTURAR AL DUEÑO PRINCIPAL
+              Facturar al dueño principal
             </label>
           )}
           
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {(t._uuid !== titularPrincipal?._uuid || !ocultarOpcionFacturar) && <>
             <div className="md:col-span-1">
-              <label className="block text-xs font-bold text-slate-500 mb-1">TIPO DE DOCUMENTO {obligatorio}</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1">Tipo de documento {obligatorio}</label>
               <select
                 name={`titular.${index}.tipoDocumento`}
                 aria-label={`Tipo de documento del dueño ${index + 1}`}
@@ -352,7 +352,7 @@ export function TitularesList({
             </div>
             <div className="md:col-span-3">
               <label className="block text-xs font-bold text-slate-500 mb-1">
-                {t.tipoDocumento === 'RUC' ? 'NÚMERO DE RUC' : 'NÚMERO DE DNI'} {obligatorio}
+                {t.tipoDocumento === 'RUC' ? 'Número de RUC' : 'Número de DNI'} {obligatorio}
               </label>
               <div className="flex gap-2">
                 <input
@@ -368,7 +368,7 @@ export function TitularesList({
                   }}
                   readOnly={soloLectura}
                   className={claseConError(
-                    'h-[42px] min-w-0 flex-1 px-3 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 uppercase transition-colors',
+                    'h-[42px] min-w-0 flex-1 px-3 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 uppercase transition-colors',
                     Boolean(errorTitular(index, 'nroDocumento'))
                   )}
                   data-campo-error={errorTitular(index, 'nroDocumento') ? true : undefined}
@@ -392,12 +392,12 @@ export function TitularesList({
             </div>
             </>}
             <div className="md:col-span-4">
-              <label className="block text-xs font-bold text-slate-500 mb-1">{t._uuid === titularPrincipal?._uuid ? 'NOMBRE COMPLETO' : 'NOMBRE / RAZÓN SOCIAL'} {obligatorio}</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1">{t._uuid === titularPrincipal?._uuid ? 'Nombre completo' : 'Nombre / razón social'} {obligatorio}</label>
               <input name={`titular.${index}.nombreRazonSocial`} value={t.nombreRazonSocial} onChange={(e) => { limpiarTitular(index, 'nombreRazonSocial'); handleChange(t._uuid, 'nombreRazonSocial', e.target.value); }} readOnly={soloLectura} className={claseConError(CLASE_CAMPO, Boolean(errorTitular(index, 'nombreRazonSocial')))} data-campo-error={errorTitular(index, 'nombreRazonSocial') ? true : undefined} />
               <MensajeError campo={`titular.${index}.nombreRazonSocial`} errores={erroresCampo} />
             </div>
             {mostrarDireccionTitular && t._uuid !== titularPrincipal?._uuid && <div className="md:col-span-4">
-              <label className="block text-xs font-bold text-slate-500 mb-1">DIRECCIÓN</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1">Dirección</label>
               <input value={t.direccion} onChange={(e) => { limpiarTitular(index, 'direccion'); handleChange(t._uuid, 'direccion', e.target.value); }} readOnly={soloLectura} className={claseConError(CLASE_CAMPO, Boolean(errorTitular(index, 'direccion')))} data-campo-error={errorTitular(index, 'direccion') ? true : undefined} />
               <MensajeError campo={`titular.${index}.direccion`} errores={erroresCampo} />
             </div>}

@@ -44,7 +44,7 @@ export function DocumentosAsociadosEsquela({ certificadoId, nuevo, anterior, com
           : <div className="flex flex-wrap gap-2">
               {opciones.map(({ tipo, etiqueta, archivo }) => (
                 <button key={tipo} type="button" disabled={Boolean(descargando)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#052a79] disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-fg-azul disabled:opacity-50"
                   onClick={() => archivo && void descargar(tipo, archivo)}>
                   <Download aria-hidden="true" size={14} />{descargando === tipo ? 'Descargando…' : etiqueta}
                 </button>

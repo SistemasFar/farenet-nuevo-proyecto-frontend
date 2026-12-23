@@ -197,7 +197,7 @@ export default function FormatosVariablesEditor({ formato, version, onBack }: Pr
             <ArrowLeft size={20} /> Volver
           </button>
           <div className="h-6 w-px bg-gray-300"></div>
-          <h2 className="text-lg font-bold text-[#052A79]">Configurar Variables</h2>
+          <h2 className="text-lg font-bold text-fg-azul">Configurar Variables</h2>
           <span className="text-sm text-gray-500">v{version.version}</span>
         </div>
         <div className="flex gap-2">
@@ -277,14 +277,14 @@ export default function FormatosVariablesEditor({ formato, version, onBack }: Pr
                         onClick={() => handleAssign(v.key)}
                         className={`w-full flex items-center justify-between rounded p-2 text-left text-sm transition-all
                           ${selection 
-                            ? 'bg-white border border-gray-200 hover:border-[#052A79] hover:shadow-md cursor-pointer text-gray-800' 
+                            ? 'bg-white border border-gray-200 hover:border-fg-azul hover:shadow-md cursor-pointer text-gray-800' 
                             : 'bg-gray-50 border border-transparent text-gray-400 cursor-not-allowed'}`}
                       >
                         <div>
                           <p className="font-semibold">{v.label}</p>
                           <p className={`text-xs ${selection ? 'text-blue-600' : 'text-gray-400'}`}>{v.key}</p>
                         </div>
-                        {selection && <CheckCircle2 size={16} className="shrink-0 text-[#052A79]" />}
+                        {selection && <CheckCircle2 size={16} className="shrink-0 text-fg-azul" />}
                       </button>
                     ))}
                   </div>

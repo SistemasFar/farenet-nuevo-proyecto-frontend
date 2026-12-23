@@ -43,7 +43,7 @@ describe('FaregasConfiguracionView', () => {
   it('OPERADOR entra sin MENU_CONFIGURACION y ve únicamente Productos fiscales', async () => {
     await renderWithPermissions(['CONFIGURACION_PRODUCTOS']);
 
-    expect(labels()).toEqual(['CATÁLOGO']);
+    expect(labels()).toEqual(['Catálogo']);
     expect(host.textContent).toContain('CATÁLOGO PRODUCTOS');
     expect(host.textContent).not.toContain('CONTENIDO SEDES');
     expect(host.textContent).not.toContain('Tu perfil no tiene submódulos');
@@ -59,14 +59,14 @@ describe('FaregasConfiguracionView', () => {
   it('el submódulo Correlativos basta sin el permiso general de Configuración', async () => {
     await renderWithPermissions(['MENU_CONFIGURACION_CORRELATIVOS']);
 
-    expect(labels()).toEqual(['CORRELATIVOS']);
+    expect(labels()).toEqual(['Correlativos']);
     expect(host.textContent).toContain('CONTENIDO CORRELATIVOS');
   });
 
   it('no abre Correlativos con MENU_FACTURACION_SERIES: hace falta la casilla Correlativos del perfil', async () => {
     await renderWithPermissions(['MENU_CONFIGURACION', 'MENU_FACTURACION_SERIES']);
 
-    expect(labels()).not.toContain('CORRELATIVOS');
+    expect(labels()).not.toContain('Correlativos');
     expect(host.textContent).not.toContain('CONTENIDO CORRELATIVOS');
   });
 
@@ -82,13 +82,13 @@ describe('FaregasConfiguracionView', () => {
       'CONFIGURACION_TARIFAS',
     ]);
 
-    expect(labels()).toEqual(['SEDES / CATEGORÍAS DMS', 'CATÁLOGO', 'TARIFAS', 'EMPRESAS']);
+    expect(labels()).toEqual(['Sedes / Categorías DMS', 'Catálogo', 'Tarifas', 'Empresas']);
   });
 
   it('Sedes no abre la pestaña Empresas', async () => {
     await renderWithPermissions(['MENU_CONFIGURACION_SEDES']);
 
-    expect(labels()).toEqual(['SEDES / CATEGORÍAS DMS']);
+    expect(labels()).toEqual(['Sedes / Categorías DMS']);
     expect(host.textContent).not.toContain('CONTENIDO EMPRESAS');
   });
 });

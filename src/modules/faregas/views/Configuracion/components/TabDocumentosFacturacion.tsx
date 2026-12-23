@@ -143,7 +143,7 @@ export default function TabDocumentosFacturacion() {
     const confirmacion = await Swal.fire({
       title: '¿Reintentar el comprobante?',
       text: 'Se reutilizarán la misma serie, número y contenido. El backend bloqueará la operación si Nubefact continúa deshabilitado.',
-      icon: 'warning', showCancelButton: true, confirmButtonText: 'REINTENTAR', cancelButtonText: 'CANCELAR'
+      icon: 'warning', showCancelButton: true, confirmButtonText: 'Reintentar', cancelButtonText: 'Cancelar'
     });
     if (!confirmacion.isConfirmed) return;
     setProcesandoId(documento.id);
@@ -228,11 +228,11 @@ export default function TabDocumentosFacturacion() {
         <label className="min-w-0 text-xs font-bold text-slate-600">Hasta
           <input type="date" value={filtros.fechaHasta || ''} min={filtros.fechaDesde || undefined} onChange={(e) => setFiltros((prev) => ({ ...prev, fechaHasta: e.target.value }))} className="mt-1 min-w-0 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm font-normal text-slate-700 outline-none focus:border-blue-500" />
         </label>
-        <div className="grid grid-cols-2 items-end gap-2 md:col-span-2 xl:col-span-1"><button type="button" onClick={buscar} className="rounded-lg bg-[#052a79] px-3 py-2.5 text-xs font-black text-white">Buscar</button><button type="button" onClick={limpiar} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700">Limpiar</button></div>
+        <div className="grid grid-cols-2 items-end gap-2 md:col-span-2 xl:col-span-1"><button type="button" onClick={buscar} className="rounded-lg bg-fg-azul px-3 py-2.5 text-xs font-black text-white">Buscar</button><button type="button" onClick={limpiar} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700">Limpiar</button></div>
       </div>
 
       <div className="space-y-3 md:hidden">
-        {loading && <div className="rounded-xl bg-slate-50 p-8 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-[#052a79]" /></div>}
+        {loading && <div className="rounded-xl bg-slate-50 p-8 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-fg-azul" /></div>}
         {!loading && documentos.length === 0 && <div className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-500">No se encontraron comprobantes.</div>}
         {!loading && documentos.map((documento) => {
           const anulacion = anulacionPresentacion(documento);
@@ -246,11 +246,11 @@ export default function TabDocumentosFacturacion() {
                 <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${estadoClass(documento.estado)}`}>{documento.estado}</span>
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 text-xs">
-                <div className="col-span-2"><dt className="font-bold text-slate-400">CLIENTE</dt><dd className="mt-0.5 break-words font-semibold text-slate-700">{documento.cliente}</dd><dd className="text-slate-500">{documento.nroDocumento} · {documento.placa || 'Sin placa'}</dd></div>
-                <div><dt className="font-bold text-slate-400">EMPRESA / SEDE</dt><dd className="mt-0.5 break-words text-slate-700">{documento.empresaNombre}<br />{documento.plantaNombre}</dd></div>
+                <div className="col-span-2"><dt className="font-bold text-slate-400">Cliente</dt><dd className="mt-0.5 break-words font-semibold text-slate-700">{documento.cliente}</dd><dd className="text-slate-500">{documento.nroDocumento} · {documento.placa || 'Sin placa'}</dd></div>
+                <div><dt className="font-bold text-slate-400">Empresa / sede</dt><dd className="mt-0.5 break-words text-slate-700">{documento.empresaNombre}<br />{documento.plantaNombre}</dd></div>
                 <div>
-                  <dt className="font-bold text-slate-400">TOTAL</dt>
-                  <dd className="mt-0.5 text-base font-black text-[#052a79]">S/ {documento.importeTotal.toFixed(2)}</dd>
+                  <dt className="font-bold text-slate-400">Total</dt>
+                  <dd className="mt-0.5 text-base font-black text-fg-azul">S/ {documento.importeTotal.toFixed(2)}</dd>
                   {documento.sujetoDetraccion && (
                     <dd className="mt-1">
                       <span className="inline-flex rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800">
@@ -262,7 +262,7 @@ export default function TabDocumentosFacturacion() {
                     </dd>
                   )}
                 </div>
-                <div className="col-span-2"><dt className="font-bold text-slate-400">ANULACIÓN</dt><dd className="mt-1"><span className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ${anulacion.clase}`}>{anulacion.texto}</span></dd></div>
+                <div className="col-span-2"><dt className="font-bold text-slate-400">Anulación</dt><dd className="mt-1"><span className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ${anulacion.clase}`}>{anulacion.texto}</span></dd></div>
               </dl>
               <div className="mt-4 border-t border-slate-100 pt-3">{accionesDocumento(documento)}</div>
             </article>
@@ -368,7 +368,7 @@ function DetalleModal({ detalle, onClose, onActualizado }: { detalle: DetalleSta
       <div className="fg-modal-panel fg-modal-panel--amplia max-w-4xl">
         <div className="fg-modal-cabecera">
           <div>
-            <h3 className="flex items-center gap-2 text-lg font-black text-[#052a79]">
+            <h3 className="flex items-center gap-2 text-lg font-black text-fg-azul">
               <FileSearch className="h-5 w-5" /> {docDetalle.nroComprobante || 'Comprobante sin número'}
             </h3>
             <p className="text-sm text-slate-500">Historial técnico sin datos secretos</p>
@@ -398,8 +398,8 @@ function DetalleModal({ detalle, onClose, onActualizado }: { detalle: DetalleSta
                   : 'bg-slate-100 text-slate-700'
               }`}>
                 {docDetalle.sujetoDetraccion
-                  ? (docDetalle.detraccionEstadoDeposito === 'DEPOSITADO' ? 'DEPOSITADO' : 'PENDIENTE DE DEPÓSITO')
-                  : 'NO SUJETO A SPOT'}
+                  ? (docDetalle.detraccionEstadoDeposito === 'DEPOSITADO' ? 'Depositado' : 'Pendiente de depósito')
+                  : 'No sujeto a SPOT'}
               </span>
             </div>
 
@@ -534,7 +534,7 @@ function DetalleModal({ detalle, onClose, onActualizado }: { detalle: DetalleSta
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {docDetalle.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', docDetalle.id, 'pdf')} className="rounded-lg bg-[#052a79] px-4 py-2 font-bold text-white">PDF NubeFact</button>}
+            {docDetalle.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', docDetalle.id, 'pdf')} className="rounded-lg bg-fg-azul px-4 py-2 font-bold text-white">PDF NubeFact</button>}
             {(docDetalle.enlacePdf || docDetalle.enlacePdfFaregas) && (docDetalle.certificadoId != null || docDetalle.id != null) && (
               <button
                 type="button"

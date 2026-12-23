@@ -123,15 +123,15 @@ export function PropietarioStep({
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-black text-[#052a79]">Datos del Propietario / Cliente</h3>
+        <h3 className="text-sm font-black text-fg-azul">Datos del Propietario / Cliente</h3>
         <label className="flex items-center gap-2 cursor-pointer bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg border border-slate-200 transition">
           <input
             type="checkbox"
-            className="w-4 h-4 rounded text-[#052a79] focus:ring-[#052a79] cursor-pointer"
+            className="w-4 h-4 rounded text-fg-azul focus:ring-fg-azul cursor-pointer"
             checked={formPropietario.sinDni || false}
             onChange={(e) => setFormPropietario({ ...formPropietario, sinDni: e.target.checked, tipoDocProp: '', nroDocProp: '' })}
           />
-          <span className="text-xs font-bold text-slate-700">SIN DNI</span>
+          <span className="text-xs font-bold text-slate-700">Sin DNI</span>
         </label>
       </div>
       <div className="bg-slate-50 border border-slate-100 p-6 rounded-xl">
@@ -193,7 +193,7 @@ export function PropietarioStep({
             onClick={onNext}
             className={`px-8 py-3 rounded-xl font-black text-sm transition-all shadow-md
               ${isPropietarioValid
-                ? 'bg-[#052a79] text-white hover:bg-blue-800'
+                ? 'bg-fg-azul text-white hover:bg-blue-800'
                 : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
               }
             `}

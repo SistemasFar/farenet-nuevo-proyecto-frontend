@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Eye, Loader2, PencilLine } from 'lucide-react';
+import { AlertCircle, Eye, Loader2, FilePenLine } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { faregasCertificadosApi } from '../../../../services/faregas-certificados.api';
 import { asegurarCentradoHtml } from '../../../../services/faregas-comprobante-visor.service';
@@ -59,7 +59,7 @@ export function PrevisualizacionCertificadoStep({
           title: 'Formato Pendiente',
           text: message,
           icon: 'info',
-          confirmButtonColor: '#052a79',
+          confirmButtonColor: '#07358F',
         });
       }
     } finally {
@@ -122,7 +122,7 @@ export function PrevisualizacionCertificadoStep({
         <div className="flex items-center gap-3">
           <div className={`rounded-xl p-2.5 ${modoRectificacion ? 'bg-red-100' : 'bg-amber-100'}`}>
             {modoRectificacion
-              ? <PencilLine className="h-6 w-6 text-red-600" />
+              ? <FilePenLine className="h-6 w-6 text-red-600" />
               : <Eye className="h-6 w-6 text-amber-600" />}
           </div>
           <div>
@@ -140,7 +140,7 @@ export function PrevisualizacionCertificadoStep({
           <button
             type="button"
             onClick={cargarPrevisualizacion}
-            className="rounded-lg bg-[#052a79] px-4 py-2 text-xs font-bold text-white hover:bg-blue-900"
+            className="rounded-lg bg-fg-azul px-4 py-2 text-xs font-bold text-white hover:bg-blue-900"
           >
             Reintentar
           </button>
@@ -150,7 +150,7 @@ export function PrevisualizacionCertificadoStep({
       {isLoading && (
         <div className="flex min-h-[60vh] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
           <div className="flex items-center gap-3 font-semibold text-slate-600">
-            <Loader2 className="h-5 w-5 animate-spin text-[#052a79]" />
+            <Loader2 className="h-5 w-5 animate-spin text-fg-azul" />
             Cargando previsualización...
           </div>
         </div>

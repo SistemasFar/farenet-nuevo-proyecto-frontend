@@ -3,6 +3,7 @@ import { faregasCorrelativosSedeApi as api } from '../../../../services/faregas-
 import { MIXTO } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, Tabla } from './comun';
 import { campo, CLASES_NIVEL, nivelHojas, useConsulta, type PanelProps } from './utilidades';
+import { Alert } from '../../../../components/ui/Alert';
 
 /**
  * Disponibilidad de una sede: una fila por código DG, coloreada según el semáforo de hojas. Al hacer clic en una fila,
@@ -28,7 +29,7 @@ export function PanelDisponibilidad({ plantaKey, destacar, version, seleccionar 
     .map(sede => ({ sede: sede.sede, quedan: sede.series.find(item => item.serie === MIXTO)?.disponibles ?? 0 }))
     .filter(sede => sede.quedan > 0);
 
-  if (error) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>;
+  if (error) return <Alert tipo="error">{error}</Alert>;
   if (!datos?.length) return <p className="p-8 text-center text-slate-500">{cargando ? 'Cargando...' : 'No tienes sedes asignadas.'}</p>;
   return (
     <div className="space-y-6">
@@ -55,7 +56,7 @@ export function PanelDisponibilidad({ plantaKey, destacar, version, seleccionar 
             tabIndex={0} title="Ver el Kardex de este código"
             onClick={() => seleccionar?.(codigo, true)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seleccionar?.(codigo, true); } }}
-            className={`cursor-pointer border-b border-white ${estilo.fila} ${elegida ? 'font-semibold outline outline-2 -outline-offset-2 outline-[#052A79]' : ''}`}>
+            className={`cursor-pointer border-b border-white ${estilo.fila} ${elegida ? 'font-semibold outline outline-2 -outline-offset-2 outline-fg-azul' : ''}`}>
             <td>{sede.sede}</td><td>DG-{codigo}</td><td>{producto}</td>
             <td>{dato?.recibidos ?? 0}</td><td>{dato?.consumidos ?? 0}</td><td>{dato?.disponibles ?? 0}</td>
             <td>{hojas}</td><td>{dato?.stickers.disponibles ?? 0}</td>

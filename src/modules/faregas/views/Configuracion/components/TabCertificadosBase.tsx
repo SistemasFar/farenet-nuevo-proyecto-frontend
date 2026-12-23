@@ -11,6 +11,8 @@ import { faregasTarifasAdminApi, type TarifaSede } from '../../../services/fareg
 import FormatoAsignadorModal from './FormatoAsignadorModal';
 import FormatoDetalleModal from './FormatoDetalleModal';
 import { ServicioModal } from './ServicioModal';
+import { IconButton } from '../../../components/ui/IconButton';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 interface Props {
   canViewProducts: boolean;
@@ -256,7 +258,7 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
               <option value="NO">No</option>
             </select>
           </label>
-          {canManageTarifas && <button type="button" onClick={onGoToTarifas} className="self-end rounded-lg border border-[#052A79] px-4 py-2.5 text-sm font-bold text-[#052A79] hover:bg-blue-50">Abrir Operación y Formatos</button>}
+          {canManageTarifas && <button type="button" onClick={onGoToTarifas} className="self-end rounded-lg border border-fg-azul px-4 py-2.5 text-sm font-bold text-fg-azul hover:bg-blue-50">Abrir Operación y Formatos</button>}
         </div>
       </div>
 
@@ -277,19 +279,19 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
                 <header className="border-b bg-slate-50">
                   <button type="button" onClick={() => alternarCategoria(categoria.id)} aria-expanded={expandida} className="flex w-full flex-col gap-3 p-4 text-left lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="rounded-lg bg-blue-100 p-2 text-[#052A79]"><Tags size={19} /></div>
+                    <div className="rounded-lg bg-blue-100 p-2 text-fg-azul"><Tags size={19} /></div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        {expandida ? <ChevronDown size={18} className="text-[#052A79]" /> : <ChevronRight size={18} className="text-[#052A79]" />}
-                        <h3 className="font-bold text-[#052A79]">{categoria.nombre}</h3>
-                        <span className="rounded-full bg-slate-200 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700">{categoria.codigo}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${categoria.activo ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{categoria.activo ? 'ACTIVA' : 'INACTIVA'}</span>
+                        {expandida ? <ChevronDown size={18} className="text-fg-azul" /> : <ChevronRight size={18} className="text-fg-azul" />}
+                        <h3 className="font-bold text-fg-azul">{categoria.nombre}</h3>
+                        <StatusBadge tono="neutro">{categoria.codigo}</StatusBadge>
+                        <StatusBadge tono={categoria.activo ? 'exito' : 'error'}>{categoria.activo ? 'ACTIVA' : 'INACTIVA'}</StatusBadge>
                       </div>
                       <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                        <span className="rounded-full bg-slate-200 px-2 py-1 font-semibold text-slate-700">Productos: {productosCategoria.length}</span>
-                        <span className="rounded-full bg-blue-100 px-2 py-1 font-semibold text-blue-700">Configurados: {configurados}</span>
-                        <span className="rounded-full bg-amber-100 px-2 py-1 font-semibold text-amber-800">Sin configurar: {sinConfigurar}</span>
-                        <span className="rounded-full bg-violet-100 px-2 py-1 font-semibold text-violet-700">Operaciones: {serviciosCategoria.length}</span>
+                        <StatusBadge tono="neutro">Productos: {productosCategoria.length}</StatusBadge>
+                        <StatusBadge tono="info">Configurados: {configurados}</StatusBadge>
+                        <StatusBadge tono="aviso">Sin configurar: {sinConfigurar}</StatusBadge>
+                        <StatusBadge tono="nc">Operaciones: {serviciosCategoria.length}</StatusBadge>
                       </div>
                     </div>
                   </div>
@@ -301,7 +303,7 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
                   <section className="overflow-hidden rounded-xl border border-slate-200">
                     <div className="flex flex-col gap-2 border-b bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <h4 className="text-xs font-black tracking-wide text-slate-700">PRODUCTOS FISCALES</h4>
+                        <h4 className="text-xs font-black tracking-wide text-slate-700">Productos fiscales</h4>
                         <p className="mt-0.5 text-xs text-slate-500">{productosFiltrados.length} producto(s) según los filtros actuales</p>
                       </div>
                       <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
@@ -322,9 +324,9 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
                         return <div key={producto.id} title={producto.descripcion} className={`flex flex-col gap-2 px-4 py-2.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${claseFilaProducto(usado)}`}>
                           <div className="min-w-0 text-xs">
                             <div className="flex flex-wrap items-center gap-2">
-                              <b className="font-mono text-[#052A79]">{producto.codigo_sku}</b>
-                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${usado ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-800'}`}>{usado ? 'CONFIGURADO' : 'SIN CONFIGURAR'}</span>
-                              {!producto.activo && <b className="text-red-600">INACTIVO</b>}
+                              <b className="font-mono text-fg-azul">{producto.codigo_sku}</b>
+                              <StatusBadge tono={usado ? 'info' : 'aviso'}>{usado ? 'Configurado' : 'Sin configurar'}</StatusBadge>
+                              {!producto.activo && <b className="text-red-600">Inactivo</b>}
                             </div>
                             <p className="mt-1 line-clamp-2 text-slate-700">{producto.descripcion}</p>
                           </div>
@@ -334,9 +336,9 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
                               onClick={() => servicioVinculado
                                 ? setModal({ mode: 'EDIT', categoria, servicio: servicioVinculado, productoInicialId: producto.id, productoFijoId: producto.id })
                                 : setModal({ mode: 'CREATE', categoria, productoInicialId: producto.id, productoFijoId: producto.id })}
-                              className="shrink-0 rounded-md border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#052A79] hover:bg-blue-100"
+                              className="shrink-0 rounded-md border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-bold text-fg-azul hover:bg-blue-100"
                             >
-                              {servicioVinculado ? 'Configurar operación' : '+ Configurar operación'}
+                              {servicioVinculado ? 'Configurar operación' : <><Plus aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Configurar operación</>}
                             </button>
                           )}
                         </div>;
@@ -345,16 +347,16 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
                     {productosFiltrados.length > 0 && <div className="flex flex-col gap-2 border-t bg-slate-50 px-4 py-2.5 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
                       <span>Mostrando {desde + 1}-{Math.min(desde + limiteProductos, productosFiltrados.length)} de {productosFiltrados.length}</span>
                       <div className="flex items-center gap-2">
-                        <button type="button" disabled={pagina <= 1} onClick={() => cambiarPagina(pagina - 1)} className="rounded-md border bg-white p-1.5 text-[#052A79] disabled:opacity-40" title="Página anterior"><ChevronLeft size={15} /></button>
+                        <button type="button" disabled={pagina <= 1} onClick={() => cambiarPagina(pagina - 1)} className="rounded-md border bg-white p-1.5 text-fg-azul disabled:opacity-40" title="Página anterior"><ChevronLeft size={15} /></button>
                         <span className="font-semibold">Página {pagina} de {totalPaginas}</span>
-                        <button type="button" disabled={pagina >= totalPaginas} onClick={() => cambiarPagina(pagina + 1)} className="rounded-md border bg-white p-1.5 text-[#052A79] disabled:opacity-40" title="Página siguiente"><ChevronRight size={15} /></button>
+                        <button type="button" disabled={pagina >= totalPaginas} onClick={() => cambiarPagina(pagina + 1)} className="rounded-md border bg-white p-1.5 text-fg-azul disabled:opacity-40" title="Página siguiente"><ChevronRight size={15} /></button>
                       </div>
                     </div>}
                   </section>
 
                   <section className="overflow-hidden rounded-xl border border-slate-200">
                     <div className="border-b bg-slate-50 px-4 py-3">
-                      <h4 className="text-xs font-black tracking-wide text-slate-700">OPERACIONES CONFIGURADAS</h4>
+                      <h4 className="text-xs font-black tracking-wide text-slate-700">Operaciones configuradas</h4>
                       <p className="mt-0.5 text-xs text-slate-500">{serviciosFiltrados.length} operación(es) según los filtros actuales</p>
                     </div>
                     {serviciosCategoria.length === 0 ? <div className="m-3 rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">No hay una operación configurada. La categoría y sus productos existen, pero todavía no están disponibles en ninguna sede.</div> : serviciosFiltrados.length === 0 ? (
@@ -369,7 +371,7 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
                           <div key={servicio.id} className="px-4 py-3 hover:bg-slate-50">
                             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                               <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2"><b className="text-sm text-slate-800">{servicio.nombre}</b><span className="font-mono text-[10px] text-slate-500">{servicio.codigo}</span>{!servicio.activo && <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">INACTIVA</span>}</div>
+                                <div className="flex flex-wrap items-center gap-2"><b className="text-sm text-slate-800">{servicio.nombre}</b><span className="font-mono text-[10px] text-slate-500">{servicio.codigo}</span>{!servicio.activo && <StatusBadge tono="error">Inactiva</StatusBadge>}</div>
                                 <div className="mt-1.5 flex flex-wrap gap-2 text-xs">
                                   <label className={`flex items-center gap-1.5 rounded-full px-2 py-1 font-bold ${servicio.requiere_certificado ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`} title="El cambio se confirma en la ventana de configuración">
                                     <input type="checkbox" checked={servicio.requiere_certificado} disabled={!canManageTarifas || !canViewProducts} onChange={(event) => setModal({ mode: 'EDIT', categoria, servicio: { ...servicio, requiere_certificado: event.target.checked }, productoInicialId: productosServicio[0]?.id })} className="h-3.5 w-3.5" />
@@ -382,7 +384,7 @@ export default function TabCertificadosBase({ canViewProducts, canManageTarifas,
                               {canManageTarifas && canViewProducts && (
                                 <div className="flex shrink-0 flex-wrap gap-2">
                                   {servicio.requiere_certificado && (servicio.formato_id ? (
-                                    <button type="button" onClick={() => setEditarFormato({ id: servicio.formato_id as number, servicio })} className="flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700 hover:bg-violet-100"><FileText size={14} /> Editar formato</button>
+                                    <IconButton title="Editar formato" accion="editar" onClick={() => setEditarFormato({ id: servicio.formato_id as number, servicio })}>Editar formato</IconButton>
                                   ) : (
                                     <button type="button" onClick={() => setAsignarFormatoServicio(servicio)} className="flex items-center gap-1 rounded-lg bg-violet-700 px-3 py-2 text-xs font-bold text-white hover:bg-violet-800"><Plus size={14} /> Agregar formato</button>
                                   ))}

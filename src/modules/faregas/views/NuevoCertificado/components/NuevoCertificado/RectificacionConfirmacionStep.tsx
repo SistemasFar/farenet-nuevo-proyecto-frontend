@@ -3,6 +3,8 @@ import type {
   ContextoRectificacion,
   PrevisualizacionRectificacion
 } from '../../../../services/faregas-rectificaciones.api';
+import { UserDisplayName } from '../../../../components/ui/UserDisplayName';
+import { StatusBadge } from '../../../../components/ui/StatusBadge';
 
 interface RectificacionConfirmacionStepProps {
   contexto: ContextoRectificacion | null;
@@ -125,9 +127,9 @@ export function RectificacionConfirmacionStep({
       <div className="overflow-hidden rounded-2xl border border-slate-200">
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
           <h4 className="text-sm font-black uppercase tracking-wider text-slate-700">Cambios detectados</h4>
-          <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+          <StatusBadge tono="error">
             {diferencias.length} campo{diferencias.length === 1 ? '' : 's'}
-          </span>
+          </StatusBadge>
         </div>
         <div className="max-h-64 overflow-auto">
           <table className="w-full text-left text-xs">
@@ -160,7 +162,7 @@ export function RectificacionConfirmacionStep({
 
       {puedeSolicitar && contexto?.rectificacionActiva && (
         <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
-          Ya existe la solicitud de rectificación #{contexto.rectificacionActiva.id} en curso, registrada por {contexto.rectificacionActiva.usuarioSolicitante}.
+          Ya existe la solicitud de rectificación #{contexto.rectificacionActiva.id} en curso, registrada por <UserDisplayName usuario={contexto.rectificacionActiva.usuarioSolicitante} />.
           No se puede enviar otra hasta que se resuelva.
         </div>
       )}
@@ -198,7 +200,7 @@ export function RectificacionConfirmacionStep({
             maxLength={500}
             rows={4}
             placeholder="Describa el error detectado y la fuente de la corrección."
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none focus:border-[#052a79] focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none focus:border-fg-azul focus:ring-2 focus:ring-blue-100"
           />
           <span className="mt-1 block text-right text-[10px] font-bold text-slate-400">{motivo.length}/500</span>
         </label>
@@ -210,7 +212,7 @@ export function RectificacionConfirmacionStep({
             maxLength={2000}
             rows={4}
             placeholder="Referencia del expediente, sustento o comentario interno."
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none focus:border-[#052a79] focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none focus:border-fg-azul focus:ring-2 focus:ring-blue-100"
           />
           <span className="mt-1 block text-right text-[10px] font-bold text-slate-400">{observaciones.length}/2000</span>
         </label>

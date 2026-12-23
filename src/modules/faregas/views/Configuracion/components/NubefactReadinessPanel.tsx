@@ -34,7 +34,7 @@ const ChecklistSection = ({ title, description, checklist, accent = 'blue' }: {
 }) => <section className="rounded-xl border bg-white p-5">
   <div className="flex flex-wrap items-end justify-between gap-3">
     <div><h4 className="font-black text-slate-800">{title}</h4><p className="mt-1 text-sm text-slate-500">{description}</p></div>
-    <strong className={`text-2xl ${accent === 'green' ? 'text-green-700' : 'text-[#052a79]'}`}>{checklist.progreso}%</strong>
+    <strong className={`text-2xl ${accent === 'green' ? 'text-green-700' : 'text-fg-azul'}`}>{checklist.progreso}%</strong>
   </div>
   <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" aria-label={`Avance ${title}: ${checklist.progreso}%`}>
     <div className={`h-full rounded-full transition-all ${accent === 'green' ? 'bg-green-600' : 'bg-[#0b5cff]'}`} style={{ width: `${Math.min(100, Math.max(0, checklist.progreso))}%` }} />

@@ -64,7 +64,7 @@ export function ModalDetalleVentaChips({
       showCancelButton: true,
       confirmButtonText: 'Reintentar',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#052A79'
+      confirmButtonColor: '#07358F'
     });
     if (!confirmacion.isConfirmed) return;
 
@@ -126,7 +126,7 @@ export function ModalDetalleVentaChips({
                     <div key={item.id} className="rounded-xl border border-slate-200 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="font-mono text-sm font-black text-[#052A79]">{item.chip?.numero || 'CHIP NO DISPONIBLE'}</p>
+                          <p className="font-mono text-sm font-black text-fg-azul">{item.chip?.numero || 'CHIP NO DISPONIBLE'}</p>
                           <p className="text-sm text-slate-600">{item.descripcion || 'Sin descripción'}</p>
                         </div>
                         {item.chip && <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${estadoClass(item.chip.estado)}`}>{item.chip.estado}</span>}
@@ -175,17 +175,17 @@ export function ModalDetalleVentaChips({
                 {detalle.facturacion ? (
                   <div className="mt-3 space-y-2">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-mono text-lg font-black text-[#052A79]">{detalle.facturacion.nroComprobante || 'SIN NÚMERO'}</span>
+                      <span className="font-mono text-lg font-black text-fg-azul">{detalle.facturacion.nroComprobante || 'SIN NÚMERO'}</span>
                       <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${estadoClass(detalle.facturacion.estado)}`}>{detalle.facturacion.estado}</span>
                     </div>
                     {detalle.facturacion.mensajeRechazo && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><b>Motivo:</b> {detalle.facturacion.mensajeRechazo}{detalle.facturacion.sunatResponseCode ? ` (código ${detalle.facturacion.sunatResponseCode})` : ''}</p>}
                     {detalle.facturacion.ultimoIntento && <p className="text-xs text-slate-500">Último intento: #{detalle.facturacion.ultimoIntento.numero} · {detalle.facturacion.ultimoIntento.estado} · HTTP {detalle.facturacion.ultimoIntento.httpStatus || '—'}</p>}
                     {Array.isArray(detalle.facturacion.cuotas) && detalle.facturacion.cuotas.length > 0 && (
                       <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/60 p-3">
-                        <p className="mb-2 text-xs font-black tracking-wide text-[#052A79]">CUOTAS DEL CRÉDITO</p>
+                        <p className="mb-2 text-xs font-black tracking-wide text-fg-azul">Cuotas del crédito</p>
                         <div className="overflow-hidden rounded-lg border border-blue-200 bg-white">
-                          <div className="grid grid-cols-4 bg-blue-100/70 px-3 py-2 text-[10px] font-black text-[#052A79]">
-                            <span>CUOTA</span><span>VENCIMIENTO</span><span>ESTADO</span><span className="text-right">MONTO</span>
+                          <div className="grid grid-cols-4 bg-blue-100/70 px-3 py-2 text-[10px] font-black text-fg-azul">
+                            <span>Cuota</span><span>Vencimiento</span><span>Estado</span><span className="text-right">Monto</span>
                           </div>
                           {detalle.facturacion.cuotas.map((c) => (
                             <div key={c.numeroCuota} className="grid grid-cols-4 border-b border-slate-100 px-3 py-2 text-xs font-bold text-slate-700 last:border-0">
@@ -198,7 +198,7 @@ export function ModalDetalleVentaChips({
                         </div>
                       </div>
                     )}
-                    {detalle.facturacion.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#052A79] hover:bg-blue-100"><FileText className="h-4 w-4" /> VER COMPROBANTE</button>}
+                    {detalle.facturacion.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-fg-azul hover:bg-blue-100"><FileText className="h-4 w-4" /> Ver comprobante</button>}
                     {errorReintento && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{errorReintento}</p>}
                     {esComprobanteReintentable(detalle.facturacion) && (
                       <div>
@@ -217,7 +217,7 @@ export function ModalDetalleVentaChips({
                       </div>
                     )}
                   </div>
-                ) : <p className="mt-3 text-sm font-bold text-slate-500">SIN FACTURACIÓN</p>}
+                ) : <p className="mt-3 text-sm font-bold text-slate-500">Sin facturación</p>}
               </section>
             </div>
           )}
@@ -225,8 +225,8 @@ export function ModalDetalleVentaChips({
 
         {!loading && !error && detalle && (
           <div className="fg-modal-pie">
-            {detalle.facturacion?.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#052A79] hover:bg-blue-100"><FileText className="h-4 w-4" /> VER COMPROBANTE</button>}
-            <button type="button" onClick={onClose} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-bold text-white">Cerrar</button>
+            {detalle.facturacion?.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-fg-azul hover:bg-blue-100"><FileText className="h-4 w-4" /> Ver comprobante</button>}
+            <button type="button" onClick={onClose} className="rounded-lg bg-fg-azul px-4 py-2 text-xs font-bold text-white">Cerrar</button>
           </div>
         )}
       </div>

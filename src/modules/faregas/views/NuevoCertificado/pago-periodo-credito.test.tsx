@@ -42,21 +42,21 @@ const renderPago = (
 
 describe('paso compartido de Pago Faregas', () => {
   it('oculta por completo el período cuando la condición es CONTADO', () => {
-    expect(renderPago('CONTADO')).not.toContain('PERÍODO DEL CRÉDITO');
+    expect(renderPago('CONTADO')).not.toContain('Período del crédito');
   });
 
   it('muestra inicio y vencimiento cuando la condición es CRÉDITO', () => {
     const html = renderPago('CREDITO');
-    expect(html).toContain('PERÍODO DEL CRÉDITO');
-    expect(html).toContain('FECHA DE INICIO');
-    expect(html).toContain('FECHA DE VENCIMIENTO');
+    expect(html).toContain('Período del crédito');
+    expect(html).toContain('Fecha de inicio');
+    expect(html).toContain('Fecha de vencimiento');
     expect(html).toContain('PLAN DE CUOTAS');
     expect(html).toContain('001');
     expect(html).toContain('Total a financiar:');
     expect(html).not.toContain('EFECTIVO');
     expect(html).not.toContain('TARJETA');
     expect(html).not.toContain('BANCO');
-    expect(html).not.toContain('AGREGAR PAGO');
+    expect(html).not.toContain('Agregar pago');
     expect(html).not.toContain('Pagos Registrados');
     expect(html).not.toContain('Descuento certificado:');
     expect(html).not.toContain('Monto fijo');
@@ -84,7 +84,7 @@ describe('paso compartido de Pago Faregas', () => {
     expect(html).toContain('EFECTIVO');
     expect(html).toContain('TARJETA');
     expect(html).toContain('BANCO');
-    expect(html).toContain('AGREGAR PAGO');
+    expect(html).toContain('Agregar pago');
     expect(html).toContain('Pagos Registrados');
     expect(validarPasoPago({
       tipoComprobante: 'FACTURA', condicionPago: 'CONTADO', pagos: [], precioTotal: 100,
@@ -136,10 +136,10 @@ describe('paso compartido de Pago Faregas', () => {
         maestrosPago={maestrosPago}
       />
     );
-    expect(html).toContain('MARCA / MEDIO');
-    expect(html).toContain('MODALIDAD DE TARJETA');
-    expect(html).toContain('DÉBITO');
-    expect(html).toContain('CRÉDITO');
+    expect(html).toContain('Marca / medio');
+    expect(html).toContain('Modalidad de tarjeta');
+    expect(html).toContain('Débito');
+    expect(html).toContain('Crédito');
   });
 
   it.each([
@@ -182,7 +182,7 @@ describe('paso compartido de Pago Faregas', () => {
         }}
       />
     );
-    expect(html).toContain('CUENTA FAREGAS');
+    expect(html).toContain('Cuenta FAREGAS');
     expect(html).toContain(banco);
     expect(html).toContain(numero);
     expect(html).toContain(cci);

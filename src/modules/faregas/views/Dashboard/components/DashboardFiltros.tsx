@@ -63,11 +63,11 @@ export const DashboardFiltros: React.FC<DashboardFiltrosProps> = ({
               <span>•</span>
               {filtros.alcance === 'SEDE' ? (
                 <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold border border-amber-200">
-                  SEDE ACTIVA: {plantaActivaNombre}
+                  Sede activa: {plantaActivaNombre}
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-semibold border border-blue-200">
-                  ALCANCE GLOBAL ({plantasDisponibles.length} sedes autorizadas)
+                  Alcance global ({plantasDisponibles.length} sedes autorizadas)
                 </span>
               )}
             </div>

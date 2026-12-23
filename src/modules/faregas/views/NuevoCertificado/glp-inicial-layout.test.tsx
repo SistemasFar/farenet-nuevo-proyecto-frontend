@@ -140,10 +140,10 @@ describe('formulario GLP INICIAL alineado al certificado real', () => {
     // Los encabezados coinciden
     expect(html).toContain('A. DATOS DEL CERTIFICADO / VEHÍCULO');
     expect(html).toContain('B. COMPONENTES INSTALADOS GLP');
-    expect(html).toContain('C. CAMBIO REALIZADO EN LA CONVERSIÓN GLP');
+    expect(html).toContain('C. Cambio realizado en la conversión GLP');
     expect(html).toContain('D. VERIFICACIONES DE SEGURIDAD GLP');
-    expect(html).toContain('E. VIGENCIA / EXPEDIENTE');
-    expect(html).toContain('DATOS PARA FACTURACIÓN');
+    expect(html).toContain('E. Vigencia / expediente');
+    expect(html).toContain('Datos para facturación');
     // Ítems 12 y 13 con formato dos dígitos (cero a la izquierda cuando es un solo dígito)
     expect(html).toContain('name="numeroEjes" value="02"');
     expect(html).toContain('name="numeroRuedas" value="04"');
@@ -155,14 +155,14 @@ describe('formulario GLP INICIAL alineado al certificado real', () => {
     const html = renderGlpInicial();
 
     const componentesPos = html.indexOf('B. COMPONENTES INSTALADOS GLP');
-    const conversionPos = html.indexOf('C. CAMBIO REALIZADO EN LA CONVERSIÓN GLP');
+    const conversionPos = html.indexOf('C. Cambio realizado en la conversión GLP');
     expect(componentesPos).toBeLessThan(conversionPos);
 
     // Cilindro compacto
-    expect(html).toContain('CAPACIDAD (L)');
+    expect(html).toContain('Capacidad (L)');
     expect(html).toContain('value="48"');
     expect(html).toContain('value="2025"');
-    expect(html).toContain('MES-AÑO *');
+    expect(html).toContain('Mes-año *');
     expect(html).toContain('placeholder="MM-AAAA"');
     expect(html).not.toContain('Modelo (ej: Cilíndrico / Toroidal)');
     expect(html).not.toContain('Impresión en certificado');
@@ -207,13 +207,13 @@ describe('formulario GLP INICIAL alineado al certificado real', () => {
   it('facturación aparece UNA SOLA VEZ en el formulario', () => {
     const html = renderGlpInicial();
 
-    const matchesHeader = (html.match(/DATOS PARA FACTURACIÓN/g) || []).length;
+    const matchesHeader = (html.match(/Datos para facturación/g) || []).length;
     expect(matchesHeader).toBe(1);
 
-    const matchesComprobante = (html.match(/TIPO DE COMPROBANTE/g) || []).length;
+    const matchesComprobante = (html.match(/Tipo de comprobante/g) || []).length;
     expect(matchesComprobante).toBe(1);
 
-    const matchesEmail = (html.match(/CORREO ELECTRÓNICO/g) || []).length;
+    const matchesEmail = (html.match(/Correo electrónico/g) || []).length;
     expect(matchesEmail).toBe(1);
   });
 

@@ -1,5 +1,6 @@
 import type { ReporteFinancieroResponse } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelCellValue, type ExcelColumn, type ExcelSheetDefinition } from './exportar-excel';
+import { nombreUsuario } from './nombres-usuario';
 
 type Row = Record<string, any>;
 const numero = (value: unknown) => Number(value || 0);
@@ -467,8 +468,8 @@ export function construirFilasReporteFinancieroBase(data: ReporteFinancieroRespo
       cantidad: moneda(lineasVigentes.reduce((sum, linea) => sum + cantidadLinea(linea), 0)),
       tipoComprobante: textoUnico(docsVigentes.map(tipoComprobante)) || 'Sin comprobante',
       comprobante: textoUnico(docsVigentes.map(codigoComprobante).filter(Boolean)) || 'Sin comprobante',
-      usuarioEmisorComprobante: textoUnico(docsVigentes.map((doc) => (doc.usuario_emisor || (doc as any).usuario_emisor_creacion || (doc as any).usuario_creacion || (doc as any).usuariocreacion_username) ?? (doc as any).usuario_emisor_comprobante).filter(Boolean)) || 'SIN REGISTRO',
-      usuarioEmisorCertificado: textoUnico(lineasVigentes.map((linea) => (linea as any).usuario_creacion_certificado || (linea as any).usuario_creacion || (linea as any).cert_usuario).filter(Boolean)) || 'SIN REGISTRO',
+      usuarioEmisorComprobante: textoUnico(docsVigentes.map((doc) => nombreUsuario((doc.usuario_emisor || (doc as any).usuario_emisor_creacion || (doc as any).usuario_creacion || (doc as any).usuariocreacion_username) ?? (doc as any).usuario_emisor_comprobante, '')).filter(Boolean)) || 'SIN REGISTRO',
+      usuarioEmisorCertificado: textoUnico(lineasVigentes.map((linea) => nombreUsuario((linea as any).usuario_creacion_certificado || (linea as any).usuario_creacion || (linea as any).cert_usuario, '')).filter(Boolean)) || 'SIN REGISTRO',
       tieneSolicitudAnulacion: docsVigentes.some((doc) => Boolean((doc as any).documento_anulacion)) ? 'SÍ' : 'NO',
       anulado: anulacionNcRegistrada,
       estadoSolicitudAnulacion: (() => {
@@ -490,7 +491,7 @@ export function construirFilasReporteFinancieroBase(data: ReporteFinancieroRespo
       })(),
       fechaConfirmacionAnulacion: (() => { const v = docsVigentes.map((d) => (d as any).fecha_anulacion_confirmacion).find(Boolean); return v ? fechaLima(v) : ''; })(),
       motivoAnulacion: textoUnico(docsVigentes.map((doc) => (doc as any).motivo_anulacion).filter(Boolean)),
-      autorizadorAnulacion: textoUnico(docsVigentes.map((doc) => (doc as any).usuario_autorizador_anulacion).filter(Boolean)) || 'SIN REGISTRO',
+      autorizadorAnulacion: textoUnico(docsVigentes.map((doc) => nombreUsuario((doc as any).usuario_autorizador_anulacion, '')).filter(Boolean)) || 'SIN REGISTRO',
       tieneNotaCredito: textoUnico(docsVigentes.map((doc) => (doc as any).notas_credito).filter(Boolean)) ? 'SÍ' : (docsVigentes.some((doc) => Number((doc as any).cantidad_notas_credito || 0) > 0) ? 'SÍ' : 'NO'),
       numeroNotaCredito: textoUnico(docsVigentes.map((doc) => (doc as any).notas_credito).filter(Boolean)),
       motivoNotaCredito: textoUnico(docsVigentes.map((doc) => (doc as any).motivo_nota_credito).filter(Boolean)),
@@ -500,7 +501,7 @@ export function construirFilasReporteFinancieroBase(data: ReporteFinancieroRespo
         const doc = docsVigentes.find((item) => Boolean((item as any).fecha_hora_emision_nota_credito));
         return doc ? horaEmisionNotaCredito(doc) : 'SIN REGISTRO';
       })(),
-      autorizadorNotaCredito: textoUnico(docsVigentes.map((doc) => (doc as any).usuario_autorizador_nota_credito).filter(Boolean)) || 'SIN REGISTRO',
+      autorizadorNotaCredito: textoUnico(docsVigentes.map((doc) => nombreUsuario((doc as any).usuario_autorizador_nota_credito, '')).filter(Boolean)) || 'SIN REGISTRO',
       importeNotaCredito: (() => { const v = docsVigentes.reduce((s, d) => s + Number((d as any).importe_nota_credito || 0), 0); return v ? moneda(v) : ''; })(),
       tipoAfectacionNotaCredito: (() => {
         const det = docsVigentes.map((d) => String((d as any).tipo_afectacion_nota_credito || '')).filter(Boolean).join(',');
@@ -744,7 +745,7 @@ export function construirHojaAnulados(
       ['Fecha desde', data.metadatos?.desde || ''],
       ['Fecha hasta', data.metadatos?.hasta || ''],
       ['Sede', sedes.length ? textoUnico(sedes) : (data.metadatos?.plantas || []).join(', ')],
-      ['Generado por', data.metadatos?.usuarioExportador || 'Usuario']
+      ['Generado por', nombreUsuario(data.metadatos?.usuarioExportador, 'Usuario')]
     ],
     headerRow: 7,
     totalsRow: false,
@@ -771,7 +772,7 @@ export function construirHojaNotasCredito(
       ['Fecha desde', data.metadatos?.desde || ''],
       ['Fecha hasta', data.metadatos?.hasta || ''],
       ['Sede', sedes.length ? textoUnico(sedes) : (data.metadatos?.plantas || []).join(', ')],
-      ['Generado por', data.metadatos?.usuarioExportador || 'Usuario']
+      ['Generado por', nombreUsuario(data.metadatos?.usuarioExportador, 'Usuario')]
     ],
     headerRow: 7,
     totalsRow: false,
@@ -986,7 +987,7 @@ export function construirHojaConsolidado(
       ['Fecha desde', data.metadatos?.desde || ''],
       ['Fecha hasta', data.metadatos?.hasta || ''],
       ['Sede', sedes.length ? textoUnico(sedes) : (data.metadatos?.plantas || []).join(', ')],
-      ['Generado por', data.metadatos?.usuarioExportador || 'Usuario']
+      ['Generado por', nombreUsuario(data.metadatos?.usuarioExportador, 'Usuario')]
     ],
     headerRow: 7,
     totalsRow: true,
@@ -1013,7 +1014,7 @@ function filasConsolidadoEmitido(
       cliente: base?.cliente || doc?.nombre_razon_social || '',
       certificado: base?.certificado || doc?.numero_certificado || '',
       tipoComprobante: textoUnico(docs.map(tipoComprobante)), comprobante: textoUnico(docs.map(codigoComprobante)),
-      usuarioEmisorComprobante: textoUnico(docs.map(d => d.usuario_emisor || d.usuario_emisor_creacion)) || 'SIN REGISTRO',
+      usuarioEmisorComprobante: textoUnico(docs.map(d => nombreUsuario(d.usuario_emisor || d.usuario_emisor_creacion, ''))) || 'SIN REGISTRO',
       importeBruto: op.bruto, descuento: op.descuentos, importeNeto: op.neto, importeConsiderado: op.neto,
       importePagado: op.cobrado, importePagadoNumerico: op.cobrado, saldoPendiente: op.saldo,
       motivoExclusion: op.neto === 0 && op.ajustes > 0 ? 'REVERSIÓN FISCAL EFECTIVA' : op.neto === 0 && op.descuentos > 0 ? 'CORTESÍA' : ''
@@ -1037,7 +1038,7 @@ export function construirHojasReporteFinanciero(data: ReporteFinancieroResponse)
   const hojas: ExcelSheetDefinition[] = [{
     name: 'Financiero Consolidado', title: 'REPORTE FINANCIERO CONSOLIDADO',
     metadata: [['Fecha desde', data.metadatos.desde], ['Fecha hasta', data.metadatos.hasta],
-      ['Sede', sedes.length ? textoUnico(sedes) : data.metadatos.plantas.join(', ')], ['Generado por', data.metadatos.usuarioExportador || 'Usuario']],
+      ['Sede', sedes.length ? textoUnico(sedes) : data.metadatos.plantas.join(', ')], ['Generado por', nombreUsuario(data.metadatos.usuarioExportador, 'Usuario')]],
     headerRow: 7, totalsRow: true,
     columns: obtenerColumnasReporteFinanciero(),
     rows: construirFilasReporteFinanciero(data)

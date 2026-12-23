@@ -11,7 +11,7 @@ export function DatosGlpStep({ formData, setFormData, onNext }: DatosGlpStepProp
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-      <h3 className="text-sm font-black text-[#052a79] mb-4">Datos de Conversión GLP</h3>
+      <h3 className="text-sm font-black text-fg-azul mb-4">Datos de Conversión GLP</h3>
       
       <div className="bg-slate-50 border border-slate-100 p-6 rounded-xl mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -29,7 +29,7 @@ export function DatosGlpStep({ formData, setFormData, onNext }: DatosGlpStepProp
           disabled={!isFormValid}
           onClick={onNext}
           className={`px-8 py-3 rounded-xl font-black text-sm transition-all shadow-md
-            ${isFormValid ? 'bg-[#052a79] text-white hover:bg-blue-800' : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'}
+            ${isFormValid ? 'bg-fg-azul text-white hover:bg-blue-800' : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'}
           `}
         >
           Siguiente: Componentes GLP

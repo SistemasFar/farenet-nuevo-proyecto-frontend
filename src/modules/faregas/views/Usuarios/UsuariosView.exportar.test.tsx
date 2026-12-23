@@ -59,7 +59,7 @@ describe('Administración de Usuarios', () => {
   });
 
   it('abre el alta con contraseña manual vacía y permite mostrarla u ocultarla', async () => {
-    const crear = [...host.querySelectorAll('button')].find((item) => item.textContent?.includes('Crear Usuario'))!;
+    const crear = [...host.querySelectorAll('button')].find((item) => item.textContent?.includes('Crear usuario'))!;
     await click(crear);
     const password = host.querySelector<HTMLInputElement>('input[autocomplete="new-password"]')!;
     expect(password.value).toBe('');

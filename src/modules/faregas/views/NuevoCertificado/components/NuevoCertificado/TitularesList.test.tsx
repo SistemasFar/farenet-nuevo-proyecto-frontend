@@ -130,7 +130,7 @@ describe('TitularesList - funcionalidad original', () => {
 
     await act(async () => root.render(<Caso />));
     const tarjetaDueno = [...contenedor.querySelectorAll('div')]
-      .find((elemento) => elemento.querySelector('h5')?.textContent?.includes('DUEÑO 1'));
+      .find((elemento) => elemento.querySelector('h5')?.textContent?.includes('Dueño 1'));
     const checkbox = tarjetaDueno?.querySelector<HTMLInputElement>('input[type="checkbox"]') || null;
     expect(checkbox).not.toBeNull();
     expect(checkbox?.checked).toBe(false);

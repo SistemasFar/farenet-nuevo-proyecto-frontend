@@ -58,7 +58,7 @@ describe('Pruebas obligatorias de visibilidad y autorización de módulos', () =
 
     // 2. Aparece exclusivamente Catálogo
     const conf = resolverPermisosConfiguracionFaregas(permisosSoloCatalogo);
-    expect(conf.tabs).toEqual([{ id: 'CATALOGO', label: 'CATÁLOGO' }]);
+    expect(conf.tabs).toEqual([{ id: 'CATALOGO', label: 'Catálogo' }]);
     expect(conf.hasCatalogo).toBe(true);
 
     // 3. No aparecen Sedes, Tarifas, Correlativos ni Empresas
@@ -86,7 +86,7 @@ describe('Pruebas obligatorias de visibilidad y autorización de módulos', () =
     sesionPermisos = [...sesionPermisos, 'MENU_CONFIGURACION_TARIFAS'];
     expect(puedeAbrirConfiguracionFaregas(sesionPermisos)).toBe(true);
     expect(resolverPermisosConfiguracionFaregas(sesionPermisos).tabs).toEqual([
-      { id: 'TARIFAS', label: 'TARIFAS' },
+      { id: 'TARIFAS', label: 'Tarifas' },
     ]);
 
     // Desactivar Tarifas
@@ -106,7 +106,7 @@ describe('Pruebas obligatorias de visibilidad y autorización de módulos', () =
     ];
     expect(puedeAbrirConfiguracionFaregas(permisosContador)).toBe(true);
     const confContador = resolverPermisosConfiguracionFaregas(permisosContador);
-    expect(confContador.tabs).toEqual([{ id: 'CORRELATIVOS', label: 'CORRELATIVOS' }]);
+    expect(confContador.tabs).toEqual([{ id: 'CORRELATIVOS', label: 'Correlativos' }]);
     expect(confContador.hasCatalogo).toBe(false);
     expect(confContador.hasSedes).toBe(false);
     expect(confContador.hasTarifas).toBe(false);

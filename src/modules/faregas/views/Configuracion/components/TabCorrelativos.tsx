@@ -9,6 +9,9 @@ import { PanelKardex } from './correlativos/PanelKardex';
 import { PanelRecepciones } from './correlativos/PanelRecepciones';
 import { PanelRectificar } from './correlativos/PanelRectificar';
 import { campo, useConsulta } from './correlativos/utilidades';
+import { Tabs } from '../../../components/ui/Tabs';
+import { ClipboardList, FilePenLine, PackagePlus, Warehouse } from 'lucide-react';
+import { Alert } from '../../../components/ui/Alert';
 
 /**
  * CONFIGURACIÓN → CORRELATIVOS: recepción y control de los correlativos DG por sede y tipo de certificado.
@@ -22,10 +25,10 @@ import { campo, useConsulta } from './correlativos/utilidades';
  */
 
 const SECCIONES = [
-  { id: 'KARDEX', texto: 'Kardex por sede', Panel: PanelDisponibilidad },
-  { id: 'RECEPCIONES', texto: 'Almacén / Recepción por sede', Panel: PanelRecepciones },
-  { id: 'CENTRAL', texto: 'Almacén central', Panel: PanelAlmacenCentral },
-  { id: 'RECTIFICAR', texto: 'Rectificar correlativos', Panel: PanelRectificar },
+  { id: 'KARDEX', texto: 'Kardex por sede', icono: ClipboardList, Panel: PanelDisponibilidad },
+  { id: 'RECEPCIONES', texto: 'Almacén / Recepción por sede', icono: PackagePlus, Panel: PanelRecepciones },
+  { id: 'CENTRAL', texto: 'Almacén central', icono: Warehouse, Panel: PanelAlmacenCentral },
+  { id: 'RECTIFICAR', texto: 'Rectificar correlativos', icono: FilePenLine, Panel: PanelRectificar },
 ] as const;
 
 /** `sede` y `serie` llegan desde la campanita para ubicar el registro del aviso. */
@@ -40,14 +43,14 @@ export default function TabCorrelativos({ sede = null, serie = null }: { sede?: 
 
   if (!catalogo) {
     return error
-      ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>
+      ? <Alert tipo="error">{error}</Alert>
       : <p className="p-8 text-center text-slate-500">Cargando...</p>;
   }
   if (!catalogo.instalado) {
     return (
-      <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <Alert tipo="aviso">
         El control de correlativos por tipo aún no está instalado en la base de datos. La emisión de certificados sigue funcionando con los rangos actuales.
-      </p>
+      </Alert>
     );
   }
   if (!catalogo.sedes.length) return <p className="p-8 text-center text-slate-500">No tienes sedes asignadas.</p>;
@@ -74,14 +77,7 @@ export default function TabCorrelativos({ sede = null, serie = null }: { sede?: 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 space-y-4 duration-500">
       <div className="fg-filtros flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div role="tablist" aria-label="Secciones de correlativos" className="fg-pestanas fg-pestanas--ajustadas">
-          {secciones.map((s) => (
-            <button key={s.id} type="button" role="tab" aria-selected={s.id === seccion} onClick={() => setSeccion(s.id)}
-              className="fg-pestana" data-activa={s.id === seccion}>
-              {s.texto}
-            </button>
-          ))}
-        </div>
+        <Tabs etiqueta="Secciones de correlativos" pestanas={secciones} activa={seccion} onChange={setSeccion} ajustadas />
         {!['CENTRAL', 'RECTIFICAR'].includes(seccion) && (
           <div className="min-w-64">
             <Etiqueta texto="Sede">
@@ -93,9 +89,9 @@ export default function TabCorrelativos({ sede = null, serie = null }: { sede?: 
         )}
       </div>
       {ajena && (
-        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <Alert tipo="aviso">
           El aviso corresponde a una sede que no tienes asignada. Se muestran solo tus sedes.
-        </p>
+        </Alert>
       )}
       <Panel key={plantaKey} {...panelProps} seleccionar={seleccionar} />
       {seccion === 'KARDEX' && (

@@ -1,6 +1,7 @@
 import type { FiltrosDashboard, VentasEmitidasDashboard } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelColumn, type ExcelSheetDefinition } from './exportar-excel';
 import { nombreArchivo, periodoArchivo } from './nombre-archivo';
+import { nombreUsuario } from './nombres-usuario';
 
 const columnas = (...items: Array<[string, string, number?, ExcelColumn['format']?]>): ExcelColumn[] =>
   items.map(([key, header, width, format]) => ({ key, header, width, format }));
@@ -12,9 +13,9 @@ export function construirHojasResumenDashboard(data: VentasEmitidasDashboard): E
     ['Empresa', metadatos.empresas.join(', ') || 'FAREGAS'],
     ['Período', `${metadatos.desde} al ${metadatos.hasta}`],
     ['Sede', metadatos.sedes.join(', ')],
-    ['Generado por', metadatos.usuarioExportador],
+    ['Generado por', nombreUsuario(metadatos.usuarioExportador)],
     ['Fecha de generación', new Date(metadatos.fechaGeneracion).toLocaleString('es-PE', { timeZone: 'America/Lima' })],
-    ...(metadatos.usuarioEmisor ? [['Usuario emisor', metadatos.usuarioEmisor] as [string, string]] : [])
+    ...(metadatos.usuarioEmisor ? [['Usuario emisor', nombreUsuario(metadatos.usuarioEmisor)] as [string, string]] : [])
   ];
   return [
     { name: 'Resumen Ejecutivo', title: 'FAREGAS — Resumen Dashboard', metadata,
@@ -35,7 +36,7 @@ export function construirHojasResumenDashboard(data: VentasEmitidasDashboard): E
       columns: columnas(['usuario', 'Usuario emisor', 27], ['neto', 'Venta neta (S/)', 20, 'currency'],
         ['comprobantes', 'Comprobantes', 16], ['certificados', 'Certificados', 16],
         ['duplicados', 'Duplicados', 15], ['productos', 'Chips / Hojas', 16]),
-      rows: usuarios.map(u => ({ ...u, usuario: u.usuario || 'Sin registro' }))
+      rows: usuarios.map(u => ({ ...u, usuario: nombreUsuario(u.usuario, 'Sin registro') }))
     },
     { name: 'Detalle por tipo', title: 'Composición de ventas emitidas', metadata: [...metadata, ['NC y anulaciones aplicadas', moneda.format(totales.ajustes)],
       ['Cobrado asociado', moneda.format(totales.cobrado)], ['Saldo pendiente', moneda.format(totales.saldo)]],

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Loader2, Mail, MapPin, Phone, Users } from 'lucide-react';
+import { Loader2, Mail, MapPin, Phone, Users, FileSpreadsheet } from 'lucide-react';
 import Swal from 'sweetalert2';
 import {
   faregasClientesApi,
@@ -8,6 +8,7 @@ import {
 } from '../../../services/faregas-clientes.api';
 import { exportarExcel } from '../../../utils/exportar-excel';
 import { Paginacion } from '../../components/Paginacion';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 const fechaLocal = (value: string | null) => value
   ? new Date(value).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
@@ -147,9 +148,9 @@ export default function TabClientesFacturacion() {
             type="button"
             onClick={() => void exportarClientes()}
             disabled={loading || exportando || resumen.total === 0}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-black text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {exportando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {exportando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
             {exportando ? 'Exportando...' : 'Exportar Excel'}
           </button>
         </div>
@@ -173,17 +174,17 @@ export default function TabClientesFacturacion() {
           <option value="INACTIVO">Inactivos</option>
         </select>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={buscar} className="rounded-lg bg-[#052a79] px-3 py-2.5 text-xs font-black text-white">Buscar</button>
+          <button type="button" onClick={buscar} className="rounded-lg bg-fg-azul px-3 py-2.5 text-xs font-black text-white">Buscar</button>
           <button type="button" onClick={limpiar} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-black text-slate-700">Limpiar</button>
         </div>
       </div>
 
       <div className="space-y-3 md:hidden">
-        {loading && <div className="rounded-xl bg-slate-50 p-8 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-[#052a79]" /></div>}
+        {loading && <div className="rounded-xl bg-slate-50 p-8 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-fg-azul" /></div>}
         {!loading && clientes.length === 0 && <div className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-500">No se encontraron clientes.</div>}
         {!loading && clientes.map((cliente) => (
           <article key={`${cliente.tipoDocumento}-${cliente.nroDocumento}`} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-3"><div><p className="font-black text-slate-900">{cliente.nombreRazonSocial}</p><p className="mt-1 text-xs text-slate-500">{cliente.tipoDocumento} {cliente.nroDocumento}</p></div><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${cliente.estado ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{cliente.estado ? 'ACTIVO' : 'INACTIVO'}</span></div>
+            <div className="flex items-start justify-between gap-3"><div><p className="font-black text-slate-900">{cliente.nombreRazonSocial}</p><p className="mt-1 text-xs text-slate-500">{cliente.tipoDocumento} {cliente.nroDocumento}</p></div><StatusBadge tono={cliente.estado ? 'exito' : 'error'}>{cliente.estado ? 'ACTIVO' : 'INACTIVO'}</StatusBadge></div>
             <div className="mt-4">{contacto(cliente)}</div>
             <div className="mt-3 flex items-start gap-1.5 text-xs text-slate-600"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />{textoOGuion(cliente.direccion)}</div>
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs"><div><span className="text-slate-400">Certificados</span><p className="font-black text-slate-800">{cliente.totalCertificados}</p></div><div><span className="text-slate-400">Comprobantes</span><p className="font-black text-slate-800">{cliente.totalComprobantes}</p></div><div><span className="text-slate-400">Última sede</span><p className="font-semibold text-slate-700">{textoOGuion(cliente.ultimaPlantaNombre)}</p></div><div><span className="text-slate-400">Última placa</span><p className="font-semibold text-slate-700">{textoOGuion(cliente.ultimaPlaca)}</p></div></div>
@@ -196,17 +197,17 @@ export default function TabClientesFacturacion() {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-100 text-left text-xs text-slate-600"><tr><th className="p-3">Cliente</th><th className="p-3">Documento</th><th className="p-3">Contacto</th><th className="p-3">Dirección</th><th className="p-3">Actividad</th><th className="p-3">Última atención</th><th className="p-3">Estado</th></tr></thead>
           <tbody>
-            {loading && <tr><td colSpan={7} className="p-10 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-[#052a79]" /></td></tr>}
+            {loading && <tr><td colSpan={7} className="p-10 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-fg-azul" /></td></tr>}
             {!loading && clientes.length === 0 && <tr><td colSpan={7} className="p-10 text-center text-slate-500">No se encontraron clientes.</td></tr>}
             {!loading && clientes.map((cliente) => (
               <tr key={`${cliente.tipoDocumento}-${cliente.nroDocumento}`} className="border-t border-slate-100 align-top hover:bg-slate-50">
-                <td className="max-w-64 p-3"><div className="break-words font-bold text-slate-900">{cliente.nombreRazonSocial}</div>{cliente.origen === 'FACTURACION_HISTORICA' && <div className="mt-1 text-[10px] font-bold text-amber-700">RECUPERADO DE FACTURACIÓN</div>}</td>
+                <td className="max-w-64 p-3"><div className="break-words font-bold text-slate-900">{cliente.nombreRazonSocial}</div>{cliente.origen === 'FACTURACION_HISTORICA' && <div className="mt-1 text-[10px] font-bold text-amber-700">Recuperado de facturación</div>}</td>
                 <td className="whitespace-nowrap p-3"><div className="font-semibold">{cliente.tipoDocumento}</div><div className="text-xs text-slate-500">{cliente.nroDocumento}</div></td>
                 <td className="min-w-48 p-3">{contacto(cliente)}</td>
                 <td className="max-w-72 p-3 text-xs leading-relaxed text-slate-600">{textoOGuion(cliente.direccion)}</td>
                 <td className="whitespace-nowrap p-3 text-xs"><div><b>{cliente.totalCertificados}</b> certificado(s)</div><div><b>{cliente.totalComprobantes}</b> comprobante(s)</div><div className="mt-1 text-slate-500">Placa: {textoOGuion(cliente.ultimaPlaca)}</div></td>
                 <td className="whitespace-nowrap p-3 text-xs"><div>{fechaLocal(cliente.ultimaAtencion)}</div><div className="mt-1 text-slate-500">{textoOGuion(cliente.ultimaPlantaNombre)}</div></td>
-                <td className="p-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${cliente.estado ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{cliente.estado ? 'ACTIVO' : 'INACTIVO'}</span></td>
+                <td className="p-3"><StatusBadge tono={cliente.estado ? 'exito' : 'error'}>{cliente.estado ? 'ACTIVO' : 'INACTIVO'}</StatusBadge></td>
               </tr>
             ))}
           </tbody>

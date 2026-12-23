@@ -27,6 +27,7 @@ export interface AuditoriaAccesoFaregas {
   mensaje: string | null;
   motivo_error?: string | null;
   planta_key: string | null;
+  planta_nombre?: string | null;
   ip_direccion: string | null;
   user_agent: string | null;
   fecha_evento: string;

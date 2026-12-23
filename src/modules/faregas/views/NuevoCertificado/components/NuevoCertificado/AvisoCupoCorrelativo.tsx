@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { faregasCorrelativosSedeApi, type CupoCorrelativo, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
+import { Alert } from '../../../../components/ui/Alert';
 
 const NOMBRES: Record<Recurso, string> = { CORRELATIVO: 'correlativos', HOJA: 'hojas', STICKER: 'stickers' };
 
@@ -17,16 +18,16 @@ export function AvisoCupoCorrelativo({ certificadoId, version }: { certificadoId
   const faltantes = (cupo.faltantes || []).map((f) => NOMBRES[f]).join(', ');
   if (cupo.reserva === 'PENDIENTE') {
     return (
-      <p role="alert" className="mb-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+      <Alert tipo="error">
         El cobro está registrado, pero este certificado sigue sin correlativo. Se podrá emitir cuando la sede registre una nueva recepción.
-      </p>
+      </Alert>
     );
   }
   if (faltantes) {
     return (
-      <p role="alert" className="mb-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+      <Alert tipo="error">
         La sede no tiene {faltantes} disponibles para este tipo de certificado. No cobres hasta que se registre una nueva recepción en Configuración, Correlativos.
-      </p>
+      </Alert>
     );
   }
   if (cupo.nivel !== 'AMBAR') return null;

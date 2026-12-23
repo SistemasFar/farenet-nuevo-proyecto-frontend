@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Swal from 'sweetalert2';
-import { Ban } from 'lucide-react';
-import { botonIconoRojo } from '../components/botones-accion';
+
 import { Paginacion } from '../components/Paginacion';
 import { faregasChipsApi, type AlmacenCentralChips as Resumen, type KardexCentralChips, type MovimientoCentralChips } from '../../services/faregas-chips.api';
+import { IconButton } from '../../components/ui/IconButton';
+import { UserDisplayName } from '../../components/ui/UserDisplayName';
+import { Alert } from '../../components/ui/Alert';
 
 const campo = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
-const boton = 'rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40';
+const boton = 'rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white disabled:opacity-40';
 const celda = 'px-3 py-2';
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
 const TIPOS: Record<MovimientoCentralChips['tipo'], string> = {
@@ -92,7 +94,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
         ? `Los ${m.cantidad} chips vuelven de ${m.destino} al Almacén central. Solo es posible si la sede todavía los tiene pendientes de consolidar. El movimiento original se conserva.`
         : `Se descontarán ${m.cantidad} chips del Almacén central. El movimiento original se conserva.`, icon: 'warning',
       input: 'textarea', inputLabel: 'Motivo', inputValidator: valor => (valor?.trim() ? null : 'Indique el motivo.'),
-      showCancelButton: true, confirmButtonText: titulo, cancelButtonText: 'Cancelar', confirmButtonColor: '#052A79', reverseButtons: true,
+      showCancelButton: true, confirmButtonText: titulo, cancelButtonText: 'Cancelar', confirmButtonColor: '#07358F', reverseButtons: true,
     });
     if (!r.isConfirmed) return;
     setError(''); setMensaje('');
@@ -148,7 +150,7 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
           <button className={boton} type="submit" disabled={sinSaldo}>{guardando ? 'Registrando…' : accion === 'recepciones' ? 'Registrar recepción' : 'Distribuir chips'}</button>
         </fieldset>
       </form>}
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
+      {error && <Alert tipo="error">{error}</Alert>}
       {mensaje && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{mensaje}</p>}
       {kardex && <section className="space-y-3">
         <h2 className="font-semibold">Kardex del Almacén central</h2>
@@ -175,9 +177,9 @@ export function AlmacenCentralChips({ permisos }: { permisos: string[] }) {
                   <td className={`${celda} text-red-700`}>{entraAlCentral(m) ? '' : m.cantidad}</td>
                   <td className={`${celda} font-bold text-slate-800`}>{m.saldoPosterior}</td>
                   <td className={`${celda} max-w-[260px] truncate`} title={referencia(m)}>{referencia(m)}</td>
-                  <td className={celda}>{m.usuario}</td>
+                  <td className={celda}><UserDisplayName usuario={m.usuario} /></td>
                   <td className={celda}>{((puedeRecibir && m.tipo === 'RECEPCION') || (puedeDistribuir && m.tipo === 'DISTRIBUCION')) && !m.anulado
-                    && <button type="button" title={m.tipo === 'DISTRIBUCION' ? 'Anular distribución' : 'Anular recepción'} className={botonIconoRojo} onClick={() => void anular(m)}><Ban size={16} /></button>}</td>
+                    && <IconButton accion="anular" title={m.tipo === 'DISTRIBUCION' ? 'Anular distribución' : 'Anular recepción'}  onClick={() => void anular(m)} />}</td>
                 </tr>)}
                 {!kardex.movimientos.length && <tr><td colSpan={10} className="p-6 text-center">Sin movimientos para estos filtros.</td></tr>}
               </tbody>

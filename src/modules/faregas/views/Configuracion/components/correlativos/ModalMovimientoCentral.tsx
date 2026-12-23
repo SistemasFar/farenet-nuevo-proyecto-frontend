@@ -3,6 +3,7 @@ import Swal from 'sweetalert2';
 import { faregasCorrelativosSedeApi as api, type CatalogoCorrelativos, type DisponibleCentral, type Recurso } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, Modal } from './comun';
 import { campo, CLAVES, mensajeError, nombreSerie, rango, RECURSOS, useConsulta } from './utilidades';
+import { Alert } from '../../../../components/ui/Alert';
 
 const TEXTOS = {
   recibir: { titulo: 'Registrar ingreso de proveedor', boton: 'Registrar ingreso' },
@@ -44,7 +45,7 @@ function ConsultarCentral(props: Omit<Props, 'series'>) {
   if (datos) return <Formulario {...props} series={datos} />;
   return (
     <Modal titulo={TEXTOS[props.accion].titulo} guardando={false} soloLectura textoGuardar="" onCerrar={props.onCerrar} onGuardar={() => undefined}>
-      {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      {error ? <Alert tipo="error">{error}</Alert>
         : <p className="text-sm text-slate-500">Consultando el Almacén central...</p>}
     </Modal>
   );
@@ -170,7 +171,7 @@ function Formulario({ accion, catalogo, series, plantaKey = '', onCerrar, onList
           </tbody>
         </table>
       )}
-      {falta && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{falta}</p>}
+      {falta && <Alert tipo="aviso">{falta}</Alert>}
       {sinStickers && !falta && !Number(stickers) && (
         <p role="note" className="rounded-lg bg-slate-100 p-3 text-sm text-slate-700">
           Esta recepción no incluye stickers: el Almacén central tiene {elegida?.central.STICKER ?? 0} y el rango necesita {cantidad}.

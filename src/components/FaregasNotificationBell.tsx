@@ -13,38 +13,14 @@ import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { io } from 'socket.io-client';
 import { HistorialNotificacionesModal } from './HistorialNotificacionesModal';
+import { NotificationItem } from './NotificationItem';
+import { tituloNotificacionLegible, type NotificacionHistorial } from './historial-notificaciones.utils';
 import { faregasFetch } from '../modules/faregas/services/faregas-http-client';
 import { resolverPermisosConfiguracionFaregas } from '../modules/faregas/utils/configuracion-permisos';
 
-export interface NotificacionFaregas {
-  id: number;
-  evento_clave: string;
-  tipo: string;
-  titulo: string;
-  mensaje: string;
-  planta_key: string | null;
-  empresa_key: string | null;
-  entidad_tipo: string | null;
-  entidad_id: number | null;
-  destino_navegacion: string | null;
-  fecha_creacion: string;
-  leida: boolean;
-  fecha_lectura: string | null;
-  // Campos enriquecidos del backend
-  solicitud_tipo_operacion?: string | null;
-  estado_solicitud?: string | null;
-  solicitante_nombre?: string | null;
-  autorizador_nombre?: string | null;
-  fecha_decision?: string | null;
-  sustento_solicitud?: string | null;
-  certificado_numero?: string | null;
-  comprobante_numero?: string | null;
-  tipo_comprobante?: string | null;
-}
-
 interface NotificacionesRespuesta {
   ok: boolean;
-  data: NotificacionFaregas[];
+  data: NotificacionHistorial[];
 }
 
 interface SinLeerRespuesta {
@@ -90,30 +66,6 @@ const esRutaPermitida = (destino: string | null): boolean => {
 const rutaDestino = (destino: string): string =>
   destino === RUTA_CONFIGURACION ? `${destino}?tab=correlativos` : destino;
 
-const formatearFechaHora = (valor: string): string => {
-  try {
-    const fecha = new Date(valor);
-    if (Number.isNaN(fecha.getTime())) return valor;
-    return fecha.toLocaleString('es-PE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return valor;
-  }
-};
-
-const claseEstado = (leida: boolean): string => {
-  return leida
-    ? 'bg-slate-100 text-slate-500 border-slate-200'
-    : 'bg-blue-50 text-blue-700 border-blue-100';
-};
-
-const textoEstado = (leida: boolean): string => (leida ? 'Leída' : 'Nueva');
-
 export function FaregasNotificationBell({
   user,
   accessToken,
@@ -121,7 +73,7 @@ export function FaregasNotificationBell({
   user: { username: string } | null;
   accessToken: string;
 }) {
-  const [notificaciones, setNotificaciones] = useState<NotificacionFaregas[]>([]);
+  const [notificaciones, setNotificaciones] = useState<NotificacionHistorial[]>([]);
   const [sinLeer, setSinLeer] = useState(0);
   const [cargando, setCargando] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -130,7 +82,7 @@ export function FaregasNotificationBell({
   const toastMostrado = useRef(new Set<number>());
   const mountedRef = useRef(true);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const notificacionesPreviasRef = useRef<NotificacionFaregas[]>([]);
+  const notificacionesPreviasRef = useRef<NotificacionHistorial[]>([]);
   const usuarioRef = useRef(user?.username || '');
   const visibleRef = useRef(true);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -172,10 +124,10 @@ export function FaregasNotificationBell({
             showConfirmButton: false,
             icon: 'info',
             title: `Nueva notificación${idsMostrar.length > 1 ? 's' : ''}`,
-            html: nuevas
+            text: nuevas
               .filter((n) => idsMostrar.includes(n.id))
-              .map((n) => `<div style="text-align:left">${n.titulo}</div>`)
-              .join(''),
+              .map(tituloNotificacionLegible)
+              .join('. '),
           });
         }
       }
@@ -302,7 +254,7 @@ export function FaregasNotificationBell({
   }, []);
 
   const manejarIr = useCallback(
-    (notificacion: NotificacionFaregas) => {
+    (notificacion: NotificacionHistorial) => {
       const destino = notificacion.destino_navegacion;
       if (!esRutaPermitida(destino)) {
         void Swal.fire({
@@ -383,7 +335,7 @@ export function FaregasNotificationBell({
           <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
         )}
         {sinLeer > 0 && (
-          <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#0033a0] bg-red-600 px-1 text-[10px] font-bold leading-none text-white">
+          <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-fg-azul bg-red-600 px-1 text-[10px] font-bold leading-none text-white">
             {sinLeer > 99 ? '99+' : sinLeer}
           </span>
         )}
@@ -439,50 +391,7 @@ export function FaregasNotificationBell({
               ) : (
                 <div className="fg-notificaciones-lista space-y-2 pr-1" tabIndex={0} role="group" aria-label="Lista de notificaciones">
                   {notificaciones.map((n) => (
-                    <div
-                      key={n.id}
-                      className={`rounded-lg border p-2 text-sm cursor-pointer hover:bg-slate-50 transition ${
-                        !n.leida ? 'border-blue-100 bg-blue-50' : 'border-slate-200 bg-white'
-                      }`}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => manejarIr(n)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          manejarIr(n);
-                        }
-                      }}
-                    >
-                      <div className="mb-1 flex items-start justify-between gap-2">
-                        <span
-                          className={`font-bold text-slate-800 ${!n.leida ? 'text-blue-700' : ''}`}
-                        >
-                          {n.titulo}
-                        </span>
-                        <span
-                          className={`shrink-0 text-[10px] font-bold rounded-full px-2 py-0.5 ${claseEstado(n.leida)}`}
-                        >
-                          {textoEstado(n.leida)}
-                        </span>
-                      </div>
-                      <p className="faregas-notificacion-texto text-slate-600 mb-1 line-clamp-2">
-                        {n.mensaje}
-                      </p>
-                      {(n.solicitante_nombre || n.certificado_numero || n.comprobante_numero) && (
-                        <div className="flex flex-wrap gap-2 text-[10px] text-slate-500 mt-1">
-                          {n.solicitante_nombre && <span>Solicitante: {n.solicitante_nombre}</span>}
-                          {n.autorizador_nombre && <span>Autorizador: {n.autorizador_nombre}</span>}
-                          {n.certificado_numero && <span>Cert: {n.certificado_numero}</span>}
-                          {n.comprobante_numero && <span>Comp: {n.comprobante_numero}</span>}
-                          {n.solicitud_tipo_operacion && <span>Op: {n.solicitud_tipo_operacion}</span>}
-                        </div>
-                      )}
-                      <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-                        <span>{n.planta_key || '-'}</span>
-                        <span>{formatearFechaHora(n.fecha_creacion)}</span>
-                      </div>
-                    </div>
+                    <NotificationItem key={n.id} notificacion={n} onAbrir={() => manejarIr(n)} />
                   ))}
                 </div>
               )}

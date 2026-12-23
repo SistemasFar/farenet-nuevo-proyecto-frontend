@@ -51,8 +51,7 @@ export function Paginacion({
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-xs text-slate-600">
           Mostrando <b className="text-slate-800">{desde}</b> a <b className="text-slate-800">{hasta}</b> de{' '}
-          <b className="text-slate-800">{total}</b> {etiqueta}
-          {total === 1 ? '' : 's'}
+          <b className="text-slate-800">{total}</b> {`${etiqueta.replace(/s$/, '')}${total === 1 ? '' : 's'}`}
         </span>
         {onCambioPageSize && (
           <label className="flex items-center gap-1.5 text-xs text-slate-600">

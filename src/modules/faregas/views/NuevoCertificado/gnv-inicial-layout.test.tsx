@@ -86,7 +86,7 @@ const renderGnvInicial = (comps = componentes) => renderToStaticMarkup(
     formGlp={{}}
     setFormGlp={() => undefined}
     formGnv={{
-      combustiblePosterior: 'BI - COMBUSTIBLE GNV',
+      combustiblePosterior: 'BI - Combustible GNV',
       pesoNetoPosterior: '1453',
       observaciones: 'NUMERALES DEL 1 AL 16 OBTENIDOS DE TARJETA DE PROPIEDAD',
       componentes: comps,
@@ -186,7 +186,7 @@ describe('formulario GNV INICIAL alineado exactamente al certificado oficial', (
 
     // No verificaciones de anual
     expect(html).not.toContain('MARCAR LOS 8 COMO CUMPLE');
-    expect(html).not.toContain('VERIFICACIONES DE INSPECCIÓN ANUAL GNV');
+    expect(html).not.toContain('Verificaciones de inspección anual GNV');
 
     // No tarjeta Antes / Después
     expect(html).not.toContain('1. ANTES DE LA CONVERSIÓN');
@@ -194,27 +194,27 @@ describe('formulario GNV INICIAL alineado exactamente al certificado oficial', (
 
     // No vigencia en Inicial
     expect(html).not.toContain('data-seccion-gnv="vigencia"');
-    expect(html).not.toContain('VIGENCIA HASTA');
+    expect(html).not.toContain('Vigencia hasta');
   });
 
   it('3. Componentes: permite elegir INGRESAR VALOR o NO APLICA para CADA componente', () => {
     const html = renderGnvInicial();
-    expect(html).toContain('B. COMPONENTES INSTALADOS GNV');
+    expect(html).toContain('B. Componentes instalados GNV');
     expect(html).toContain('REDUCTOR');
     expect(html).toContain('CILINDRO(S)');
 
     // Ambos componentes tienen el selector con INGRESAR VALOR y NO APLICA
-    const matchesSelect = html.match(/INGRESAR VALOR/g);
+    const matchesSelect = html.match(/Ingresar valor/g);
     expect(matchesSelect?.length).toBe(2);
 
-    const matchesNoAplica = html.match(/NO APLICA/g);
+    const matchesNoAplica = html.match(/No aplica/g);
     expect(matchesNoAplica?.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('4. Conversión GNV muestra únicamente 10 Combustible (BI - COMBUSTIBLE GNV) y 15 Peso Neto', () => {
+  it('4. Conversión GNV muestra únicamente 10 Combustible (BI - Combustible GNV) y 15 Peso Neto', () => {
     const html = renderGnvInicial();
-    expect(html).toContain('C. CAMBIO REALIZADO EN LA CONVERSIÓN GNV');
-    expect(html).toContain('BI - COMBUSTIBLE GNV');
+    expect(html).toContain('C. Cambio realizado en la conversión GNV');
+    expect(html).toContain('BI - Combustible GNV');
     expect(html).toContain('PESO NETO (Kg.)');
     expect(html).toContain('name="pesoNetoPosterior"');
   });
@@ -233,7 +233,7 @@ describe('formulario GNV INICIAL alineado exactamente al certificado oficial', (
 
     let gnvActual: any = null;
     const inicial = {
-      combustiblePosterior: 'BI - COMBUSTIBLE GNV',
+      combustiblePosterior: 'BI - Combustible GNV',
       pesoNetoPosterior: '1453',
       componentes: [
         { componente: 'REDUCTOR', marca: 'TOMASETTO', numeroSerie: 'RED-1', capacidadLitros: 'NO APLICA', modoCapacidad: 'NO_APLICA', mesFabricacion: '08', anioFabricacion: '2024' },
@@ -283,7 +283,7 @@ describe('formulario GNV INICIAL alineado exactamente al certificado oficial', (
 
     let gnvActual: any = null;
     const inicial = {
-      combustiblePosterior: 'BI - COMBUSTIBLE GNV',
+      combustiblePosterior: 'BI - Combustible GNV',
       pesoNetoPosterior: '1453',
       componentes: [
         { componente: 'REDUCTOR', marca: 'TOMASETTO', numeroSerie: 'RED-1', capacidadLitros: 'NO APLICA', modoCapacidad: 'NO_APLICA', mesFabricacion: '08', anioFabricacion: '2024' },
@@ -329,7 +329,7 @@ describe('formulario GNV INICIAL alineado exactamente al certificado oficial', (
 
     let gnvActual: any = null;
     const inicial = {
-      combustiblePosterior: 'BI - COMBUSTIBLE GNV',
+      combustiblePosterior: 'BI - Combustible GNV',
       pesoNetoPosterior: '1453',
       componentes: [
         { componente: 'REDUCTOR', marca: 'TOMASETTO', numeroSerie: 'RED-1', capacidadLitros: '55', modoCapacidad: 'VALOR', mesFabricacion: '08', anioFabricacion: '2024' },
@@ -381,7 +381,7 @@ describe('formulario GNV INICIAL alineado exactamente al certificado oficial', (
       vehiculo: vehiculoValido,
       titulares: [],
       gnv: {
-        combustiblePosterior: 'BI - COMBUSTIBLE GNV',
+        combustiblePosterior: 'BI - Combustible GNV',
         pesoNetoPosterior: '1453',
         componentes: [
           { componente: 'REDUCTOR', marca: 'TOMASETTO', numeroSerie: 'RED-1', capacidadLitros: '', modoCapacidad: 'VALOR', mesFabricacion: '08', anioFabricacion: '2024' },
@@ -433,7 +433,7 @@ describe('formulario GNV INICIAL alineado exactamente al certificado oficial', (
       vehiculo: vehiculoValido,
       titulares: [],
       gnv: {
-        combustiblePosterior: 'BI - COMBUSTIBLE GNV',
+        combustiblePosterior: 'BI - Combustible GNV',
         pesoNetoPosterior: '1453',
         componentes: [
           { componente: 'REDUCTOR', marca: 'TOMASETTO', numeroSerie: 'RED-1', capacidadLitros: '55.5', modoCapacidad: 'VALOR', mesFabricacion: '08', anioFabricacion: '2024' },

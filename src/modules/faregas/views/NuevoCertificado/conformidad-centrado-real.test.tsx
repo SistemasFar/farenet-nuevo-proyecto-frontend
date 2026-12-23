@@ -93,7 +93,7 @@ describe('FAREGAS — Verificación de Centrado y Ausencia de ReferenceError', (
     }).not.toThrow();
 
     expect(markup).toContain('Documento definitivo');
-    expect(markup).toContain('IMPRIMIR CERTIFICADO');
+    expect(markup).toContain('Imprimir certificado');
     expect(markup).not.toContain('DESCARGAR CERTIFICADO');
     expect(markup).toContain('<iframe');
     // Verifica que el iframe contiene el html normalizado con la regla de centrado

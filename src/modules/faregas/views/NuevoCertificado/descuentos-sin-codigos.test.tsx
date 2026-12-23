@@ -19,8 +19,8 @@ describe('FAREGAS — Implementación de Descuentos sin Códigos', () => {
     );
 
     expect(html).toContain('Descuento');
-    expect(html).toContain('SIN DESCUENTO');
-    expect(html).toContain('CON DESCUENTO');
+    expect(html).toContain('Sin descuento');
+    expect(html).toContain('Con descuento');
     expect(html).not.toContain('Ingresa el código de descuento');
     expect(html).not.toContain('Ingrese el código de descuento');
     expect(html).not.toContain('placeholder="Ingresa el código');
@@ -118,8 +118,8 @@ describe('FAREGAS — Implementación de Descuentos sin Códigos', () => {
     );
 
     // Datos Iniciales NO debe mostrar SIN DESCUENTO ni CON DESCUENTO
-    expect(html).not.toContain('SIN DESCUENTO');
-    expect(html).not.toContain('CON DESCUENTO');
+    expect(html).not.toContain('Sin descuento');
+    expect(html).not.toContain('Con descuento');
 
     // NO debe existir rastro de ConsultaDescuento con código manual
     expect(html).not.toContain('Consulta uno de los códigos vinculados');
@@ -156,11 +156,11 @@ describe('FAREGAS — Implementación de Descuentos sin Códigos', () => {
 
     // La sección DESCUENTO debe estar presente en Pago
     expect(html).toContain('Descuento');
-    expect(html).toContain('SIN DESCUENTO');
-    expect(html).toContain('CON DESCUENTO');
+    expect(html).toContain('Sin descuento');
+    expect(html).toContain('Con descuento');
 
     // Debe estar debajo de CONDICIÓN DE PAGO (aparece antes en el HTML)
-    const condicionIdx = html.indexOf('CONDICIÓN DE PAGO');
+    const condicionIdx = html.indexOf('Condición de pago');
     const descuentoIdx = html.indexOf('Descuento');
     expect(condicionIdx).toBeGreaterThanOrEqual(0);
     expect(descuentoIdx).toBeGreaterThanOrEqual(0);
@@ -272,7 +272,7 @@ describe('FAREGAS — Implementación de Descuentos sin Códigos', () => {
     const radios = container.querySelectorAll<HTMLInputElement>('input[type="radio"]');
     expect(radios).toHaveLength(3);
     expect(radios[0].checked).toBe(true);
-    expect(container.textContent).toContain('CORTESÍA');
+    expect(container.textContent).toContain('Cortesía');
 
     await act(async () => {
       radios[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));

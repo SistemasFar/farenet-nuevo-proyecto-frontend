@@ -3,6 +3,16 @@
 @import "./modules/faregas/faregas-diseno.css";
 @import "./modules/faregas/faregas-unificacion.css";
 @import "./modules/faregas/faregas-modales.css";
+@import "./modules/faregas/faregas-tema.css";
+
+/* Inter se sirve con la aplicación: no depende de servidores externos. Solo la usa FAREGAS. */
+@font-face {
+  font-family: "Inter FAREGAS";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin.woff2") format("woff2");
+}
 
 @theme {
   /* Registramos las variables del tema corporativo de Farenet en v4 */
@@ -28,12 +38,12 @@ body {
 .faregas-certificate-wizard select:not(:disabled),
 .faregas-certificate-wizard textarea:not(:disabled):not([readonly]) {
   background-color: #ffffff;
-  border-color: #d7e2ef;
-  color: #0f2747;
+  border-color: var(--fg-borde-campo);
+  color: var(--color-fg-texto);
 }
 
 .faregas-certificate-wizard label {
-  color: #3b5d87;
+  color: var(--color-fg-secundario);
 }
 
 .faregas-certificate-wizard
@@ -61,8 +71,8 @@ body {
 .faregas-certificate-wizard select:not(:disabled):focus,
 .faregas-certificate-wizard textarea:not(:disabled):not([readonly]):focus {
   background-color: #ffffff;
-  border-color: #174f91;
-  box-shadow: 0 0 0 3px rgba(23, 79, 145, 0.1);
+  border-color: var(--color-fg-medio);
+  box-shadow: 0 0 0 3px rgb(35 116 206 / 0.18);
 }
 
 /* Ficha operativa de certificados: controles compactos sin perder área útil. */

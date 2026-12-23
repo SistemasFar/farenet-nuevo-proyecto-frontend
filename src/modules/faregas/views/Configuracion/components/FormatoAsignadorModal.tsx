@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { faregasConfigApi, type ServicioConfiguracionFaregas } from '../../../services/faregas-config.api';
 import { faregasFormatosApi, type Formato } from '../../../services/faregas-formatos.api';
 import { formatoCompatibleConServicio } from './servicio-certificado-variantes';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 interface Props {
   servicio: ServicioConfiguracionFaregas;
@@ -129,7 +130,7 @@ export default function FormatoAsignadorModal({ servicio, onClose, onAsignado }:
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="font-bold text-slate-800">{formato.nombre}</h4>
-                        {formato.es_protegido && <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">PROTEGIDO</span>}
+                        {formato.es_protegido && <StatusBadge tono="aviso">Protegido</StatusBadge>}
                       </div>
                       <p className="mt-1 font-mono text-xs text-slate-500">{formato.codigo}</p>
                       <p className="mt-1 text-xs text-slate-500">{formato.motor}</p>

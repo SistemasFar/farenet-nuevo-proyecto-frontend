@@ -43,7 +43,7 @@ export const TallerStep: React.FC<TallerStepProps> = ({
   return (
     <div className="w-full flex flex-col gap-4 animate-fade-in pb-12">
       <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
-        <h3 className="font-bold text-[#052a79]">Datos del formato: {formulario.formatoNombre}</h3>
+        <h3 className="font-bold text-fg-azul">Datos del formato: {formulario.formatoNombre}</h3>
         <p className="mt-1 text-xs text-slate-600">
           Este formulario se generó automáticamente con las variables usadas por la versión {formulario.version}.
         </p>
@@ -64,7 +64,7 @@ export const TallerStep: React.FC<TallerStepProps> = ({
 
         return (
           <section key={grupo} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-200 bg-[#f4f9ff] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="border-b border-slate-200 bg-fg-superficie px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-bold capitalize text-slate-800">{grupo}</h3>
                 <p className="mt-1 text-xs text-slate-500">Complete los valores que aparecerán en el certificado.</p>
@@ -73,7 +73,7 @@ export const TallerStep: React.FC<TallerStepProps> = ({
                 <label className="flex items-center gap-2 cursor-pointer bg-white border border-slate-300 px-4 py-2 rounded-lg hover:bg-slate-50 transition-colors">
                   <input
                     type="checkbox"
-                    className="w-4 h-4 text-[#052a79] rounded border-slate-300 focus:ring-[#052a79]"
+                    className="w-4 h-4 text-fg-azul rounded border-slate-300 focus:ring-fg-azul"
                     checked={isEmpresaActiva}
                     onChange={(e) => setValores((actual) => ({ ...actual, '__incluir_empresa': e.target.checked ? 'true' : 'false' }))}
                   />
@@ -87,7 +87,7 @@ export const TallerStep: React.FC<TallerStepProps> = ({
                   const esObservacion = campo.key.includes('observacion');
                   const esTelefono = campo.key === 'taller.telefono';
                   const campoRequerido = esTelefono ? false : campo.requerido;
-                  const labelTexto = esTelefono ? 'TELÉFONO (OPCIONAL)' : campo.label;
+                  const labelTexto = esTelefono ? 'Teléfono (opcional)' : campo.label;
                   
                   // Validar estado para feedback visual en vivo
                   const valor = valores[campo.key] ?? '';
@@ -123,7 +123,7 @@ export const TallerStep: React.FC<TallerStepProps> = ({
                           data-tipo-dato="texto"
                           maxLength={campo.maxLength}
                           rows={3}
-                          className={`w-full resize-none rounded-lg border-2 bg-white px-3 py-2 text-sm font-semibold transition-all focus:ring-4 focus:ring-blue-50 ${errorStr ? 'border-red-300 text-red-900 focus:border-red-500' : 'border-slate-200 text-slate-700 focus:border-[#052a79]'}`}
+                          className={`w-full resize-none rounded-lg border-2 bg-white px-3 py-2 text-sm font-semibold transition-all focus:ring-4 focus:ring-blue-50 ${errorStr ? 'border-red-300 text-red-900 focus:border-red-500' : 'border-slate-200 text-slate-700 focus:border-fg-azul'}`}
                         />
                       ) : (
                         <input
@@ -134,7 +134,7 @@ export const TallerStep: React.FC<TallerStepProps> = ({
                           inputMode={campo.inputMode}
                           data-tipo-dato={campo.soloDigitos ? 'entero' : 'texto'}
                           maxLength={campo.maxLength}
-                          className={`h-9 w-full rounded-lg border-2 bg-white px-3 text-sm font-semibold transition-all focus:ring-4 focus:ring-blue-50 ${errorStr ? 'border-red-300 text-red-900 focus:border-red-500' : 'border-slate-200 text-slate-700 focus:border-[#052a79]'}`}
+                          className={`h-9 w-full rounded-lg border-2 bg-white px-3 text-sm font-semibold transition-all focus:ring-4 focus:ring-blue-50 ${errorStr ? 'border-red-300 text-red-900 focus:border-red-500' : 'border-slate-200 text-slate-700 focus:border-fg-azul'}`}
                         />
                       )}
                       <div className="flex justify-between">

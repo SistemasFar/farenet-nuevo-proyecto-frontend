@@ -8,6 +8,7 @@ import { SelectorDescuento } from './SelectorDescuento';
 import { MensajeError, type ErroresCampo } from '../../faregas-wizard-errores';
 import { GestorCuotasCredito, type CuotaCreditoItem } from '../../../components/GestorCuotasCredito';
 import { evaluarSpotWizard } from '../../faregas-wizard.validation';
+import { Alert } from '../../../../components/ui/Alert';
 
 type TipoPago = PagoAgregado['tipo'];
 
@@ -158,8 +159,8 @@ export function PagoStep({
   return (
     <div className={`${compact ? 'space-y-4' : 'space-y-8'} animate-in fade-in slide-in-from-bottom-4 duration-500`}>
       <div className={`flex items-center gap-3 border-b border-slate-200 ${compact ? 'pb-3' : 'pb-4'}`}>
-        <div className="bg-[#052a79]/10 p-2.5 rounded-xl">
-          <CreditCard className="w-6 h-6 text-[#052a79]" />
+        <div className="bg-fg-azul/10 p-2.5 rounded-xl">
+          <CreditCard className="w-6 h-6 text-fg-azul" />
         </div>
         <div>
           <h3 className="text-xl font-bold text-slate-800">Pago</h3>
@@ -176,12 +177,12 @@ export function PagoStep({
         {/* PANEL IZQUIERDO: INGRESAR PAGO */}
         <div className={`lg:col-span-2 ${compact ? 'space-y-4' : 'space-y-6'}`}>
           <div className={`rounded-2xl border-2 border-slate-200 bg-white ${compact ? 'p-4' : 'p-5'}`}>
-            <label className="mb-2 block text-xs font-bold text-slate-500">CONDICIÓN DE PAGO</label>
+            <label className="mb-2 block text-xs font-bold text-slate-500">Condición de pago</label>
             <select
               value={esCortesia ? 'CONTADO' : condicionPago}
               disabled={esBoleta || esCortesia}
               onChange={(event) => onCondicionPagoChange(event.target.value as 'CONTADO' | 'CREDITO')}
-              className="w-full rounded-xl border-2 border-slate-200 p-3 font-bold text-[#052a79] disabled:bg-slate-100 disabled:text-slate-600"
+              className="w-full rounded-xl border-2 border-slate-200 p-3 font-bold text-fg-azul disabled:bg-slate-100 disabled:text-slate-600"
             >
               <option value="CONTADO">{esCortesia ? 'CONTADO — CORTESÍA (Operación Gratuita)' : 'CONTADO — debe completar el pago'}</option>
               {!esBoleta && !esCortesia && <option value="CREDITO">CRÉDITO — el saldo se distribuirá en cuotas</option>}
@@ -194,10 +195,10 @@ export function PagoStep({
             
             {!esCortesia && condicionPago === 'CREDITO' && (
               <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/60 p-3 space-y-3">
-                <p className="text-xs font-black tracking-wide text-[#052a79]">PERÍODO DEL CRÉDITO</p>
+                <p className="text-xs font-black tracking-wide text-fg-azul">Período del crédito</p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div data-campo-error={erroresCampo.fechaInicioCredito ? true : undefined}>
-                    <label className="mb-1 block text-xs font-bold text-slate-600">FECHA DE INICIO *</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-600">Fecha de inicio *</label>
                     <input
                       type="date"
                       value={fechaInicioCredito}
@@ -207,7 +208,7 @@ export function PagoStep({
                     <MensajeError campo="fechaInicioCredito" errores={erroresCampo} />
                   </div>
                   <div data-campo-error={erroresCampo.fechaVencimientoCredito ? true : undefined}>
-                    <label className="mb-1 block text-xs font-bold text-slate-600">FECHA DE VENCIMIENTO *</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-600">Fecha de vencimiento *</label>
                     <input
                       type="date"
                       min={fechaInicioCredito || undefined}
@@ -237,7 +238,7 @@ export function PagoStep({
                       Esta operación registra pagos confirmados por el 100% del importe (S/ {totalPagar.toFixed(2)}). No existe saldo pendiente para financiar al crédito.
                     </p>
                     <p className="mt-1 text-slate-600">
-                      Para emitir a crédito, la operación debe conservar un saldo pendiente por financiar. Si se completó el pago, la condición debe ser <strong>CONTADO</strong>.
+                      Para emitir a crédito, la operación debe conservar un saldo pendiente por financiar. Si se completó el pago, la condición debe ser <strong>Contado</strong>.
                     </p>
                   </div>
                 ) : (
@@ -268,9 +269,9 @@ export function PagoStep({
             />
           </div>}
           {condicionPago === 'CREDITO' && descuentoVisual > 0 && (
-            <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+            <Alert tipo="aviso">
               CRÉDITO no admite descuentos ni cortesías. Vuelva a CONTADO para retirar el beneficio antes de continuar; no se emitirán cuotas con el total descontado.
-            </div>
+            </Alert>
           )}
 
           {condicionPago === 'CONTADO' && <div className="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden">
@@ -300,27 +301,27 @@ export function PagoStep({
             <div className={`${compact ? 'space-y-4 p-4' : 'space-y-6 p-6'} ${esCortesia ? 'opacity-50 pointer-events-none' : ''}`}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">MONTO (S/)</label>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Monto (S/)</label>
                   <input
                     type="number"
                     name="importe"
                     disabled={esCortesia}
                     value={formPago.importe || ''}
                     onChange={handleInput}
-                    className="w-full p-3 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-[#f59e0b] focus:ring-0 disabled:bg-slate-100"
+                    className="w-full p-3 border-2 border-slate-200 rounded-xl font-bold text-lg focus:border-fg-medio focus:ring-0 disabled:bg-slate-100"
                     placeholder="0.00"
                   />
                 </div>
                 {pagoTab !== 'EFECTIVO' && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">N° OPERACIÓN / REFERENCIA</label>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">N° operación / referencia</label>
                     <input
                       type="text"
                       name="nroOperacion"
                       disabled={esCortesia}
                       value={formPago.nroOperacion || ''}
                       onChange={handleInput}
-                      className="w-full p-3 border-2 border-slate-200 rounded-xl capitalize font-bold focus:border-[#f59e0b] focus:ring-0 disabled:bg-slate-100"
+                      className="w-full p-3 border-2 border-slate-200 rounded-xl capitalize font-bold focus:border-fg-medio focus:ring-0 disabled:bg-slate-100"
                       placeholder="EJ: 123456"
                     />
                   </div>
@@ -330,9 +331,9 @@ export function PagoStep({
               {pagoTab === 'TARJETA' && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">MARCA / MEDIO</label>
-                    <select name="tarjetaKey" value={formPago.tarjetaKey || ''} onChange={handleInput} className="w-full p-3 border-2 border-slate-200 rounded-xl capitalize font-bold focus:border-[#f59e0b] focus:ring-0">
-                      <option value="">-- SELECCIONAR --</option>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Marca / medio</label>
+                    <select name="tarjetaKey" value={formPago.tarjetaKey || ''} onChange={handleInput} className="w-full p-3 border-2 border-slate-200 rounded-xl capitalize font-bold focus:border-fg-medio focus:ring-0">
+                      <option value="">-- Seleccionar --</option>
                       {(maestrosPago?.tarjetas || []).map((tarjeta) => (
                         <option key={tarjeta.key} value={tarjeta.key}>{tarjeta.nombre}</option>
                       ))}
@@ -340,11 +341,11 @@ export function PagoStep({
                   </div>
                   {tarjetaSeleccionada && !esMedioAlternativo && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1">MODALIDAD DE TARJETA</label>
-                      <select name="modalidadTarjeta" value={formPago.modalidadTarjeta || ''} onChange={handleInput} className="w-full p-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#f59e0b] focus:ring-0">
-                        <option value="">-- SELECCIONAR --</option>
-                        <option value="DEBITO">DÉBITO</option>
-                        <option value="CREDITO">CRÉDITO</option>
+                      <label className="block text-xs font-bold text-slate-500 mb-1">Modalidad de tarjeta</label>
+                      <select name="modalidadTarjeta" value={formPago.modalidadTarjeta || ''} onChange={handleInput} className="w-full p-3 border-2 border-slate-200 rounded-xl font-bold focus:border-fg-medio focus:ring-0">
+                        <option value="">-- Seleccionar --</option>
+                        <option value="DEBITO">Débito</option>
+                        <option value="CREDITO">Crédito</option>
                       </select>
                     </div>
                   )}
@@ -354,7 +355,7 @@ export function PagoStep({
               {pagoTab === 'BANCO' && (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">ENTIDAD FINANCIERA</label>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Entidad financiera</label>
                     <input
                       type="text"
                       readOnly
@@ -363,7 +364,7 @@ export function PagoStep({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">CUENTA FAREGAS</label>
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Cuenta FAREGAS</label>
                     <input
                       type="text"
                       readOnly
@@ -381,8 +382,8 @@ export function PagoStep({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1">FECHA DEPÓSITO</label>
-                    <input type="date" name="fechaDeposito" max={new Date().toISOString().slice(0, 10)} value={formPago.fechaDeposito || ''} onChange={handleInput} className="w-full p-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#f59e0b] focus:ring-0" />
+                    <label className="block text-xs font-bold text-slate-500 mb-1">Fecha depósito</label>
+                    <input type="date" name="fechaDeposito" max={new Date().toISOString().slice(0, 10)} value={formPago.fechaDeposito || ''} onChange={handleInput} className="w-full p-3 border-2 border-slate-200 rounded-xl font-bold focus:border-fg-medio focus:ring-0" />
                   </div>
                   {!cuentaFaregas && (
                     <p className="md:col-span-2 xl:col-span-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
@@ -396,11 +397,11 @@ export function PagoStep({
                 type="button"
                 disabled={esCortesia}
                 onClick={agregarMockPago}
-                className={`w-full flex items-center justify-center gap-2 py-3 bg-[#052a79] text-white rounded-xl font-bold hover:bg-[#041e56] transition ${
+                className={`w-full flex items-center justify-center gap-2 py-3 bg-fg-azul text-white rounded-xl font-bold hover:bg-[#041e56] transition ${
                   esCortesia ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
               >
-                <PlusCircle className="w-5 h-5" /> AGREGAR PAGO
+                <PlusCircle className="w-5 h-5" /> Agregar pago
               </button>
             </div>
           </div>}
@@ -443,14 +444,14 @@ export function PagoStep({
                         <p className="font-bold text-slate-800">{p.tipo} {p.tarjetaKey ? `- ${p.tarjetaKey}` : ''} {p.modalidadTarjeta ? `(${p.modalidadTarjeta === 'DEBITO' ? 'DÉBITO' : 'CRÉDITO'})` : ''}</p>
                         {p.id && (
                           <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            CONFIRMADO
+                            Confirmado
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-slate-500 capitalize">{p.nroOperacion ? `Operación: ${p.nroOperacion}` : 'Sin referencia'}</p>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="font-bold text-[#052a79] text-lg">S/ {parseFloat(p.importe).toFixed(2)}</span>
+                      <span className="font-bold text-fg-azul text-lg">S/ {parseFloat(p.importe).toFixed(2)}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -486,8 +487,8 @@ export function PagoStep({
 
         {/* PANEL DERECHO: RESUMEN */}
         <div className="lg:col-span-1">
-          <div className={`sticky top-6 rounded-2xl border-2 border-[#052a79]/10 bg-[#f4f9ff] ${compact ? 'p-4' : 'p-6'}`}>
-            <h4 className={`font-bold text-[#052a79] capitalize tracking-wider ${compact ? 'mb-4' : 'mb-6'}`}>Resumen de Cuenta</h4>
+          <div className={`sticky top-6 rounded-2xl border-2 border-fg-azul/10 bg-fg-superficie ${compact ? 'p-4' : 'p-6'}`}>
+            <h4 className={`font-bold text-fg-azul capitalize tracking-wider ${compact ? 'mb-4' : 'mb-6'}`}>Resumen de Cuenta</h4>
             
             <div className={compact ? 'space-y-3' : 'space-y-4'}>
               <div className="flex justify-between items-center"><span className="text-slate-500 font-semibold">{labelTarifaOriginal}</span><span className="font-bold text-slate-700">S/ {tarifaOriginal.toFixed(2)}</span></div>
@@ -514,7 +515,7 @@ export function PagoStep({
                   </div>
                   <div className="flex justify-between items-center text-amber-900 font-semibold text-xs">
                     <span>Responsable del depósito:</span>
-                    <span className="font-bold">EMPRESA</span>
+                    <span className="font-bold">Empresa</span>
                   </div>
                   <div className="flex justify-between items-center border-t border-amber-200/60 pt-1">
                     <span className="text-slate-700 font-bold text-xs">{condicionPago === 'CREDITO' ? 'Neto a financiar:' : 'Total a cobrar en caja:'}</span>
@@ -523,18 +524,18 @@ export function PagoStep({
                 </div>
               )}
               {condicionPago === 'CREDITO' ? descuentoVisual > 0 ? (
-                <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                <Alert tipo="aviso">
                   Total a financiar pendiente de corrección: retire el descuento desde CONTADO.
-                </p>
+                </Alert>
               ) : pagosAgregados.length === 0 ? (
                 <div className="flex justify-between items-center border-t border-slate-200 pt-3">
                   <span className="text-slate-600 font-bold text-sm">Total a financiar:</span>
-                  <span className="text-[#052a79] font-black text-2xl">S/ {totalExigible.toFixed(2)}</span>
+                  <span className="text-fg-azul font-black text-2xl">S/ {totalExigible.toFixed(2)}</span>
                 </div>
               ) : (
-                <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                <Alert tipo="aviso">
                   Crédito bloqueado: hay cobros previos por S/ {pagado.toFixed(2)}. No se eliminaron ni se contarán como cuotas.
-                </p>
+                </Alert>
               ) : <>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500 font-semibold">Pagado en caja:</span>
@@ -582,9 +583,9 @@ export function PagoStep({
               <p className="mt-2 text-[11px] text-slate-600">Cuenta Banco de la Nación: se usa la cuenta vinculada al RUC emisor en la configuración de NubeFact del ambiente activo.</p>
             )}
             {excesoPagado > 0.009 && (
-              <div role="alert" className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-xs font-semibold text-red-800">
+              <Alert tipo="error">
                 Pago registrado excede el total a cobrar en S/ {excesoPagado.toFixed(2)}. El pago existente se conserva; revise y regularice la inconsistencia antes de confirmar.
-              </div>
+              </Alert>
             )}
             {esCortesia ? (
               <div className={`${compact ? 'mt-4' : 'mt-6'} rounded-lg border border-emerald-300 bg-emerald-100 p-3 text-center text-xs font-bold text-emerald-800`}>

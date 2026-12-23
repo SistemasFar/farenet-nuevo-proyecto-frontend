@@ -62,7 +62,7 @@ describe('permisos de Correlativos en la gestión de perfiles', () => {
     expect(grupo.querySelectorAll('input')).toHaveLength(10);
     expect(grupo.textContent).not.toContain('FAREGAS_');
     expect(grupo.textContent).not.toContain('MENU_');
-    expect(host.querySelectorAll('input[type="checkbox"][class*="accent-[#052a79]"]').length).toBeGreaterThan(0);
+    expect(host.querySelectorAll('input[type="checkbox"][class*="accent-fg-azul"]').length).toBeGreaterThan(0);
     for (const texto of ['Ajustes, pérdidas', 'Compensar movimientos', 'Cerrar, anular', 'Activar sedes', 'Configurar hojas', 'Rectificar correlativos', 'Recibir alertas de stock']) {
       expect([...host.querySelectorAll('label')].filter((l) => l.textContent?.startsWith(texto)), texto).toHaveLength(1);
     }

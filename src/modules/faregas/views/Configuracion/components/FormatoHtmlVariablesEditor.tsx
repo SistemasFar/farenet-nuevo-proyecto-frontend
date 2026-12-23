@@ -298,14 +298,14 @@ export default function FormatoHtmlVariablesEditor({ formato, version, onBack, o
           <button type="button" onClick={onBack} className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900"><ArrowLeft size={18} /> Volver</button>
           <div className="h-6 w-px bg-slate-300" />
           <div className="min-w-0">
-            <h2 className="truncate text-base font-bold text-[#052A79]">Diseñador de certificado · {formato.nombre}</h2>
+            <h2 className="truncate text-base font-bold text-fg-azul">Diseñador de certificado · {formato.nombre}</h2>
             <p className="text-xs text-slate-500">Versión {version.version} · {version.estado} · {version.motor}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {!editable && <span className="rounded bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">SOLO LECTURA</span>}
+          {!editable && <span className="rounded bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Solo lectura</span>}
           {canCreateEditableHtmlDraft(version, formato.es_protegido) && onOpenVersion && (
-            <button type="button" disabled={creatingDraft} onClick={() => void createEditableDraft()} className="flex items-center gap-2 rounded bg-[#052A79] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <button type="button" disabled={creatingDraft} onClick={() => void createEditableDraft()} className="flex items-center gap-2 rounded bg-fg-azul px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
               <PencilLine size={16} /> {creatingDraft ? 'Creando borrador…' : 'Editar en borrador'}
             </button>
           )}
@@ -457,7 +457,7 @@ export default function FormatoHtmlVariablesEditor({ formato, version, onBack, o
         <div className="fg-modal fixed inset-0 z-[70]">
           <div className="fg-modal-panel max-w-xl">
             <header className="fg-modal-cabecera">
-              <h3 className="text-lg font-bold text-[#052A79]">Asignar variable</h3>
+              <h3 className="text-lg font-bold text-fg-azul">Asignar variable</h3>
               <p className="mt-1 text-sm text-slate-600">Selecciona la variable que reemplazará el texto marcado o que se insertará en la posición del cursor.</p>
             </header>
             <div className="border-b p-4">
@@ -494,7 +494,7 @@ export default function FormatoHtmlVariablesEditor({ formato, version, onBack, o
                       placeholder="Ejemplo: Nombre del inspector"
                       className="min-w-0 flex-1 rounded border border-blue-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-600"
                     />
-                    <button type="button" onMouseDown={(event) => { event.preventDefault(); createAndAssignCustomVariable(); }} className="rounded bg-[#052A79] px-4 py-2 text-sm font-bold text-white">Crear</button>
+                    <button type="button" onMouseDown={(event) => { event.preventDefault(); createAndAssignCustomVariable(); }} className="rounded bg-fg-azul px-4 py-2 text-sm font-bold text-white">Crear</button>
                   </div>
                   {customVariableName.trim() && createCustomCertificateVariable(customVariableName) && (
                     <p className="mt-2 font-mono text-xs text-blue-700">Se insertará: {'{{'}{createCustomCertificateVariable(customVariableName)?.key}{'}}'}</p>
@@ -541,7 +541,7 @@ export default function FormatoHtmlVariablesEditor({ formato, version, onBack, o
         </div>
       )}
 
-      {tableDialog && <div className="fg-modal fixed inset-0 z-[70]"><div className="fg-modal-panel fg-modal-panel--relleno max-w-sm"><div className="fg-modal-cabecera"><h3>Insertar tabla</h3></div><div className="mt-4 grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-slate-700">Filas<input type="number" min={1} max={20} value={tableRows} onChange={(event) => setTableRows(limiteTabla(Number(event.target.value)))} className="mt-1 w-full rounded border px-3 py-2" /></label><label className="text-sm font-semibold text-slate-700">Columnas<input type="number" min={1} max={20} value={tableColumns} onChange={(event) => setTableColumns(limiteTabla(Number(event.target.value)))} className="mt-1 w-full rounded border px-3 py-2" /></label></div><div className="fg-modal-pie"><button type="button" onClick={() => setTableDialog(false)} className="rounded border px-4 py-2 text-sm">Cancelar</button><button type="button" onClick={insertTable} className="rounded bg-[#052A79] px-4 py-2 text-sm font-bold text-white">Insertar</button></div></div></div>}
+      {tableDialog && <div className="fg-modal fixed inset-0 z-[70]"><div className="fg-modal-panel fg-modal-panel--relleno max-w-sm"><div className="fg-modal-cabecera"><h3>Insertar tabla</h3></div><div className="mt-4 grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-slate-700">Filas<input type="number" min={1} max={20} value={tableRows} onChange={(event) => setTableRows(limiteTabla(Number(event.target.value)))} className="mt-1 w-full rounded border px-3 py-2" /></label><label className="text-sm font-semibold text-slate-700">Columnas<input type="number" min={1} max={20} value={tableColumns} onChange={(event) => setTableColumns(limiteTabla(Number(event.target.value)))} className="mt-1 w-full rounded border px-3 py-2" /></label></div><div className="fg-modal-pie"><button type="button" onClick={() => setTableDialog(false)} className="rounded border px-4 py-2 text-sm">Cancelar</button><button type="button" onClick={insertTable} className="rounded bg-fg-azul px-4 py-2 text-sm font-bold text-white">Insertar</button></div></div></div>}
 
       {previewHtml !== null && <div className="fg-modal fixed inset-0 z-[80]"><div className="fg-modal-panel fg-modal-panel--documento max-w-5xl"><header className="flex items-center justify-between border-b bg-slate-100 p-3"><div><h3 className="font-bold text-slate-800">Previsualización guardada</h3><p className="text-xs text-slate-500">Valores de demostración, sin controles del diseñador.</p></div><button type="button" onClick={() => setPreviewHtml(null)} className="rounded bg-red-600 px-4 py-1.5 text-sm font-bold text-white">Cerrar</button></header><div className="flex flex-1 justify-center overflow-auto bg-slate-200 p-4"><iframe title="Previsualización del certificado" srcDoc={previewHtml} sandbox="allow-same-origin" className="min-h-[297mm] w-[210mm] border-0 bg-white shadow-xl" /></div></div></div>}
     </div>

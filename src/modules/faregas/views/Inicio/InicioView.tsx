@@ -1,4 +1,3 @@
-import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { faregasCertificadosApi } from '../../services/faregas-certificados.api';
 
@@ -6,7 +5,6 @@ import { useNavigate, useOutletContext } from 'react-router-dom';
 import type { MainLayoutContext } from '../Dashboard/MainLayout';
 import type { FacturacionFaregas } from '../../types/faregas-api';
 import Swal from 'sweetalert2';
-import { FileText, FileEdit, Eye, Ban, RefreshCw, ClipboardX } from 'lucide-react';
 import { nombreTipoCertificadoPanel } from './tipo-certificado-panel';
 import { abrirPdfFaregas, abrirPdfNotaCreditoNubefact, abrirPdfNubefact } from '../../services/faregas-comprobante-visor.service';
 import { AvisoNumeroConsultado } from '../components/AvisoReemplazos';
@@ -15,12 +13,15 @@ import { DuplicadoCertificadoModal } from './DuplicadoCertificadoModal';
 import { SolicitudOperacionModal } from './SolicitudOperacionModal';
 import { NotaCreditoModal } from './NotaCreditoModal';
 import { SolicitudNotaCreditoModal } from './SolicitudNotaCreditoModal';
-import {
-  estadoCertificadoPanel,
-  estadoComprobantePanel,
-} from '../../utils/documentos-electronicos';
+import { estadoCertificadoPanel, estadoComprobantePanel } from '../../utils/documentos-electronicos';
 import { fechaFiscalEsAnteriorALima, fechaFiscalEsHoyLima, milisegundosHastaMedianocheLima, obtenerFechaHoyLima, parsearFechaFiscal } from '../../utils/fecha-fiscal-dia';
 import { resolverFechaEvaluacionNotaCreditoPanel, usaFechaSimuladaNotaCreditoDG41000444 } from './nota-credito-simulacion';
+import { IconButton } from '../../components/ui/IconButton';
+import { ClipboardList, Copy, Plus, Search } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { MetricCard } from '../../components/ui/MetricCard';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { StatusBadge, type TonoEstado } from '../../components/ui/StatusBadge';
 
 interface FiltrosPanel { busqueda: string; estado: string; fechaDesde: string; fechaHasta: string; }
 
@@ -127,48 +128,19 @@ const formatearDocumento = (tipo?: string | null, numero?: string | null): strin
   return tipoDocumento === '-' ? documento : `${tipoDocumento}: ${documento}`;
 };
 
-const obtenerClaseBadge = (valor?: string | null): string => {
-
+const tonoEstado = (valor?: string | null): TonoEstado => {
   const estado = normalizarTexto(valor).toUpperCase();
-
-  if (
-    estado.includes('FINALIZADO') ||
-    estado.includes('APROBADO') ||
-    estado.includes('VIGENTE')
-  ) {
-    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  }
-
-  if (
-    estado.includes('ANULADO') ||
-    estado.includes('DESAPROBADO') ||
-    estado.includes('VENCIDO') ||
-    estado.includes('INACTIVO')
-  ) {
-    return 'bg-red-50 text-red-700 border-red-200';
-  }
-
-  if (
-    estado.includes('PROCESO') ||
-    estado.includes('PENDIENTE') ||
-    estado.includes('NUEVO')
-  ) {
-    return 'bg-amber-50 text-amber-700 border-amber-200';
-  }
-
-  return 'bg-slate-50 text-slate-700 border-slate-200';
+  const tiene = (...partes: string[]) => partes.some((parte) => estado.includes(parte));
+  if (tiene('ANULAD', 'DESAPROBADO', 'VENCIDO', 'INACTIVO', 'RECHAZAD', 'ERROR')) return 'error';
+  if (tiene('PROCESO', 'PENDIENTE', 'NUEVO', 'INCERT')) return 'aviso';
+  if (tiene('CRÉDITO', 'CREDITO')) return 'nc';
+  if (tiene('FINALIZADO', 'APROBADO', 'VIGENTE', 'EMITIDO', 'ACEPTAD')) return 'exito';
+  return 'neutro';
 };
 
 function BadgeEstado({ value }: { value?: string | null }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold capitalize tracking-wide ${obtenerClaseBadge(
-        value
-      )}`}
-    >
-      {normalizarTexto(value)?.toLowerCase()}
-    </span>
-  );
+  const texto = normalizarTexto(value)?.toLowerCase();
+  return <StatusBadge tono={tonoEstado(value)}>{texto && texto.charAt(0).toUpperCase() + texto.slice(1)}</StatusBadge>;
 }
 
 const PASO_PANEL: Record<string, string> = {
@@ -636,7 +608,7 @@ export function InicioView() {
         icon: 'info',
         title: 'Comprobante no disponible',
         text: 'Todavía no está disponible el PDF oficial de NubeFact para este comprobante.',
-        confirmButtonColor: '#052A79',
+        confirmButtonColor: '#07358F',
       });
       return null;
     }
@@ -650,7 +622,7 @@ export function InicioView() {
         icon: 'info',
         title: 'Acción no disponible',
         text: 'En PRODUCCIÓN se requiere aceptación de SUNAT. En DEMO se requiere que NubeFact haya generado el comprobante y sus archivos.',
-        confirmButtonColor: '#052A79',
+        confirmButtonColor: '#07358F',
       });
       return null;
     }
@@ -729,7 +701,7 @@ export function InicioView() {
         icon: 'info',
         title: 'Estado actualizado',
         text: 'Se consultó la solicitud en NubeFact. El panel muestra ahora el último estado informado.',
-        confirmButtonColor: '#052A79',
+        confirmButtonColor: '#07358F',
       });
     } catch (err) {
       await Swal.fire('No se pudo consultar', err instanceof Error ? err.message : 'No se pudo actualizar la anulación.', 'error');
@@ -788,10 +760,7 @@ export function InicioView() {
 
   return (
     <div className="space-y-4 pb-8">
-      <div>
-        <FaregasTitle className="text-gray-800">Panel principal de operación</FaregasTitle>
-        <p className="text-sm text-gray-500">Nuevos registros de certificados</p>
-      </div>
+      <PageHeader titulo="Panel principal de operación" descripcion="Nuevos registros de certificados" />
 
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
@@ -800,7 +769,7 @@ export function InicioView() {
             value={filtros.busqueda}
             onChange={(e) => handleFiltroChange('busqueda', e.target.value)}
             placeholder="Buscar por placa, N° de certificado, propietario o cliente facturado"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79] md:col-span-2"
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul md:col-span-2"
           />
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-gray-500">Desde</span>
@@ -809,7 +778,7 @@ export function InicioView() {
               value={filtros.fechaDesde}
               max={filtros.fechaHasta || undefined}
               onChange={(e) => handleFiltroChange('fechaDesde', e.target.value)}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79]"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul"
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -819,26 +788,16 @@ export function InicioView() {
               value={filtros.fechaHasta}
               min={filtros.fechaDesde || undefined}
               onChange={(e) => handleFiltroChange('fechaHasta', e.target.value)}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79]"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul"
             />
           </label>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <button
-              type="button"
+            <Button icono={Search}
               onClick={aplicarFiltros}
-              disabled={loading || !puedeConsultar}
-              className="rounded-lg bg-[#052A79] px-6 py-2 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Buscar
-            </button>
-            <button
-              type="button"
+              disabled={loading || !puedeConsultar}>Buscar</Button>
+            <Button variante="neutro"
               onClick={limpiarFiltros}
-              disabled={loading}
-              className="rounded-lg border border-gray-300 bg-white px-6 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-            >
-              Limpiar
-            </button>
+              disabled={loading}>Limpiar</Button>
           </div>
         </div>
       </div>
@@ -846,30 +805,11 @@ export function InicioView() {
       <AvisoNumeroConsultado busqueda={filtros.busqueda} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
-        <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold text-gray-500">
-            Total registros
-          </p>
-          <p className="text-lg font-bold text-gray-800">{total}</p>
-        </div>
+        <MetricCard titulo="Total registros" valor={total} />
 
-        <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold text-gray-500">
-            Página actual
-          </p>
-          <p className="text-lg font-bold text-gray-800">
-            {page} / {totalPages || 1}
-          </p>
-        </div>
+        <MetricCard titulo="Página actual" valor={<>{page} / {totalPages || 1}</>} />
 
-        <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold text-gray-500">
-            Mostrando
-          </p>
-          <p className="text-lg font-bold text-gray-800">
-            {registroInicio}-{registroFin}
-          </p>
-        </div>
+        <MetricCard titulo="Mostrando" valor={<>{registroInicio}-{registroFin}</>} />
 
         <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <p className="mb-1 text-xs font-semibold text-gray-500">
@@ -879,7 +819,7 @@ export function InicioView() {
             value={pageSize}
             onChange={(e) => cambiarPageSize(Number(e.target.value))}
             disabled={loading}
-            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 outline-none focus:border-[#052A79]"
+            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 outline-none focus:border-fg-azul"
           >
             <option value={10}>10</option>
             <option value={20}>20</option>
@@ -896,7 +836,7 @@ export function InicioView() {
             value={filtros.estado}
             onChange={(e) => handleFiltroChange('estado', e.target.value)}
             disabled={loading}
-            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 outline-none focus:border-[#052A79]"
+            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 outline-none focus:border-fg-azul"
           >
             <option value="TODOS">Todos los estados</option>
             <option value="BORRADOR">Borrador</option>
@@ -917,60 +857,45 @@ export function InicioView() {
           <h2 className="faregas-titulo-seccion text-gray-700">Operaciones recientes</h2>
           <div className="flex flex-wrap justify-end gap-2">
             {puedeVerSolicitudes && (
-              <button
-                type="button"
-                onClick={() => navigate('/faregas/auditoria/solicitudes')}
-                className="rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-[#052A79] hover:bg-blue-100"
-              >
-                Solicitudes para revisión
-              </button>
+              <Button variante="secundario" icono={ClipboardList}
+                onClick={() => navigate('/faregas/auditoria/solicitudes')}>Solicitudes para revisión</Button>
             )}
-            <button
-              type="button"
-              onClick={() => setMostrarDuplicado(true)}
-              className="rounded-lg border border-amber-500 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100"
-            >
-              + Nuevo Duplicado
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/faregas/certificados/nuevo')}
-              className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900"
-            >
-              + Nuevo Certificado
-            </button>
+            <Button variante="destacado" icono={Copy}
+              onClick={() => setMostrarDuplicado(true)}>Nuevo duplicado</Button>
+            <Button icono={Plus}
+              onClick={() => navigate('/faregas/certificados/nuevo')}>Nuevo certificado</Button>
           </div>
         </div>
 
         <div className="flex-1 overflow-x-auto">
-          <table className="hidden md:table min-w-[1400px] w-full border-collapse text-sm">
+          <table className="hidden md:table min-w-[1180px] w-full border-collapse text-sm">
             <thead className="bg-gray-50 text-xs font-semibold capitalize text-gray-500">
               <tr>
-                <th className="px-4 py-3 text-left">
+                <th className="px-3 py-3 text-left">
                   N° Certificado
                 </th>
-                <th className="px-4 py-3 text-left">
+                <th className="px-3 py-3 text-left">
                   Fecha de emisión / creación
                 </th>
-                <th className="px-4 py-3 text-left">
+                <th className="px-3 py-3 text-left">
                   Placa
                 </th>
-                <th className="px-4 py-3 text-left">
+                <th className="px-3 py-3 text-left">
                   Propietario
                 </th>
-                <th className="px-4 py-3 text-left">
+                <th className="px-3 py-3 text-left">
                   Facturado a
                 </th>
-                <th className="px-4 py-3 text-left">
+                <th className="px-3 py-3 text-left">
                   Tipo de Certificado
                 </th>
-                <th className="px-4 py-3 text-left">
+                <th className="px-3 py-3 text-left">
                   Estado comprobante
                 </th>
-                <th className="px-4 py-3 text-left">
+                <th className="px-3 py-3 text-left">
                   Estado certificado
                 </th>
-                <th className="px-4 py-3 text-center">
+                <th className="sticky right-0 border-l border-gray-200 bg-gray-50 px-3 py-3 text-center">
                   Acción
                 </th>
               </tr>
@@ -1028,7 +953,7 @@ export function InicioView() {
                   return (
                     <tr
                       key={ins.id}
-                      className="cursor-pointer text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#052A79]"
+                      className="cursor-pointer text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-fg-azul"
                       onClick={() => abrirRegistro(ins)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' && event.target === event.currentTarget) {
@@ -1039,7 +964,7 @@ export function InicioView() {
                       role="link"
                       aria-label={certificadoEditable ? `Continuar borrador ${ins.id}` : `Consultar registro ${ins.id} en solo lectura`}
                     >
-                      <td className={`px-4 py-3 font-semibold whitespace-nowrap text-blue-700`}>
+                      <td className={`px-3 py-3 font-semibold whitespace-nowrap text-blue-700`}>
                         {tieneCertificadoDefinitivo(ins) ? (
                           <>
                             {ins.numeroCertificado}
@@ -1053,7 +978,7 @@ export function InicioView() {
                         )}
                         <EtiquetasEsquela item={ins} onAbrir={abrirCertificadoRelacionado} />
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-slate-500" title={ins.estado === 'EMITIDO' ? 'Fecha y hora de emisión del certificado' : 'Fecha de creación del registro'}>
+                      <td className="px-3 py-3 whitespace-nowrap text-slate-500" title={ins.estado === 'EMITIDO' ? 'Fecha y hora de emisión del certificado' : 'Fecha de creación del registro'}>
                         {ins.estado === 'EMITIDO' ? (
                           ins.fechaHoraEmision ? (
                             formatearFechaHoraLima(ins.fechaHoraEmision)
@@ -1072,10 +997,10 @@ export function InicioView() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-bold whitespace-nowrap">
+                      <td className="px-3 py-3 font-bold whitespace-nowrap">
                         {normalizarTexto(ins.placa)}
                       </td>
-                      <td className="px-4 py-3 min-w-[220px]">
+                      <td className="px-3 py-3 min-w-[170px]">
                         <span className="block font-semibold text-slate-800">
                           {normalizarTexto(ins.propietarioNombre || ins.clienteNombre)}
                         </span>
@@ -1083,7 +1008,7 @@ export function InicioView() {
                           {formatearDocumento(ins.propietarioTipoDocumento, ins.propietarioDocumento || ins.clienteDocumento)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 min-w-[240px]">
+                      <td className="px-3 py-3 min-w-[170px]">
                         <span className="block font-semibold text-slate-800">
                           {normalizarTexto(ins.facturacionNombre)}
                         </span>
@@ -1091,69 +1016,53 @@ export function InicioView() {
                           {formatearDocumento(ins.facturacionTipoDocumento, ins.facturacionDocumento)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 min-w-[180px]">
+                      <td className="px-3 py-3 min-w-[150px]">
                         {nombreTipoCertificadoPanel(ins)}
                       </td>
 
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <BadgeEstado value={estadoComprobantePanel(ins)} />
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <BadgeEstado value={estadoCertificadoPanel(ins)} />
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-center align-middle" onClick={(event) => event.stopPropagation()}>
+                      <td className="sticky right-0 min-w-[180px] border-l border-gray-200 bg-white px-3 py-3 whitespace-nowrap text-center align-middle" onClick={(event) => event.stopPropagation()}>
                         <div className="flex h-full flex-wrap items-center justify-center gap-1.5">
                           {notaCreditoExiste(ins) && (
                             <BadgeEstado value={ins.estadoNotaCredito} />
                           )}
                           {notaCreditoBloquea && (
-                            <button
-                              type="button"
+                            <IconButton accion="anular"
                               disabled
-                              title="Nota de crédito registrada: operaciones fiscales bloqueadas para este comprobante"
-                              className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-slate-400"
-                            ><Ban size={16} /></button>
+                              title="Nota de crédito registrada: operaciones fiscales bloqueadas para este comprobante" />
                           )}
                           {puedeVerComprobante && (
-                            <button
-                              type="button"
+                            <IconButton accion="documento"
                               disabled={accionEnProceso === ins.id}
                               onClick={() => void verComprobante(ins.id)}
                               title="Ver PDF fiscal original de NubeFact"
-                              aria-label="Ver PDF fiscal original de NubeFact"
-                              className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[#052A79] hover:bg-blue-100 disabled:opacity-50"
-                            ><FileText size={16} /></button>
+                              aria-label="Ver PDF fiscal original de NubeFact" />
                           )}
                           {puedeVerNotaCredito && ins.notaCreditoId && (
-                            <button
-                              type="button"
+                            <IconButton accion="verNotaCredito"
                               disabled={accionEnProceso === ins.id}
                               onClick={() => void verNotaCredito(ins.id, Number(ins.notaCreditoId))}
                               title="Ver / Descargar nota de crédito"
-                              aria-label={`Ver / Descargar nota de crédito ${ins.nroNotaCredito || ''}`.trim()}
-                              className="rounded-md border border-orange-300 bg-orange-50 px-2.5 py-1.5 text-orange-700 hover:bg-orange-100 disabled:opacity-50"
-                            ><FileText size={16} /></button>
+                              aria-label={`Ver / Descargar nota de crédito ${ins.nroNotaCredito || ''}`.trim()} />
                           )}
                           {!solicitudCompletada && anulacionPendiente && ins.anulacionId && (
-                            <button
-                              type="button"
+                            <IconButton accion="actualizar" girando={accionEnProceso === ins.id}
                               disabled={accionEnProceso === ins.id}
                               onClick={() => void consultarAnulacion(ins.id, Number(ins.anulacionId))}
-                              title="Consultar estado de anulación"
-                              className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-amber-700 hover:bg-amber-100 disabled:opacity-50"
-                            ><RefreshCw size={16} className={accionEnProceso === ins.id ? 'animate-spin' : ''} /></button>
+                              title="Consultar estado de anulación" />
                           )}
                           {!solicitudCompletada && accionesCongeladas && !solicitudActiva && (
-                            <button
-                              type="button"
+                            <IconButton accion="anular"
                               disabled
-                              title="Anulación en revisión: las acciones tributarias están bloqueadas"
-                              className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-slate-400"
-                            ><Ban size={16} /></button>
+                              title="Anulación en revisión: las acciones tributarias están bloqueadas" />
                           )}
                           {!solicitudCompletada && puedeCrearNota && (
-                            <button
-                              type="button"
+                            <IconButton accion="solicitarNotaCredito"
                               disabled={accionEnProceso === ins.id}
                               onClick={() => void abrirNotaCreditoDesdePanel(
                                 ins,
@@ -1164,45 +1073,28 @@ export function InicioView() {
                               )}
                               title={certificadoAnulacionBloqueadaPorImporte(ins)
                                 ? 'Solo corrección: no se pudo determinar el importe final del certificado'
-                                : 'Crear nota de crédito'}
-                              className="rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-[#052A79] hover:bg-violet-100 disabled:opacity-50"
-                            ><FileEdit size={16} /></button>
+                                : 'Crear nota de crédito'} />
                           )}
                           {!solicitudCompletada && !solicitudActiva && anulacionBloqueadaPorImporte && (
-                            <button
-                              type="button"
+                            <IconButton accion="anular"
                               disabled
-                              title={mensajeBloqueoAnulacionCertificado(ins)}
-                              className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-slate-400"
-                            ><Ban size={16} /></button>
+                              title={mensajeBloqueoAnulacionCertificado(ins)} />
                           )}
                           {!solicitudCompletada && puedeSolicitar && (
-                            <button
-                              type="button"
+                            <IconButton accion="anular"
                               onClick={() => solicitarAnulacionTotal(ins)}
-                              title="Solicitar anulación total — requiere autorización de un usuario con permiso para aprobar"
-                              className="rounded-md border border-red-300 bg-red-50 px-2.5 py-1.5 text-red-700 hover:bg-red-100"
-                            ><ClipboardX size={16} /></button>
+                              title="Solicitar anulación total — requiere autorización de un usuario con permiso para aprobar" />
                           )}
                           {!solicitudCompletada && solicitudActiva && ins.solicitudOperacionId && (
-                            <button
-                              type="button"
+                            <IconButton accion="solicitud"
                               disabled={accionEnProceso === ins.id}
                               onClick={() => abrirSolicitudExistente(ins)}
-                              title="Abrir solicitud de anulación existente"
-                              className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100 disabled:opacity-50"
-                            >
-                              <ClipboardX size={16} />
-                              {etiquetaSolicitudOperacionPanel(ins)}
-                            </button>
+                              title="Abrir solicitud de anulación existente">{etiquetaSolicitudOperacionPanel(ins)}</IconButton>
                           )}
                           {!solicitudCompletada && accionesCongeladas && tienePermisoNotaCredito && !certificadoImporteFinalCero(ins) && (
-                            <button
-                              type="button"
+                            <IconButton accion="solicitarNotaCredito"
                               disabled
-                              title="No se puede crear una nota mientras la anulación esté activa"
-                              className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-slate-400"
-                            ><FileEdit size={16} /></button>
+                              title="No se puede crear una nota mientras la anulación esté activa" />
                           )}
                         </div>
                         {motivoAccionFiscal && <p className="mt-1 max-w-[220px] whitespace-normal text-left text-[10px] text-slate-500">{motivoAccionFiscal}</p>}
@@ -1248,7 +1140,7 @@ export function InicioView() {
               return (
                 <div
                   key={ins.id}
-                  className="cursor-pointer flex flex-col gap-3 bg-white p-4 focus-visible:outline-2 focus-visible:outline-[#052A79]"
+                  className="cursor-pointer flex flex-col gap-3 bg-white p-4 focus-visible:outline-2 focus-visible:outline-fg-azul"
                   onClick={() => abrirRegistro(ins)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && event.target === event.currentTarget) {
@@ -1322,55 +1214,41 @@ export function InicioView() {
                   {((!certificadoEditable && !solicitudCompletada) || puedeVerComprobante || puedeVerComprobanteFaregas || puedeVerNotaCredito) && (
                     <div className="pt-3 flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>
                       {!certificadoEditable && !solicitudCompletada && (
-                        <button
-                          type="button"
+                        <IconButton title="Ver historial" accion="historial"
                           onClick={() => abrirRegistro(ins)}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm font-semibold text-[#052A79] transition-colors hover:bg-blue-100"
-                        >
-                          <Eye size={16} /> Ver historial
-                        </button>
+                          className="flex-1">Ver historial</IconButton>
                       )}
                       {puedeVerComprobante && (
-                        <button
-                          type="button"
+                        <IconButton title="PDF NubeFact" accion="documento"
                           disabled={accionEnProceso === ins.id}
                           onClick={() => void verComprobante(ins.id)}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-[#052A79] hover:bg-blue-100 disabled:opacity-50"
-                        ><FileText size={16} /> PDF NubeFact</button>
+                          className="flex-1">PDF NubeFact</IconButton>
                       )}
                       {puedeVerComprobanteFaregas && (
-                        <button
-                          type="button"
+                        <IconButton title="PDF comercial FAREGAS" accion="documento"
                           disabled={accionEnProceso === ins.id}
-                          onClick={() => void verComprobanteFaregas(ins.id)}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-md border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-800 hover:bg-cyan-100 disabled:opacity-50"
-                        ><FileText size={16} /> PDF comercial FAREGAS</button>
+                          onClick={() => void verComprobanteFaregas(ins.id)} className="flex-1">PDF comercial FAREGAS</IconButton>
                       )}
                       {puedeVerNotaCredito && ins.notaCreditoId && (
-                        <button
-                          type="button"
+                        <IconButton accion="verNotaCredito"
                           disabled={accionEnProceso === ins.id}
                           onClick={() => void verNotaCredito(ins.id, Number(ins.notaCreditoId))}
                           title="Ver / Descargar nota de crédito"
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-md border border-orange-300 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-100 disabled:opacity-50"
-                        ><FileText size={16} /> Nota de crédito</button>
+                          className="flex-1">Nota de crédito</IconButton>
                       )}
                     </div>
                   )}
                   {!solicitudCompletada && (puedeSolicitarNotaCreditoPanel(ins) || puedeCrearNotaCredito || accionesCongeladas || puedeSolicitar || motivoAccionFiscal || (anulacionBloqueadaPorImporte && !solicitudActiva)) && (
                     <div className="flex flex-wrap gap-2" onClick={(event) => event.stopPropagation()}>
                       {anulacionPendiente && ins.anulacionId && (
-                        <button
-                          type="button"
+                        <IconButton title="Consultar anulación" accion="actualizar" girando={accionEnProceso === ins.id}
                           disabled={accionEnProceso === ins.id}
                           onClick={() => void consultarAnulacion(ins.id, Number(ins.anulacionId))}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-                        ><RefreshCw size={16} className={accionEnProceso === ins.id ? 'animate-spin' : ''} /> Consultar anulación</button>
+                          className="flex-1">Consultar anulación</IconButton>
                       )}
-                      {puedeSolicitarNotaCreditoPanel(ins) && <button type="button" onClick={() => setNotaSolicitadaId(ins.id)} className="rounded-md border border-violet-200 px-3 py-2 text-sm text-violet-800">Solicitar nota de crédito</button>}
+                      {puedeSolicitarNotaCreditoPanel(ins) && <IconButton title="Solicitar nota de crédito" accion="solicitarNotaCredito" onClick={() => setNotaSolicitadaId(ins.id)} className="flex-1">Solicitar nota de crédito</IconButton>}
                       {puedeCrearNotaCredito && (
-                        <button
-                          type="button"
+                        <IconButton title="Nota de Crédito" accion="solicitarNotaCredito"
                           disabled={accionEnProceso === ins.id}
                           onClick={() => void abrirNotaCreditoDesdePanel(
                                 ins,
@@ -1379,8 +1257,7 @@ export function InicioView() {
                                   ? mensajeBloqueoAnulacionCertificado(ins)
                                   : undefined
                               )}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-md border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50"
-                        ><FileEdit size={16} /> Nota de Crédito</button>
+                          className="flex-1">Nota de Crédito</IconButton>
                       )}
                       {anulacionBloqueadaPorImporte && !solicitudActiva && (
                         <button
@@ -1391,22 +1268,16 @@ export function InicioView() {
                         >{ins.anulacionImporteNoDeterminable === true ? 'Anulación no disponible' : 'Anulación no disponible · S/ 0.00'}</button>
                       )}
                       {puedeSolicitar && (
-                        <button
-                          type="button"
+                        <IconButton accion="anular"
                           onClick={() => solicitarAnulacionTotal(ins)}
                           title="Solicitar anulación total — requiere autorización de un usuario con permiso para aprobar"
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
-                        ><ClipboardX size={16} /> Solicitar anulación total</button>
+                          className="flex-1">Solicitar anulación total</IconButton>
                       )}
                       {solicitudActiva && ins.solicitudOperacionId && (
-                        <button
-                          type="button"
+                        <IconButton title="Abrir la solicitud" accion="solicitud"
                           disabled={accionEnProceso === ins.id}
                           onClick={() => abrirSolicitudExistente(ins)}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-                        >
-                          <ClipboardX size={16} /> {etiquetaSolicitudOperacionPanel(ins)}
-                        </button>
+                          className="flex-1">{etiquetaSolicitudOperacionPanel(ins)}</IconButton>
                       )}
                       {!solicitudActiva && accionesCongeladas && !solicitudCompletada && (
                         <button type="button" disabled className="flex-1 rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-400">

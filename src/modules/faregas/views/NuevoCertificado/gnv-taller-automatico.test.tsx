@@ -50,10 +50,10 @@ describe('taller GNV automático por sede', () => {
     expect(html).not.toContain('TALLER AUTORIZADO');
     expect(html).not.toContain('tallerAutorizadoId');
     if (modalidad === 'ANUAL') {
-      expect(html).toContain('VIGENCIA HASTA');
+      expect(html).toContain('Vigencia hasta');
       expect(html.match(/MARCAR LOS 8 COMO CUMPLE/g)).toHaveLength(1);
     } else {
-      expect(html).not.toContain('VIGENCIA HASTA');
+      expect(html).not.toContain('Vigencia hasta');
       expect(html).not.toContain('MARCAR LOS 8 COMO CUMPLE');
     }
     expect(html).not.toContain('gnv-verif-');
@@ -119,8 +119,8 @@ describe('taller GNV automático por sede', () => {
     );
     expect(html).not.toContain('1. ANTES DE LA CONVERSIÓN');
     expect(html).not.toContain('2. DESPUÉS DE LA CONVERSIÓN');
-    expect(html).toContain('C. CAMBIO REALIZADO EN LA CONVERSIÓN GNV');
-    expect(html).toContain('BI - COMBUSTIBLE GNV');
+    expect(html).toContain('C. Cambio realizado en la conversión GNV');
+    expect(html).toContain('BI - Combustible GNV');
     expect(html).toContain('El nuevo peso neto debe ser diferente al peso original.');
   });
 

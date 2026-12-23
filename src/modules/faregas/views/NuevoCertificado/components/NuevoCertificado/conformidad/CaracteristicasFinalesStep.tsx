@@ -10,13 +10,13 @@ export function CaracteristicasFinalesStep({ formData, setFormData, onNext }: Ca
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-      <h3 className="text-sm font-black text-[#052a79] mb-4">Características Finales del Vehículo</h3>
+      <h3 className="text-sm font-black text-fg-azul mb-4">Características Finales del Vehículo</h3>
       
       <div className="bg-slate-50 border border-slate-100 p-6 rounded-xl mb-6">
         <div className="flex flex-col gap-1.5 mb-6">
           <label className="text-[10px] font-bold text-slate-500">Descripción de Características Finales *</label>
           <textarea
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-[#052a79] min-h-[150px]"
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-fg-azul min-h-[150px]"
             value={formData.caracteristicasFinales || ''}
             onChange={(e) => setFormData({ ...formData, caracteristicasFinales: e.target.value })}
             placeholder="Describa cómo quedará el vehículo finalmente..."
@@ -43,7 +43,7 @@ export function CaracteristicasFinalesStep({ formData, setFormData, onNext }: Ca
           disabled={!isFormValid}
           onClick={onNext}
           className={`px-8 py-3 rounded-xl font-black text-sm transition-all shadow-md
-            ${isFormValid ? 'bg-[#052a79] text-white hover:bg-blue-800' : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'}
+            ${isFormValid ? 'bg-fg-azul text-white hover:bg-blue-800' : 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'}
           `}
         >
           Siguiente Paso

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, PencilLine } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, SquarePen } from 'lucide-react';
 import Swal from 'sweetalert2';
 import type { TipoCertificadoFaregas } from '../../../../types/faregas';
 import type { FacturacionFaregas } from '../../../../types/faregas-api';
@@ -22,6 +22,7 @@ import {
   VerificacionStep,
   type VerificacionStepHandle,
 } from './VerificacionStep';
+import { Alert } from '../../../../components/ui/Alert';
 
 interface FacturacionEmisionStepProps {
   certificadoId?: number;
@@ -205,9 +206,9 @@ export function FacturacionEmisionStep({
           : 'La operación enviará el comprobante a Nubefact y, sólo si queda operativo, emitirá el certificado con su número definitivo.',
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: 'EMITIR AHORA',
-        cancelButtonText: 'CANCELAR',
-        confirmButtonColor: '#052a79',
+        confirmButtonText: 'Emitir ahora',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#07358F',
       });
       if (!confirmacion.isConfirmed || estaVencido()) return;
 
@@ -377,7 +378,7 @@ export function FacturacionEmisionStep({
     try {
       const confirmacion = await Swal.fire({ title: 'Emitir solo el certificado en DEMO',
         text: 'El certificado tendrá su número definitivo y el comprobante quedará pendiente de regularización.',
-        icon: 'warning', showCancelButton: true, confirmButtonText: 'EMITIR SOLO CERTIFICADO', cancelButtonText: 'Cancelar' });
+        icon: 'warning', showCancelButton: true, confirmButtonText: 'Emitir solo certificado', cancelButtonText: 'Cancelar' });
       if (!confirmacion.isConfirmed || estaVencido()) return;
       const { data } = await faregasCertificadosApi.emitirSoloCertificado(certificadoId);
       onEmisionExitosa?.();
@@ -409,7 +410,7 @@ export function FacturacionEmisionStep({
       <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] sm:grid-cols-3 lg:grid-cols-6">
           <div className="col-span-2 min-w-0 lg:col-span-1">
-            <div className="text-[9px] font-bold text-slate-500">CLIENTE</div>
+            <div className="text-[9px] font-bold text-slate-500">Cliente</div>
             <div className="mt-0.5 truncate font-black capitalize text-slate-800">
               {formFacturacion.razonSocialFac || 'SIN CLIENTE'}
             </div>
@@ -418,7 +419,7 @@ export function FacturacionEmisionStep({
             </div>
           </div>
           <div className="min-w-0">
-            <div className="text-[9px] font-bold text-slate-500">SERVICIO</div>
+            <div className="text-[9px] font-bold text-slate-500">Servicio</div>
             <div className="mt-0.5 truncate font-black text-slate-800">
               {formCaja.servicioCodigo || formCaja.tarifaCodigo || tipoCertificado || '—'}
             </div>
@@ -427,13 +428,13 @@ export function FacturacionEmisionStep({
             </div>
           </div>
           <div>
-            <div className="text-[9px] font-bold text-slate-500">PLACA</div>
-            <div className="mt-0.5 font-black uppercase text-[#052a79]">{formCaja.placa || '—'}</div>
+            <div className="text-[9px] font-bold text-slate-500">Placa</div>
+            <div className="mt-0.5 font-black uppercase text-fg-azul">{formCaja.placa || '—'}</div>
           </div>
           <div className="min-w-0">
-            <div className="text-[9px] font-bold text-slate-500">COMPROBANTE</div>
+            <div className="text-[9px] font-bold text-slate-500">Comprobante</div>
             <div className="mt-0.5 truncate font-black text-slate-800">
-              {facturacion?.nroComprobante || (formFacturacion.tipoDocFac ? 'SIN NÚMERO' : 'PENDIENTE')}
+              {facturacion?.nroComprobante || (formFacturacion.tipoDocFac ? 'Sin número' : 'Pendiente')}
             </div>
             {facturacion?.nroComprobante && (
               <div className="truncate text-[10px] font-semibold text-slate-500">
@@ -442,8 +443,8 @@ export function FacturacionEmisionStep({
             )}
           </div>
           <div>
-            <div className="text-[9px] font-bold text-slate-500">TOTAL</div>
-            <div className="mt-0.5 font-black text-[#052a79]">
+            <div className="text-[9px] font-bold text-slate-500">Total</div>
+            <div className="mt-0.5 font-black text-fg-azul">
               S/ {Number(facturacion?.importeTotal ?? totalPagado ?? 0).toFixed(2)}
             </div>
             <div className="truncate text-[10px] font-semibold text-slate-500">
@@ -453,7 +454,7 @@ export function FacturacionEmisionStep({
             </div>
           </div>
           <div className="min-w-0">
-            <div className="text-[9px] font-bold text-slate-500">ESTADO</div>
+            <div className="text-[9px] font-bold text-slate-500">Estado</div>
             <div className="mt-0.5 font-black text-slate-800">
               {facturacion?.estado || certificadoEstado || 'BORRADOR'}
             </div>
@@ -468,9 +469,9 @@ export function FacturacionEmisionStep({
               type="button"
               onClick={onEditarDatosCliente}
               disabled={isEmitting}
-              className="inline-flex items-center gap-1 rounded-md border border-[#052a79] bg-white px-2 py-1 text-[10px] font-black text-[#052a79] transition hover:bg-blue-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-fg-azul bg-white px-2 py-1 text-[10px] font-black text-fg-azul transition hover:bg-blue-50 disabled:opacity-50"
             >
-              <PencilLine className="h-3.5 w-3.5" /> EDITAR EN TITULARES
+              <SquarePen className="h-3.5 w-3.5" /> Editar en titulares
             </button>
           </div>
         )}
@@ -550,16 +551,16 @@ export function FacturacionEmisionStep({
             {contingencia.diagnostico.recuperable && (contingencia.diagnostico.ausenciaConfirmada || contingencia.diagnostico.codigoProveedor === 'NUBEFACT_VALIDACION_CORRELATIVO_NO_DISPONIBLE') &&
               <button type="button" disabled={isEmitting || borradorVencido} onClick={() => void handleEmitirTodo()} className="rounded border border-amber-600 px-3 py-2">Reintentar emisión</button>}
             {contingencia.permiteSoloCertificado &&
-              <button type="button" disabled={isEmitting || borradorVencido} onClick={() => void handleEmitirSolo()} className="rounded bg-[#052a79] px-3 py-2 font-bold text-white">EMITIR SOLO CERTIFICADO</button>}
+              <button type="button" disabled={isEmitting || borradorVencido} onClick={() => void handleEmitirSolo()} className="rounded bg-fg-azul px-3 py-2 font-bold text-white">Emitir solo certificado</button>}
             <button type="button" disabled={isEmitting} onClick={() => setContingencia(null)} className="rounded px-3 py-2">Cerrar</button>
           </div>
         </section>
       )}
 
       {borradorVencido && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <Alert tipo="error">
           Borrador vencido. No se permite emitir certificados ni comprobantes
-        </div>
+        </Alert>
       )}
       {errorEmision && !borradorVencido && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
@@ -577,16 +578,16 @@ export function FacturacionEmisionStep({
               disabled={isEmitting || retrocesoBloqueado}
               title={retrocesoBloqueado ? 'El comprobante o certificado ya inició su emisión.' : 'Volver al paso Pago'}
               className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-black text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-            >ATRÁS</button>
+            >Atrás</button>
           ) : <span className="hidden sm:block" />}
           <button
             type="button"
             onClick={() => void handleEmitirTodo()}
             disabled={isEmitting || !certificadoId || borradorVencido}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#052a79] px-5 py-2.5 text-xs font-black text-white shadow-md transition hover:bg-[#041d59] disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-fg-azul px-5 py-2.5 text-xs font-black text-white shadow-md transition hover:bg-[#041d59] disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto"
           >
             {isEmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            {isEmitting ? 'EMITIENDO...' : 'EMITIR COMPROBANTE Y CERTIFICADO'}
+            {isEmitting ? 'Emitiendo...' : 'Emitir comprobante y certificado'}
           </button>
         </div>
       )}

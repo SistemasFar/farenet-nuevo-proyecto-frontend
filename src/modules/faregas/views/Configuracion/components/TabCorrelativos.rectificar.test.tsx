@@ -180,7 +180,7 @@ describe('Rectificar correlativos', () => {
     for (const texto of ['Con error', 'Sin respuesta del proveedor.', 'Resuelto', 'Retiro por rectificación', '1 por revisar']) expect(host.textContent).toContain(texto);
     await pulsar(boton('Reintentar DG-41-000002'));
     expect(enviadas('/procesar')).toEqual([{ reintentar: true, documentoId: 2 }]);
-    await pulsar(boton('Exportar'));
+    await pulsar(boton('Exportar Excel'));
     expect(vi.mocked(exportarExcel).mock.calls[0][0]).toBe('Rectificacion_Correlativos_DG-41_1-10_a_101-110');
   });
 });

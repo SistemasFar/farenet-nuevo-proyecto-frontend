@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PagoDetalleItem, PaginadoResponse } from '../../../services/faregas-dashboard.api';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 interface DashboardPagosProps {
   data: PaginadoResponse<PagoDetalleItem> | null;
@@ -29,9 +30,9 @@ export const DashboardPagos: React.FC<DashboardPagosProps> = ({
           <h3 className="text-sm font-bold text-slate-800">Cobros y Medios de Pago</h3>
           <p className="text-sm text-slate-500">Pagos reales registrados en caja / tesorería</p>
         </div>
-        <span className="text-xs px-2.5 py-1 bg-slate-100 text-slate-700 font-semibold rounded-full">
+        <StatusBadge tono="neutro">
           Total: {total}
-        </span>
+        </StatusBadge>
       </div>
 
       <div className="overflow-x-auto">

@@ -3,6 +3,7 @@ import Swal from 'sweetalert2';
 import { faregasCorrelativosSedeApi as api, type EvaluacionEliminacion, type Recepcion } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, Modal } from './comun';
 import { campo, mensajeError, nombreSerie, useConsulta } from './utilidades';
+import { Alert } from '../../../../components/ui/Alert';
 
 type Accion = 'ANULAR' | 'CERRAR' | 'ARCHIVAR';
 
@@ -88,7 +89,7 @@ export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; 
           <div key={texto}><dt className="text-xs font-bold text-slate-500">{texto}</dt><dd className="font-bold text-slate-800">{valor}</dd></div>
         ))}
       </dl>
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <Alert tipo="error">{error}</Alert>}
       {!error && !datos && <p className="text-sm text-slate-500">Comprobando si se puede anular...</p>}
       {datos && !puede && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -128,9 +129,9 @@ export function ModalEliminar({ rango, onCerrar, onListo }: { rango: Recepcion; 
             </label>
           )}
           {datos.sedeSinNumeros && (
-            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <Alert tipo="error">
               {rango.sede} no tiene otro rango con números disponibles. Para poder emitir, registra una recepción por tipo.
-            </p>
+            </Alert>
           )}
           {datos.dejaSinNumeros && (
             <label className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

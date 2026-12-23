@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2, Search, X } from 'lucide-react';
 import { faregasCertificadosApi } from '../../services/faregas-certificados.api';
+import { IconButton } from '../../components/ui/IconButton';
+import { Alert } from '../../components/ui/Alert';
 
 interface CertificadoEncontrado {
   id: number;
@@ -73,11 +75,11 @@ export function BuscarCertificadoRectificarModal({ onCerrar, onElegir }: {
               <input autoFocus value={termino} onChange={(evento) => setTermino(evento.target.value)} maxLength={40}
                 className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal uppercase" />
             </label>
-            <button type="submit" disabled={buscando} className="flex items-center gap-2 rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+            <button type="submit" disabled={buscando} className="flex items-center gap-2 rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
               {buscando ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />} Buscar
             </button>
           </form>
-          {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+          {error && <Alert tipo="error">{error}</Alert>}
           {resultados?.length === 0 && <p className="rounded-lg border bg-slate-50 p-4 text-sm text-slate-600">No hay certificados emitidos con ese código o placa en la sede activa.</p>}
           {resultados && resultados.length > 0 && (
             <div className="overflow-x-auto rounded-xl border">
@@ -95,7 +97,7 @@ export function BuscarCertificadoRectificarModal({ onCerrar, onElegir }: {
                       <td className="px-4 py-3">{fila.conceptoVehicular || '-'}</td>
                       <td className="px-4 py-3">{fila.propietarioNombre || '-'}</td>
                       <td className="whitespace-nowrap px-4 py-3">{fila.fechaEmision || '-'}</td>
-                      <td className="px-4 py-3 text-right"><button type="button" onClick={() => onElegir(Number(fila.id))} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800">Rectificar</button></td>
+                      <td className="px-4 py-3 text-right"><IconButton accion="rectificar" title="Rectificar este certificado" onClick={() => onElegir(Number(fila.id))}>Rectificar</IconButton></td>
                     </tr>
                   ))}
                 </tbody>

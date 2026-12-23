@@ -12,9 +12,9 @@ import TabClientesFacturacion from './TabClientesFacturacion';
 type VistaFacturacion = 'SERIES' | 'DOCUMENTOS' | 'CLIENTES';
 
 const PESTANAS: ReadonlyArray<{ id: VistaFacturacion; permiso: string; label: string }> = [
-  { id: 'SERIES', permiso: 'MENU_FACTURACION_SERIES', label: 'SERIES' },
-  { id: 'DOCUMENTOS', permiso: 'MENU_FACTURACION_COMPROBANTES', label: 'COMPROBANTES' },
-  { id: 'CLIENTES', permiso: 'MENU_FACTURACION_CLIENTES', label: 'CLIENTES' }
+  { id: 'SERIES', permiso: 'MENU_FACTURACION_SERIES', label: 'Series' },
+  { id: 'DOCUMENTOS', permiso: 'MENU_FACTURACION_COMPROBANTES', label: 'Comprobantes' },
+  { id: 'CLIENTES', permiso: 'MENU_FACTURACION_CLIENTES', label: 'Clientes' }
 ];
 
 const MAPEO_TABS_FACTURACION: Record<string, VistaFacturacion> = {

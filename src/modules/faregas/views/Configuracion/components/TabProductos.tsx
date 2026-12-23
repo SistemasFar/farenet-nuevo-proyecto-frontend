@@ -1,6 +1,6 @@
 import { faregasChipsApi } from '../../../services/faregas-chips.api';
 import Swal from 'sweetalert2';
-import { Edit, Link2, Power, PowerOff, Trash2 } from 'lucide-react';
+import { Link2, Download, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   faregasConfigApi,
@@ -20,6 +20,8 @@ import {
   obtenerVinculacionProducto
 } from '../../../utils/faregas-productos-vinculacion';
 import { Paginacion } from '../../components/Paginacion';
+import { IconButton } from '../../../components/ui/IconButton';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 const productoVacio = (): Partial<ProductoFacturacion> => ({
   codigo_sku: '', descripcion: '', tipo_producto: 'Producto', categoria_dms: null,
@@ -326,12 +328,12 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
       const impacto = await faregasProductosApi.obtenerImpacto(producto.id);
       const esConjunto = impacto.requiereConfirmacionConjunto;
       const confirmacion = await Swal.fire({
-        title: esConjunto ? 'ELIMINAR PRODUCTO Y CONJUNTO DE PRUEBA' : 'ELIMINAR PRODUCTO',
+        title: esConjunto ? 'Eliminar producto y conjunto de prueba' : 'Eliminar producto',
         html: renderImpactoEliminacion(impacto),
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: esConjunto ? 'ELIMINAR TODO EL CONJUNTO DE PRUEBA' : 'ELIMINAR TODO',
-        cancelButtonText: 'CANCELAR',
+        confirmButtonText: esConjunto ? 'Eliminar todo el conjunto de prueba' : 'Eliminar todo',
+        cancelButtonText: 'Cancelar',
         confirmButtonColor: '#dc2626',
         cancelButtonColor: '#64748b',
         reverseButtons: true,
@@ -358,7 +360,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
         title: 'No se pudo eliminar',
         text: err instanceof Error ? err.message : 'Ocurrió un error al eliminar el producto. No se eliminó nada.',
         icon: 'error',
-        confirmButtonText: 'CERRAR'
+        confirmButtonText: 'Cerrar'
       });
     } finally {
       setEliminando(null);
@@ -384,15 +386,15 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
       {productoGuardado && (
         <div className="mb-4 flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 sm:flex-row sm:items-center sm:justify-between">
           <div><span className="font-bold">SKU {productoGuardado} guardado.</span> {canViewTarifas ? 'Ahora puedes asignarlo a una sede, precio y operación.' : 'La vinculación operativa requiere permiso de Operación y Formatos.'}</div>
-          {canViewTarifas && onGoToTarifas && <button type="button" onClick={onGoToTarifas} className="shrink-0 rounded-lg bg-[#052A79] px-4 py-2 font-bold text-white">Vincular en Operación y Formatos</button>}
+          {canViewTarifas && onGoToTarifas && <button type="button" onClick={onGoToTarifas} className="shrink-0 rounded-lg bg-fg-azul px-4 py-2 font-bold text-white">Vincular en Operación y Formatos</button>}
         </div>
       )}
 
       <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-4">
-        <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar código, descripción o sede..." className="rounded-lg border border-slate-300 p-2 text-sm focus:border-[#052A79] focus:outline-none lg:col-span-2" />
-        <select value={categoria} onChange={(e) => filtrar('categoria', e.target.value)} className="rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-[#052A79] focus:outline-none"><option value="">Tipo de certificado: Todos</option><option value="SIN_CATEGORIA">Sin tipo de certificado</option>{categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select>
-        <select value={estado} onChange={(e) => filtrar('estado', e.target.value)} className="rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-[#052A79] focus:outline-none"><option value="">Estado: Todos</option><option value="1">Activos</option><option value="0">Inactivos</option></select>
-        <select value={paraVenta} onChange={(e) => filtrar('paraVenta', e.target.value)} className="rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-[#052A79] focus:outline-none"><option value="">Para venta: Todos</option><option value="1">Sí</option><option value="0">No</option></select>
+        <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar código, descripción o sede..." className="rounded-lg border border-slate-300 p-2 text-sm focus:border-fg-azul focus:outline-none lg:col-span-2" />
+        <select value={categoria} onChange={(e) => filtrar('categoria', e.target.value)} className="rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-fg-azul focus:outline-none"><option value="">Tipo de certificado: Todos</option><option value="SIN_CATEGORIA">Sin tipo de certificado</option>{categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select>
+        <select value={estado} onChange={(e) => filtrar('estado', e.target.value)} className="rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-fg-azul focus:outline-none"><option value="">Estado: Todos</option><option value="1">Activos</option><option value="0">Inactivos</option></select>
+        <select value={paraVenta} onChange={(e) => filtrar('paraVenta', e.target.value)} className="rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-fg-azul focus:outline-none"><option value="">Para venta: Todos</option><option value="1">Sí</option><option value="0">No</option></select>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -405,9 +407,9 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
               onClick={() => void exportarProductos()}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {exportando ? 'Exportando...' : '↓ Exportar Excel'}
+              {exportando ? 'Exportando...' : <><Download aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Exportar Excel</>}
             </button>
-            <button onClick={() => { setMode('CREATE'); setActual(productoVacio()); setProductoGuardado(''); setModal(true); }} className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white">+ Nuevo Producto</button>
+            <button onClick={() => { setMode('CREATE'); setActual(productoVacio()); setProductoGuardado(''); setModal(true); }} className="rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white"><Plus aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Nuevo Producto</button>
           </div>
         </div>
         {loading ? <div className="py-10 text-center">Cargando productos...</div>
@@ -426,13 +428,13 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
                 const usosOperativos = vinculacionCompleta.servicios;
                 return <tr key={producto.id} className="hover:bg-gray-50">
                   <td className="min-w-64 px-3 py-3"><div className="font-mono font-bold text-gray-700">{producto.codigo_sku}</div><div className="mt-1 font-medium text-gray-800">{producto.descripcion}</div><div className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${producto.categoria_id ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`}>{producto.categoria_nombre || 'SIN TIPO DE CERTIFICADO'}</div><div className="mt-1 text-xs text-slate-500">Tipo: {producto.tipo_producto || 'Producto'}</div></td>
-                  <td className="min-w-52 px-3 py-3 text-xs">{sedesVinculadas.length ? <div className="font-semibold text-slate-800" title={sedesVinculadas.join(', ')}>{sedesVinculadas.join(', ')}</div> : <span className="rounded-full bg-amber-100 px-2 py-1 font-semibold text-amber-800">SIN VINCULAR</span>}<div className="mt-1 text-slate-500"></div></td>
+                  <td className="min-w-52 px-3 py-3 text-xs">{sedesVinculadas.length ? <div className="font-semibold text-slate-800" title={sedesVinculadas.join(', ')}>{sedesVinculadas.join(', ')}</div> : <StatusBadge tono="aviso">Sin vincular</StatusBadge>}<div className="mt-1 text-slate-500"></div></td>
                   <td className="min-w-52 px-3 py-3 text-xs"><div>Unidad: <b>{producto.unidad || '-'}</b> · IGV: <b>{producto.tipo_afectacion_igv || '-'}</b></div><div className="mt-1 text-slate-500">SUNAT: {producto.codigo_clasificacion_sunat || '-'}</div><div className="mt-1 text-slate-500">ISC: {producto.codigo_afectacion_isc || '-'} · {producto.porcentaje_isc == null ? '-' : `${producto.porcentaje_isc}%`}</div><div className="mt-1 text-slate-500">SPOT: {producto.sujeto_detraccion == null ? 'Pendiente' : producto.sujeto_detraccion ? `${producto.detraccion_codigo || 'Código faltante'} · ${producto.detraccion_porcentaje ?? 'Tasa faltante'}%` : 'No sujeto'}</div><div className="mt-1 text-slate-500">Cuenta: {producto.cuenta_por_cobrar || '-'}</div></td>
                   <td className="min-w-52 px-3 py-3 text-xs"><div>P. unitario: <b>{producto.precio_unitario == null ? '-' : `S/ ${producto.precio_unitario.toFixed(2)}`}</b></div><div className="mt-1">P. venta: <b>{producto.precio_referencia == null ? '-' : `S/ ${producto.precio_referencia.toFixed(2)}`}</b></div><div className="mt-1">V. referencial: <b>{producto.valor_referencial_unitario == null ? '-' : `S/ ${producto.valor_referencial_unitario.toFixed(2)}`}</b></div><div className="mt-1 text-slate-500">Barras: {producto.codigo_barras || '-'}</div></td>
-                  <td className="min-w-40 px-3 py-3 text-xs"><div><span className={`rounded-full px-2 py-1 font-semibold ${producto.activo ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{producto.activo ? 'ACTIVO' : 'INACTIVO'}</span></div><div className="mt-2 text-slate-600">Venta: {producto.es_para_venta ? 'Sí' : 'No'} · Compra: {producto.es_para_compra ? 'Sí' : 'No'}</div><div className="mt-1 text-slate-600">POS: {producto.disponible_pos ? 'Sí' : 'No'} · ICBPER: {producto.tiene_icbper ? 'Sí' : 'No'}</div></td>
-                  <td className="min-w-60 px-3 py-3 text-xs">{usosOperativos.length ? <div className="font-semibold text-slate-800">{usosOperativos.join(', ')}</div> : <span className="rounded-full bg-amber-100 px-2 py-1 font-semibold text-amber-800">SIN VINCULAR</span>}</td>
+                  <td className="min-w-40 px-3 py-3 text-xs"><div><StatusBadge tono={producto.activo ? 'exito' : 'error'}>{producto.activo ? 'ACTIVO' : 'INACTIVO'}</StatusBadge></div><div className="mt-2 text-slate-600">Venta: {producto.es_para_venta ? 'Sí' : 'No'} · Compra: {producto.es_para_compra ? 'Sí' : 'No'}</div><div className="mt-1 text-slate-600">POS: {producto.disponible_pos ? 'Sí' : 'No'} · ICBPER: {producto.tiene_icbper ? 'Sí' : 'No'}</div></td>
+                  <td className="min-w-60 px-3 py-3 text-xs">{usosOperativos.length ? <div className="font-semibold text-slate-800">{usosOperativos.join(', ')}</div> : <StatusBadge tono="aviso">Sin vincular</StatusBadge>}</td>
                   <td className="px-3 py-3 text-center">{producto.imagen_url ? <img src={producto.imagen_url} alt={producto.descripcion} loading="lazy" decoding="async" className="mx-auto h-12 w-12 rounded border border-slate-200 object-cover" /> : <span className="text-xs text-slate-600">Sin imagen</span>}</td>
-                  <td className="px-3 py-3 text-center"><div className="flex justify-center gap-2"><button onClick={() => { setMode('EDIT'); setActual(producto); setProductoGuardado(''); setModal(true); }} title="Editar" className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[#052A79] transition-colors hover:bg-blue-100"><Edit size={18} /></button><button onClick={() => void eliminarProducto(producto)} disabled={eliminando === producto.id} title="Eliminar" className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-red-600 transition-colors hover:bg-red-100 disabled:cursor-wait disabled:opacity-50"><Trash2 size={18} /></button><button onClick={() => void cambiarEstado(producto)} title={producto.activo ? 'Desactivar' : 'Activar'} className={producto.activo ? 'rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-[#052A79] transition-colors hover:bg-red-100' : 'rounded-md border border-green-200 bg-green-50 px-2.5 py-1.5 text-[#052A79] transition-colors hover:bg-green-100'}>{producto.activo ? <PowerOff size={18} /> : <Power size={18} />}</button></div></td>
+                  <td className="px-3 py-3 text-center"><div className="flex justify-center gap-2"><IconButton accion="editar" onClick={() => { setMode('EDIT'); setActual(producto); setProductoGuardado(''); setModal(true); }} title="Editar" /><IconButton accion="eliminar" onClick={() => void eliminarProducto(producto)} disabled={eliminando === producto.id} title="Eliminar" /><IconButton accion={producto.activo ? 'desactivar' : 'activar'} onClick={() => void cambiarEstado(producto)} title={producto.activo ? 'Desactivar' : 'Activar'} /></div></td>
                 </tr>;
               })}</tbody>
             </table>
@@ -448,7 +450,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
 
       {modal && <div className="fg-modal fixed inset-0 z-50"><div className="fg-modal-panel fg-modal-panel--amplia fg-modal-panel--relleno max-w-5xl"><div className="fg-modal-cabecera"><div><h3>{mode === 'CREATE' ? 'Nuevo producto fiscal' : 'Editar producto fiscal'}</h3><p>Maestro comercial/fiscal. La sede o Categoría DMS se obtiene de Operación y Formatos; aquí no se crea una relación paralela.</p></div></div><form onSubmit={guardar} className="space-y-5">
         <section className="rounded-xl border border-slate-200 p-4">
-          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#052A79]">Identificación</h4>
+          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-azul">Identificación</h4>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div><label className="mb-1 block text-sm font-semibold">Código SKU</label><input required disabled={mode === 'EDIT'} value={actual.codigo_sku || ''} onChange={(e) => setActual({ ...actual, codigo_sku: e.target.value })} className="w-full rounded-lg border p-2 disabled:bg-slate-100" /></div>
             <div className="md:col-span-2"><label className="mb-1 block text-sm font-semibold">Descripción / Nombre</label><input required value={actual.descripcion || ''} onChange={(e) => setActual({ ...actual, descripcion: e.target.value })} className="w-full rounded-lg border p-2" /></div>
@@ -456,11 +458,11 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
             <div><label className="mb-1 block text-sm font-semibold">Tipo de certificado</label><select required value={actual.categoria_id || ''} onChange={(e) => setActual({ ...actual, categoria_id: e.target.value ? Number(e.target.value) : null })} className="w-full rounded-lg border bg-white p-2"><option value="">Seleccionar tipo...</option>{categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre} ({item.codigo})</option>)}</select></div>
             <div><label className="mb-1 block text-sm font-semibold">Código de barras</label><input value={actual.codigo_barras || ''} onChange={(e) => setActual({ ...actual, codigo_barras: e.target.value || null })} className="w-full rounded-lg border p-2" /></div>
           </div>
-          <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"><div className="font-semibold">Sedes vinculadas</div><div className="mt-1">{vinculacionActual?.sedesActivas.length ? vinculacionActual.sedesActivas.join(', ') : mode === 'CREATE' ? 'Se asigna después desde Operación y Formatos.' : 'SIN VINCULAR asociada.'}</div>{canViewTarifas && onGoToTarifas && <button type="button" onClick={() => { setModal(false); onGoToTarifas(); }} className="mt-2 font-bold text-[#052A79] underline">Configurar en Operación y Formatos</button>}</div>
+          <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"><div className="font-semibold">Sedes vinculadas</div><div className="mt-1">{vinculacionActual?.sedesActivas.length ? vinculacionActual.sedesActivas.join(', ') : mode === 'CREATE' ? 'Se asigna después desde Operación y Formatos.' : 'SIN VINCULAR asociada.'}</div>{canViewTarifas && onGoToTarifas && <button type="button" onClick={() => { setModal(false); onGoToTarifas(); }} className="mt-2 font-bold text-fg-azul underline">Configurar en Operación y Formatos</button>}</div>
         </section>
 
         <section className="rounded-xl border border-slate-200 p-4">
-          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#052A79]">Datos fiscales</h4>
+          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-azul">Datos fiscales</h4>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div><label className="mb-1 block text-sm font-semibold">Unidad</label><input value={actual.unidad || ''} maxLength={20} onChange={(e) => setActual({ ...actual, unidad: e.target.value.toUpperCase() || null })} placeholder="NIU" className="w-full rounded-lg border p-2" /></div>
             <div><label className="mb-1 block text-sm font-semibold">Cuenta por cobrar</label><input value={actual.cuenta_por_cobrar || ''} onChange={(e) => setActual({ ...actual, cuenta_por_cobrar: e.target.value || null })} className="w-full rounded-lg border p-2" /></div>
@@ -472,7 +474,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
         </section>
 
         <section className="rounded-xl border border-slate-200 p-4">
-          <h4 className="mb-1 text-sm font-bold uppercase tracking-wide text-[#052A79]">Clasificación de detracción SPOT</h4>
+          <h4 className="mb-1 text-sm font-bold uppercase tracking-wide text-fg-azul">Clasificación de detracción SPOT</h4>
           <p className="mb-3 text-xs text-slate-500">Clasifica el producto solo según evaluación tributaria. La tasa se determina por el código y no se asigna automáticamente.</p>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="text-sm font-semibold">Naturaleza fiscal SPOT
@@ -512,7 +514,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
         </section>
 
         <section className="rounded-xl border border-slate-200 p-4">
-          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#052A79]">Precios</h4>
+          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-azul">Precios</h4>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div><label className="mb-1 block text-sm font-semibold">Precio unitario</label><input type="number" min="0" step="0.0001" value={actual.precio_unitario ?? ''} onChange={(e) => setActual({ ...actual, precio_unitario: nullableNumber(e.target.value) })} className="w-full rounded-lg border p-2" /></div>
             <div><label className="mb-1 block text-sm font-semibold">Precio de venta unitario</label><input type="number" min="0" step="0.0001" value={actual.precio_referencia ?? ''} onChange={(e) => setActual({ ...actual, precio_referencia: nullableNumber(e.target.value) })} className="w-full rounded-lg border p-2" /><p className="mt-1 text-xs text-slate-500">Campo existente: precio_referencia. No cambia la tarifa por sede.</p></div>
@@ -521,7 +523,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
         </section>
 
         <section className="rounded-xl border border-slate-200 p-4">
-          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#052A79]">Estado / Comercial</h4>
+          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-azul">Estado / Comercial</h4>
           <div className="flex flex-wrap gap-x-6 gap-y-3">
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={Boolean(actual.activo)} onChange={(e) => setActual({ ...actual, activo: e.target.checked })} />Activo</label>
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={Boolean(actual.disponible_pos)} onChange={(e) => setActual({ ...actual, disponible_pos: e.target.checked })} />Disponible en POS</label>
@@ -532,7 +534,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
         </section>
 
         <section className="rounded-xl border border-slate-200 p-4">
-          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#052A79]">Imagen</h4>
+          <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-azul">Imagen</h4>
           <div className="flex items-end gap-4"><div className="flex-1"><label className="mb-1 block text-sm font-semibold">URL de imagen</label><input type="url" value={actual.imagen_url || ''} onChange={(e) => setActual({ ...actual, imagen_url: e.target.value || null })} placeholder="https://..." className="w-full rounded-lg border p-2" /></div>{actual.imagen_url ? <img src={actual.imagen_url} alt="Vista previa" className="h-16 w-16 rounded border object-cover" /> : <div className="flex h-16 w-16 items-center justify-center rounded border bg-slate-50 text-center text-xs text-slate-400">Sin imagen</div>}</div>
         </section>
 
@@ -559,7 +561,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
               </label>
             </div>
           )}<p className="mt-2 text-xs text-slate-500">El precio del chip se resuelve desde la configuración del tipo de chip; no se duplica aquí.</p></div>
-        <div className="fg-modal-pie"><button type="button" disabled={saving} onClick={() => setModal(false)} className="rounded px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button><button type="submit" disabled={saving} className="rounded bg-[#052A79] px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button></div>
+        <div className="fg-modal-pie"><button type="button" disabled={saving} onClick={() => setModal(false)} className="rounded px-5 py-2 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button><button type="submit" disabled={saving} className="rounded bg-fg-azul px-5 py-2 font-bold text-white disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar'}</button></div>
       </form></div></div>}
     </div>
   );

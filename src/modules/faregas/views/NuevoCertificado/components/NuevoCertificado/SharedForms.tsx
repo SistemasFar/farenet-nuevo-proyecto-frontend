@@ -109,7 +109,7 @@ export const AgregarMaestroModal = ({ isOpen, onClose, onSave, title, loading, e
               value={value}
               onChange={handleChange}
               disabled={loading}
-              className="w-full mt-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-[#052a79]"
+              className="w-full mt-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold outline-none focus:border-fg-azul"
             />
           </div>
           {!isExactMatch && suggestions.length > 0 && (
@@ -136,7 +136,7 @@ export const AgregarMaestroModal = ({ isOpen, onClose, onSave, title, loading, e
             <button
               type="submit"
               disabled={isSaveDisabled}
-              className="px-4 py-2 text-xs font-bold text-white bg-[#052a79] hover:bg-blue-800 rounded-lg transition disabled:opacity-50"
+              className="px-4 py-2 text-xs font-bold text-white bg-fg-azul hover:bg-blue-800 rounded-lg transition disabled:opacity-50"
             >
               {loading ? 'Guardando...' : 'Guardar'}
             </button>
@@ -280,7 +280,7 @@ export const InputField = ({ label, name, formData, setFormData, type = "text", 
             }}
             placeholder={placeholder}
             disabled={disabled}
-            className={`h-9 w-full rounded-lg border border-slate-200 px-3 py-1 text-sm font-semibold outline-none focus:border-[#052a79] ${disabled ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''} ${onSearch ? 'pr-10' : ''}`}
+            className={`h-9 w-full rounded-lg border border-slate-200 px-3 py-1 text-sm font-semibold outline-none focus:border-fg-azul ${disabled ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''} ${onSearch ? 'pr-10' : ''}`}
           />
           {onSearch && (
             <button

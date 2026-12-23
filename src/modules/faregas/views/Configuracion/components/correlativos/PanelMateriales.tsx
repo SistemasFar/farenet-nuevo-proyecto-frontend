@@ -1,9 +1,12 @@
 import { useCallback, useState } from 'react';
-import { ClipboardCheck } from 'lucide-react';
+
 import Swal from 'sweetalert2';
 import { faregasCorrelativosSedeApi as api, type MaterialPendiente } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, FiltroTipo, Modal, Paginador, Tabla } from './comun';
-import { botonIcono, campo, fechaHora, mensajeError, nombreSerie, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { campo, fechaHora, mensajeError, nombreSerie, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { IconButton } from '../../../../components/ui/IconButton';
+import { UserDisplayName } from '../../../../components/ui/UserDisplayName';
+import { FilterBar } from '../../../../components/ui/FilterBar';
 
 const RECURSOS = { HOJA: 'Hojas', STICKER: 'Stickers' };
 const ORIGENES = { RECTIFICACION: 'Rectificación', DUPLICADO: 'Duplicado' };
@@ -57,7 +60,7 @@ export function PanelMateriales({ catalogo, plantaKey, version, refrescar }: Pan
       <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
         Aquí queda cada rectificación o duplicado cuyo material no se pudo descontar. No cambia ningún saldo hasta que alguien lo concilie.
       </p>
-      <div className="fg-filtros flex flex-wrap items-end gap-3">
+      <FilterBar>
         <FiltroTipo catalogo={catalogo} valor={filtros.serie} onChange={(serie) => cambiar({ serie })} />
         <Etiqueta texto="Situación">
           <select value={estado} onChange={(e) => cambiar({ estado: e.target.value })} className={campo}>
@@ -66,7 +69,7 @@ export function PanelMateriales({ catalogo, plantaKey, version, refrescar }: Pan
             <option value="">Todos</option>
           </select>
         </Etiqueta>
-      </div>
+      </FilterBar>
       <Tabla columnas={['Fecha y hora', 'Sede', 'Tipo', 'Material', 'Previsto', 'Origen', 'Certificado anterior', 'Certificado nuevo', 'Situación', 'Usuario', '']}
         cargando={cargando} error={error} vacio="No hay material con estos filtros." filas={datos?.filas.length || 0}>
         {datos?.filas.map((m) => (
@@ -78,16 +81,16 @@ export function PanelMateriales({ catalogo, plantaKey, version, refrescar }: Pan
             <td className="p-3">{m.cantidadPrevista ?? 'Sin configurar'}</td>
             <td className="p-3">{ORIGENES[m.origen]}</td>
             <td className="whitespace-nowrap p-3 font-mono text-red-700">{m.numeroAnterior}</td>
-            <td className="whitespace-nowrap p-3 font-mono font-bold text-[#052A79]">{m.numeroNuevo}</td>
+            <td className="whitespace-nowrap p-3 font-mono font-bold text-fg-azul">{m.numeroNuevo}</td>
             <td className="max-w-64 p-3 text-xs">
               {m.conciliadoEn
                 ? <><b className="text-green-700">Conciliado: {m.cantidadReal}</b> {m.descontado ? '(descontado del saldo)' : '(sin mover el saldo)'}<span className="block text-slate-500">{fechaHora(m.conciliadoEn)}, {m.conciliadoPor}. {m.conciliadoMotivo}</span></>
                 : <><b className="text-amber-700">Pendiente</b><span className="block text-slate-500">{CAUSAS[m.causa]}</span></>}
             </td>
-            <td className="p-3 text-xs">{m.usuario}</td>
+            <td className="p-3 text-xs"><UserDisplayName usuario={m.usuario} /></td>
             <td className="p-3">
               {catalogo.permisos.ajustar && !m.conciliadoEn && (
-                <button type="button" title="Conciliar material" onClick={() => setElegido(m)} className={botonIcono}><ClipboardCheck size={16} /></button>
+                <IconButton accion="conciliar" title="Conciliar material" onClick={() => setElegido(m)} />
               )}
             </td>
           </tr>

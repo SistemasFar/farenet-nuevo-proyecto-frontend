@@ -98,23 +98,23 @@ export function DescuentoCodigosStep({ descuento, totalCodigos, onCambio, onVerC
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4">
       <div><b className="text-sm">{totalCodigos.toLocaleString('es-PE')} código(s)</b><p className="text-xs text-slate-500">Los códigos autorizan el uso del beneficio ya configurado.</p></div>
-      <button type="button" onClick={onVerCodigos} className="rounded-lg border border-[#052a79] px-4 py-2 text-xs font-bold text-[#052a79]">Ver códigos</button>
+      <button type="button" onClick={onVerCodigos} className="rounded-lg border border-fg-azul px-4 py-2 text-xs font-bold text-fg-azul">Ver códigos</button>
     </div>
     <section className="rounded-xl border bg-white p-4">
       <b className="text-xs">¿CÓMO DESEA CREAR CÓDIGOS?</b>
-      <div className="mt-3 grid gap-2 sm:grid-cols-3">{([['UNICO', 'Código único'], ['LOTE', 'Generar lote'], ['IMPORTAR', 'Importar archivo']] as const).map(([valor, etiqueta]) => <button key={valor} type="button" onClick={() => setModo(valor)} className={`rounded-lg border px-4 py-3 text-xs font-bold ${modo === valor ? 'border-[#052a79] bg-[#052a79] text-white' : 'bg-white text-slate-600'}`}>{etiqueta}</button>)}</div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-3">{([['UNICO', 'Código único'], ['LOTE', 'Generar lote'], ['IMPORTAR', 'Importar archivo']] as const).map(([valor, etiqueta]) => <button key={valor} type="button" onClick={() => setModo(valor)} className={`rounded-lg border px-4 py-3 text-xs font-bold ${modo === valor ? 'border-fg-azul bg-fg-azul text-white' : 'bg-white text-slate-600'}`}>{etiqueta}</button>)}</div>
     </section>
 
     <section className="rounded-xl border bg-white p-4">
       {modo === 'UNICO' && <div className="grid gap-3 md:grid-cols-3">
-        <label className="text-xs font-bold">CÓDIGO<input value={codigo} onChange={event => setCodigo(event.target.value.toUpperCase())} className="input mt-1" /></label>
-        <label className="text-xs font-bold">PLACA (OPCIONAL)<input value={placa} onChange={event => setPlaca(event.target.value.toUpperCase())} className="input mt-1" /></label>
-        <label className="text-xs font-bold">MÁXIMO DE USOS<input type="number" min="1" value={maxUsos} onChange={event => setMaxUsos(Number(event.target.value))} className="input mt-1" /></label>
+        <label className="text-xs font-bold">Código<input value={codigo} onChange={event => setCodigo(event.target.value.toUpperCase())} className="input mt-1" /></label>
+        <label className="text-xs font-bold">Placa (opcional)<input value={placa} onChange={event => setPlaca(event.target.value.toUpperCase())} className="input mt-1" /></label>
+        <label className="text-xs font-bold">Máximo de usos<input type="number" min="1" value={maxUsos} onChange={event => setMaxUsos(Number(event.target.value))} className="input mt-1" /></label>
       </div>}
       {modo === 'LOTE' && <div className="grid gap-3 md:grid-cols-3">
-        <label className="text-xs font-bold">PREFIJO<input value={prefijo} onChange={event => setPrefijo(event.target.value.toUpperCase())} placeholder="EMPRESA" className="input mt-1" /></label>
-        <label className="text-xs font-bold">CANTIDAD (MÁX. 10,000)<input type="number" min="1" max="10000" value={cantidad} onChange={event => setCantidad(Number(event.target.value))} className="input mt-1" /></label>
-        <label className="text-xs font-bold">USOS POR CÓDIGO<input type="number" min="1" value={usosLote} onChange={event => setUsosLote(Number(event.target.value))} className="input mt-1" /></label>
+        <label className="text-xs font-bold">Prefijo<input value={prefijo} onChange={event => setPrefijo(event.target.value.toUpperCase())} placeholder="EMPRESA" className="input mt-1" /></label>
+        <label className="text-xs font-bold">Cantidad (máx. 10,000)<input type="number" min="1" max="10000" value={cantidad} onChange={event => setCantidad(Number(event.target.value))} className="input mt-1" /></label>
+        <label className="text-xs font-bold">Usos por código<input type="number" min="1" value={usosLote} onChange={event => setUsosLote(Number(event.target.value))} className="input mt-1" /></label>
         {previewLote.length > 0 && <div className="rounded-lg bg-slate-50 p-3 font-mono text-xs md:col-span-3">{previewLote.map((item, indice) => <div key={`${item}-${indice}`}>{item}</div>)}</div>}
       </div>}
       {modo === 'IMPORTAR' && <div className="space-y-3">
@@ -125,12 +125,12 @@ export function DescuentoCodigosStep({ descuento, totalCodigos, onCambio, onVerC
       </div>}
 
       <label className="mt-4 flex items-center gap-2 border-t pt-4 text-xs font-bold"><input type="checkbox" checked={personalizarVigencia} onChange={event => { setPersonalizarVigencia(event.target.checked); if (!event.target.checked) { setFechaInicio(''); setFechaFin(''); } }} /> Usar vigencia personalizada</label>
-      {personalizarVigencia && <div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold">VÁLIDO DESDE<input type="date" value={fechaInicio} onChange={event => setFechaInicio(event.target.value)} className="input mt-1" /></label><label className="text-xs font-bold">VÁLIDO HASTA<input type="date" value={fechaFin} onChange={event => setFechaFin(event.target.value)} className="input mt-1" /></label></div>}
-      <div className="mt-4 flex justify-end"><button type="button" disabled={procesando} onClick={() => void (modo === 'UNICO' ? crearUnico() : modo === 'LOTE' ? crearLote() : importar())} className="rounded-lg bg-green-600 px-6 py-2.5 text-xs font-black text-white disabled:opacity-50">{procesando ? 'PROCESANDO...' : modo === 'UNICO' ? 'CREAR CÓDIGO' : modo === 'LOTE' ? 'GENERAR LOTE' : 'IMPORTAR CÓDIGOS'}</button></div>
+      {personalizarVigencia && <div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold">Válido desde<input type="date" value={fechaInicio} onChange={event => setFechaInicio(event.target.value)} className="input mt-1" /></label><label className="text-xs font-bold">Válido hasta<input type="date" value={fechaFin} onChange={event => setFechaFin(event.target.value)} className="input mt-1" /></label></div>}
+      <div className="mt-4 flex justify-end"><button type="button" disabled={procesando} onClick={() => void (modo === 'UNICO' ? crearUnico() : modo === 'LOTE' ? crearLote() : importar())} className="rounded-lg bg-green-600 px-6 py-2.5 text-xs font-black text-white disabled:opacity-50">{procesando ? 'Procesando...' : modo === 'UNICO' ? 'Crear código' : modo === 'LOTE' ? 'Generar lote' : 'Importar códigos'}</button></div>
     </section>
   </div>;
 }
 
 function Resumen({ etiqueta, valor }: { etiqueta: string; valor: number }) {
-  return <div className="rounded-lg bg-slate-50 p-3"><span className="text-xs text-slate-500">{etiqueta}</span><b className="block text-lg text-[#052a79]">{valor.toLocaleString('es-PE')}</b></div>;
+  return <div className="rounded-lg bg-slate-50 p-3"><span className="text-xs text-slate-500">{etiqueta}</span><b className="block text-lg text-fg-azul">{valor.toLocaleString('es-PE')}</b></div>;
 }

@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { X, Loader2, Search, Filter, Download } from 'lucide-react';
+import { X, Loader2, Search, FileSpreadsheet } from 'lucide-react';
 import { faregasFetch } from '../modules/faregas/services/faregas-http-client';
 import { exportarExcel } from '../modules/faregas/utils/exportar-excel';
+import { NotificationHistory } from './NotificationHistory';
 import {
-  ESTADOS_CON_DECISION,
-  etiquetaEstadoNotificacion,
-  nombreUsuarioLegible,
-  operacionLegible,
   obtenerPaginasVisibles,
-  tituloNotificacionLegible,
   type NotificacionHistorial,
 } from './historial-notificaciones.utils';
 
@@ -62,22 +58,6 @@ const mesActualLima = () => {
 const rangoMismoMes = (desde: string, hasta: string) => Boolean(
   desde && hasta && desde <= hasta && desde.slice(0, 7) === hasta.slice(0, 7)
 );
-
-const formatearFechaHora = (valor: string): string => {
-  try {
-    const fecha = new Date(valor);
-    if (Number.isNaN(fecha.getTime())) return valor;
-    return fecha.toLocaleString('es-PE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return valor;
-  }
-};
 
 export function HistorialNotificacionesModal({ abierto, onCerrar, onIr }: Props) {
   if (!abierto) return null;
@@ -213,7 +193,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
       <div className="fg-modal-panel fg-modal-panel--amplia max-w-4xl">
         <header className="fg-modal-cabecera">
           <div>
-            <h2 id="historial-notificaciones-titulo" className="font-black">HISTORIAL DE NOTIFICACIONES</h2>
+            <h2 id="historial-notificaciones-titulo" className="font-black">Historial de notificaciones</h2>
             <p className="text-xs text-blue-100">Todas las notificaciones del usuario, incluidas las ya atendidas y leídas.</p>
           </div>
           <button type="button" aria-label="Cerrar" onClick={onCerrar} className="rounded-lg p-2 hover:bg-white/10">
@@ -225,7 +205,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
           <div className="fg-filtros flex flex-wrap gap-3">
             <div className="flex-1 min-w-[200px]">
               <label className="mb-1 block text-xs font-bold text-slate-500">
-                BUSCAR POR NOMBRE, USUARIO, CERTIFICADO, COMPROBANTE O SEDE
+                Buscar por nombre, certificado, comprobante o sede
               </label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -241,7 +221,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
               </div>
             </div>
             <div className="min-w-[140px]">
-              <label className="mb-1 block text-xs font-bold text-slate-500">FECHA DESDE</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Fecha desde</label>
               <input
                 type="date"
                 value={fechaDesde}
@@ -250,7 +230,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
               />
             </div>
             <div className="min-w-[140px]">
-              <label className="mb-1 block text-xs font-bold text-slate-500">FECHA HASTA</label>
+              <label className="mb-1 block text-xs font-bold text-slate-500">Fecha hasta</label>
               <input
                 type="date"
                 value={fechaHasta}
@@ -263,9 +243,9 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
                 type="button"
                 onClick={buscar}
                 disabled={cargando}
-                className="flex items-center gap-1 rounded-lg bg-[#052A79] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                className="flex items-center gap-1 rounded-lg bg-fg-azul px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
-                <Filter className="h-4 w-4" /> Buscar
+                <Search className="h-4 w-4" /> Buscar
               </button>
               <button
                 type="button"
@@ -281,8 +261,8 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
                 disabled={cargando || exportando}
                 className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
-                {exportando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                EXPORTAR CORTESÍAS
+                {exportando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+                Exportar cortesías
               </button>
             </div>
           </div>
@@ -307,97 +287,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
           ) : notificaciones.length === 0 ? (
             <p className="text-center py-8 text-sm text-slate-500">No se encontraron notificaciones.</p>
           ) : (
-            <div className="space-y-2">
-              {notificaciones.map((n) => {
-                const estado = String(n.estado_solicitud || '').trim().toUpperCase();
-                const tieneSolicitud = Boolean(n.solicitud_id || n.entidad_tipo === 'SOLICITUD_OPERACION');
-                const tieneDecision = ESTADOS_CON_DECISION.has(estado) && Boolean(n.fecha_decision);
-                const esRechazo = estado === 'RECHAZADA';
-                return (
-                  <article
-                    key={n.id}
-                    className={`rounded-xl border p-4 text-sm shadow-sm ${n.leida ? 'border-slate-200 bg-white' : 'border-blue-200 bg-blue-50/60'}`}
-                  >
-                    <div className="mb-3 flex items-start justify-between gap-3 border-b border-slate-200 pb-2">
-                      <h3 className="font-extrabold text-slate-900">{tituloNotificacionLegible(n)}</h3>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${n.leida ? 'bg-slate-100 text-slate-500' : 'border border-blue-200 bg-blue-100 text-blue-700'}`}>
-                        {n.leida ? 'Leída' : 'Nueva'}
-                      </span>
-                    </div>
-
-                    {tieneSolicitud ? (
-                      <dl className="grid gap-x-5 gap-y-2 text-sm sm:grid-cols-2">
-                        <div className="sm:col-span-2">
-                          <dt className="font-bold text-slate-500">Solicitado por</dt>
-                          <dd className="font-semibold text-slate-900">{nombreUsuarioLegible(n.solicitante_nombre, n.solicitante_username)}</dd>
-                        </div>
-                        {tieneDecision && n.autorizador_username && (
-                          <div className="sm:col-span-2">
-                            <dt className={`font-bold ${esRechazo ? 'text-red-600' : 'text-emerald-700'}`}>
-                              {esRechazo ? 'Rechazado por' : 'Autorizado por'}
-                            </dt>
-                            <dd className="font-semibold text-slate-900">{nombreUsuarioLegible(n.autorizador_nombre, n.autorizador_username)}</dd>
-                          </div>
-                        )}
-                        {n.autoaprobacion_excepcional === true && (
-                          <div className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 font-bold text-amber-800">
-                            Autoaprobación excepcional
-                          </div>
-                        )}
-                        <div>
-                          <dt className="font-bold text-slate-500">Operación</dt>
-                          <dd className="text-slate-800">{operacionLegible(n)}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-bold text-slate-500">Estado</dt>
-                          <dd className="text-slate-800">{etiquetaEstadoNotificacion(n.estado_solicitud)}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-bold text-slate-500">Certificado</dt>
-                          <dd className="font-semibold text-slate-800">{n.certificado_numero || '-'}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-bold text-slate-500">Comprobante</dt>
-                          <dd className="font-semibold text-slate-800">{n.comprobante_numero || '-'}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-bold text-slate-500">Sede</dt>
-                          <dd className="text-slate-800">{n.planta_nombre || n.planta_key || '-'}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-bold text-slate-500">Solicitud</dt>
-                          <dd className="text-slate-800">#{n.solicitud_id || n.entidad_id || '-'}</dd>
-                        </div>
-                        {esRechazo && n.justificacion_decision && (
-                          <div className="sm:col-span-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2">
-                            <dt className="font-bold text-red-700">Motivo del rechazo</dt>
-                            <dd className="mt-0.5 text-red-900">{n.justificacion_decision}</dd>
-                          </div>
-                        )}
-                        <div className="sm:col-span-2">
-                          <dt className="font-bold text-slate-500">{tieneDecision ? 'Fecha de decisión' : 'Fecha y hora'}</dt>
-                          <dd className="text-slate-800">{formatearFechaHora((tieneDecision ? n.fecha_decision : n.fecha_creacion) || n.fecha_creacion)}</dd>
-                        </div>
-                      </dl>
-                    ) : (
-                      <p className="text-sm leading-6 text-slate-700">{n.mensaje}</p>
-                    )}
-
-                    <div className="mt-3 flex items-center justify-end border-t border-slate-100 pt-2">
-                      {n.destino_navegacion && onIr && (
-                        <button
-                          type="button"
-                          onClick={() => onIr(n.destino_navegacion, n.id)}
-                          className="rounded-md bg-[#052A79] px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-900"
-                        >
-                          IR
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <NotificationHistory notificaciones={notificaciones} onIr={onIr} />
           )}
         </div>
 
@@ -428,7 +318,7 @@ function HistorialNotificacionesContenido({ onCerrar, onIr }: Omit<Props, 'abier
                     onClick={() => cambiarPagina(item)}
                     className={`min-w-9 rounded-lg border px-3 py-2 text-xs font-black ${
                       item === pagina
-                        ? 'border-[#052A79] bg-[#052A79] text-white'
+                        ? 'border-fg-azul bg-fg-azul text-white'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
                     } disabled:opacity-40`}
                   >

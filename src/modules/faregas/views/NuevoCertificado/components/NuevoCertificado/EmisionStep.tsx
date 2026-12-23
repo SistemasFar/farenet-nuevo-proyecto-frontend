@@ -15,7 +15,7 @@ export function EmisionStep({ tipoCertificado, placa }: EmisionStepProps) {
         </div>
       </div>
       
-      <h3 className="text-2xl font-black text-[#052a79] capitalize mb-2">¡Emisión Completada!</h3>
+      <h3 className="text-2xl font-black text-fg-azul mb-2">¡Emisión Completada!</h3>
       <p className="text-sm text-slate-500 mb-8">El certificado {tipoCertificado} para la placa {placa} ha sido generado exitosamente.</p>
       
       <div className="max-w-md mx-auto bg-slate-50 border border-slate-200 rounded-xl p-6 mb-8">
@@ -27,7 +27,7 @@ export function EmisionStep({ tipoCertificado, placa }: EmisionStepProps) {
       <div className="flex flex-col sm:flex-row justify-center gap-4">
         <button
           type="button"
-          className="px-6 py-3 rounded-xl font-black text-sm text-white bg-[#052a79] hover:bg-blue-800 transition shadow-md flex items-center justify-center gap-2"
+          className="px-6 py-3 rounded-xl font-black text-sm text-white bg-fg-azul hover:bg-blue-800 transition shadow-md flex items-center justify-center gap-2"
         >
           🖨️ Imprimir Certificado
         </button>

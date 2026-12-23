@@ -149,7 +149,7 @@ const abrirCampana = async () => {
 
 const inputBeneficio = () => {
   const seccion = [...container!.querySelectorAll('section')]
-    .find((s) => (s.textContent || '').includes('BENEFICIO GENERAL'));
+    .find((s) => (s.textContent || '').includes('Beneficio general'));
   return seccion!.querySelector('input[type="number"]') as HTMLInputElement;
 };
 
@@ -196,7 +196,7 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
     cambiarNumero(input, '20');
     await flush();
 
-    await clic(botonPorTexto('GUARDAR DESCUENTO')!);
+    await clic(botonPorTexto('Guardar descuento')!);
     await flush();
 
     expect(h.payload).not.toBeNull();
@@ -214,7 +214,7 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
 
     cambiarNumero(inputBeneficio(), '20');
     await flush();
-    await clic(botonPorTexto('GUARDAR DESCUENTO')!);
+    await clic(botonPorTexto('Guardar descuento')!);
     await flush();
 
     await abrirCampana();
@@ -231,7 +231,7 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
     toggleCheckbox(checkbox98);
     await flush();
 
-    await clic(botonPorTexto('GUARDAR DESCUENTO')!);
+    await clic(botonPorTexto('Guardar descuento')!);
     await flush();
 
     const reglas = h.payload!.data.reglas as ReglaFila[];
@@ -247,7 +247,7 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
     toggleCheckbox(checkboxPorEtiqueta('GLP'));
     await flush();
 
-    await clic(botonPorTexto('GUARDAR DESCUENTO')!);
+    await clic(botonPorTexto('Guardar descuento')!);
     await flush();
 
     const reglas = h.payload!.data.reglas as ReglaFila[];
@@ -269,7 +269,7 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
     cambiarNumero(inputs[0] as HTMLInputElement, '50');
     await flush();
 
-    await clic(botonPorTexto('GUARDAR DESCUENTO')!);
+    await clic(botonPorTexto('Guardar descuento')!);
     await flush();
 
     const reglas = h.payload!.data.reglas as ReglaFila[];
@@ -289,7 +289,7 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
 
     await clic(botonPorTexto('Datos generales')!);
     await flush();
-    await clic(botonPorTexto('GUARDAR DESCUENTO')!);
+    await clic(botonPorTexto('Guardar descuento')!);
     await flush();
 
     expect(h.payload).not.toBeNull();
@@ -314,7 +314,7 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
 
     cambiarNumero(inputBeneficio(), '20');
     await flush();
-    await clic(botonPorTexto('GUARDAR DESCUENTO')!);
+    await clic(botonPorTexto('Guardar descuento')!);
     await flush();
 
     expect(h.payload).toBeNull();
@@ -322,7 +322,7 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
     expect(textos.some((t) => t.includes('error'))).toBe(true);
     expect(textos.some((t) => t.includes('Descuento configurado'))).toBe(false);
     const modalAbierto = [...container!.querySelectorAll('section')]
-      .some((s) => (s.textContent || '').includes('BENEFICIO GENERAL'));
+      .some((s) => (s.textContent || '').includes('Beneficio general'));
     expect(modalAbierto).toBe(true);
   });
 
@@ -336,13 +336,13 @@ describe('DescuentosView — ciclo real de edición de descuentos', () => {
 
     await clic(botonPorTexto('Datos generales')!);
     await flush();
-    await clic(botonPorTexto('GUARDAR DATOS')!);
+    await clic(botonPorTexto('Guardar datos')!);
     await flush();
 
     expect(h.payload).toBeNull();
-    expect(swalTextos().some((texto) => texto.includes('Usa GUARDAR DESCUENTO'))).toBe(true);
+    expect(swalTextos().some((texto) => texto.includes('Usa Guardar descuento'))).toBe(true);
 
-    await clic(botonPorTexto('GUARDAR DESCUENTO')!);
+    await clic(botonPorTexto('Guardar descuento')!);
     await flush();
     expect(h.payload).not.toBeNull();
     const reglas = h.payload!.data.reglas as ReglaFila[];

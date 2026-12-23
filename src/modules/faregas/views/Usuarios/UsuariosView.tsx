@@ -1,50 +1,19 @@
-import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useState, useEffect, useRef } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, Download, Edit, Eye, EyeOff, FileSpreadsheet, Key, Loader2, Lock, ShieldAlert, ShieldCheck, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, Download, Eye, EyeOff, FileSpreadsheet, Key, Loader2, Lock, ShieldAlert, ShieldCheck, X, Plus } from 'lucide-react';
 import { faregasUsuariosApi } from '../../services/faregas-usuarios.api';
 import { fechaArchivoLima, nombreArchivo, nombreDescargado } from '../../utils/nombre-archivo';
 import type { MaestroUsuario } from '../../types/faregas-api';
 import { EditorPermisosPerfil, EditorSedesPerfil, type ModuloPermisos, type OpcionPermiso, type SedePerfil } from './EditorAsignacionesPerfil';
-import {
-  AYUDAS_FUNCIONALES, INCLUIDOS_POR_SUBMODULO, MODULOS_PERMISOS, MODULO_OTROS, NOMBRES_FUNCIONALES, moduloPorPrefijo,
-} from './estructuraPermisosPerfil';
-import {
-  diferenciasPermisosPerfil,
-  esPermisoSensible,
-  AVISOS_CORRELATIVOS,
-  MENU_CORRELATIVOS,
-  OPERACIONES_CORRELATIVOS,
-  REQUISITO_CENTRAL,
-  dependientesCentral,
-  PERMISOS_ESQUELA_PERFIL,
-  filtrarPermisosDelCatalogo,
-  filtrarPermisosVigentes,
-} from './permisosSensibles';
-import {
-  perfilTieneAccesoGlobalSedes,
-} from './acceso-global-sedes';
+import { AYUDAS_FUNCIONALES, INCLUIDOS_POR_SUBMODULO, MODULOS_PERMISOS, MODULO_OTROS, NOMBRES_FUNCIONALES, moduloPorPrefijo } from './estructuraPermisosPerfil';
+import { diferenciasPermisosPerfil, esPermisoSensible, AVISOS_CORRELATIVOS, MENU_CORRELATIVOS, OPERACIONES_CORRELATIVOS, REQUISITO_CENTRAL, dependientesCentral, PERMISOS_ESQUELA_PERFIL, filtrarPermisosDelCatalogo, filtrarPermisosVigentes } from './permisosSensibles';
+import { perfilTieneAccesoGlobalSedes } from './acceso-global-sedes';
 
-import {
-  atributosDocumento,
-  EMAIL_MAXIMO,
-  esRuc,
-  evaluarPasswordSegura,
-  normalizarSoloDigitos,
-  normalizarTelefono,
-  primerCampoConError,
-  tieneErrores,
-  REGLAS_DOCUMENTO,
-  TELEFONO_MAXIMO,
-  validarDireccion,
-  validarDocumento,
-  validarEmail,
-  validarFormularioUsuario,
-  validarNombre,
-  validarTelefono,
-  validarUsername,
-  type CampoUsuario,
-  type ErroresUsuario,
-} from './usuariosValidacion';
+import { atributosDocumento, EMAIL_MAXIMO, esRuc, evaluarPasswordSegura, normalizarSoloDigitos, normalizarTelefono, primerCampoConError, tieneErrores, REGLAS_DOCUMENTO, TELEFONO_MAXIMO, validarDireccion, validarDocumento, validarEmail, validarFormularioUsuario, validarNombre, validarTelefono, validarUsername, type CampoUsuario, type ErroresUsuario } from './usuariosValidacion';
+import { IconButton } from '../../components/ui/IconButton';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Tabs } from '../../components/ui/Tabs';
+import { Users } from 'lucide-react';
+import { StatusBadge } from '../../components/ui/StatusBadge';
 
 interface PermisoPerfil {
   clave: string;
@@ -87,7 +56,7 @@ export function UsuariosView() {
   const claseInput = (campo: CampoUsuario) =>
     `w-full border rounded p-2 text-sm focus:outline-none ${erroresCampo[campo]
       ? 'border-red-400 focus:border-red-500 bg-red-50/40'
-      : 'border-slate-300 focus:border-[#052a79]'
+      : 'border-slate-300 focus:border-fg-azul'
     }`;
 
   const mensajeCampo = (campo: CampoUsuario) =>
@@ -850,28 +819,10 @@ ${separador}
   return (
     <div className="space-y-4 pb-8">
       {/* Header */}
-      <div className="flex justify-between items-start sm:items-center flex-col sm:flex-row gap-4">
-        <div>
-          <FaregasTitle className="text-gray-800">Administración de Usuarios Faregas</FaregasTitle>
-          <p className="text-sm text-gray-500">
-            Administración de cuentas, perfiles y asignaciones de planta.
-          </p>
-        </div>
-        <div className="fg-pestanas fg-pestanas--ajustadas">
-          <button
-            onClick={() => { setActiveTab('usuarios'); setPage(1); setSearchQuery(''); }}
-            className="fg-pestana" data-activa={activeTab === 'usuarios'}
-          >
-            Usuarios
-          </button>
-          <button
-            onClick={() => { setActiveTab('perfiles'); setPage(1); setSearchQuery(''); }}
-            className="fg-pestana" data-activa={activeTab === 'perfiles'}
-          >
-            Perfiles
-          </button>
-        </div>
-      </div>
+      <PageHeader titulo="Administración de usuarios" descripcion="Administración de cuentas, perfiles y asignaciones de planta.">
+        <Tabs etiqueta="Secciones de usuarios" ajustadas activa={activeTab} onChange={(tab) => { setActiveTab(tab); setPage(1); setSearchQuery(''); }}
+          pestanas={[{ id: 'usuarios', texto: 'Usuarios', icono: Users }, { id: 'perfiles', texto: 'Perfiles', icono: ShieldCheck }]} />
+      </PageHeader>
 
       {error && !showModal && (
         <div className="bg-red-50 text-red-600 p-4 rounded-xl shadow-sm border border-red-200">
@@ -892,7 +843,7 @@ ${separador}
           <input
             type="text"
             placeholder={activeTab === 'usuarios' ? "Buscar por usuario, nombre o documento..." : "Buscar por clave o nombre..."}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79] lg:col-span-2"
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul lg:col-span-2"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
           />
@@ -902,7 +853,7 @@ ${separador}
               disabled={activeTab !== 'usuarios'}
               title={activeTab !== 'usuarios' ? 'El filtro de estado sólo aplica al listado de usuarios' : undefined}
               onChange={(e) => { setEstadoFiltro(e.target.value as EstadoUsuario); setPage(1); }}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#052A79] disabled:bg-gray-100 disabled:text-gray-400"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-fg-azul disabled:bg-gray-100 disabled:text-gray-400"
             >
               <option value="ACTIVOS">Sólo activos</option>
               <option value="INACTIVOS">Sólo inactivos</option>
@@ -910,7 +861,7 @@ ${separador}
             </select>
           </div>
           <div className="flex flex-wrap gap-2 lg:col-span-1">
-            <button className="rounded-lg bg-[#052A79] px-6 py-2 text-sm font-semibold text-white">
+            <button className="rounded-lg bg-fg-azul px-6 py-2 text-sm font-semibold text-white">
               Buscar
             </button>
             <button
@@ -960,8 +911,8 @@ ${separador}
                   <FileSpreadsheet size={16} /> {descargandoInventario ? 'Descargando...' : 'Inventario de credenciales'}
                 </button>
               )}
-              <button onClick={() => handleOpenUsuario()} className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white">
-                + Crear Usuario
+              <button onClick={() => handleOpenUsuario()} className="rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white">
+                Crear usuario
               </button>
             </div>
           ) : (
@@ -969,8 +920,8 @@ ${separador}
               setModalMode('crear');
               setFormData({ clave: '', nombre: '', visible: true, sedes: [], permisos: [] });
               setShowModal(true);
-            }} className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white">
-              + Crear Perfil
+            }} className="rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white">
+              <Plus aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Crear Perfil
             </button>
           )}
         </div>
@@ -1043,7 +994,7 @@ ${separador}
                               <button
                                 type="button"
                                 onClick={() => setDetalleSedes({ usuario: u.username, sedes: u.sedes.slice(2) })}
-                                className="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-[#052A79] hover:bg-blue-100"
+                                className="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-fg-azul hover:bg-blue-100"
                                 title={`Ver ${u.sedes.length - 2} sedes adicionales`}
                               >
                                 +{u.sedes.length - 2} más
@@ -1054,23 +1005,19 @@ ${separador}
                       </td>
                       <td className="px-4 py-3">
                         {u.estado ? (
-                          <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">
+                          <StatusBadge tono="exito">
                             Activo
-                          </span>
+                          </StatusBadge>
                         ) : (
-                          <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">
+                          <StatusBadge tono="error">
                             Inactivo
-                          </span>
+                          </StatusBadge>
                         )}
                       </td>
                       <td className="px-4 py-3 flex gap-2">
-                        <button onClick={() => handleOpenUsuario(u)} title="Editar" className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-blue-100 transition-colors">
-                          <Edit size={18} />
-                        </button>
+                        <IconButton accion="editar" onClick={() => handleOpenUsuario(u)} title="Editar" />
                         {u.username !== currentUsername && (
-                          <button onClick={() => handleDeleteUsuario(u.username)} title="Eliminar" className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-red-100 transition-colors">
-                            <Trash2 size={18} />
-                          </button>
+                          <IconButton accion="eliminar" onClick={() => handleDeleteUsuario(u.username)} title="Eliminar" />
                         )}
                       </td>
                     </tr>
@@ -1082,14 +1029,14 @@ ${separador}
                       <td className="px-4 py-3">{p.nombre}</td>
                       <td className="px-4 py-3">
                         {p.visible ? (
-                          <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">Sí</span>
+                          <StatusBadge tono="exito">Sí</StatusBadge>
                         ) : (
-                          <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">No</span>
+                          <StatusBadge tono="error">No</StatusBadge>
                         )}
                       </td>
                       <td className="px-4 py-3 font-medium text-gray-700">{p.num_usuarios}</td>
                       <td className="px-4 py-3 flex gap-2">
-                        <button onClick={() => {
+                        <IconButton accion="editar" onClick={() => {
                           setModalMode('editar');
                           permisosInicialesPerfil.current = filtrarPermisosVigentes(p.permisos || []);
                           setFormData({
@@ -1100,13 +1047,9 @@ ${separador}
                             permisos: permisosInicialesPerfil.current
                           });
                           setShowModal(true);
-                        }} title="Editar" className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-blue-100 transition-colors">
-                          <Edit size={18} />
-                        </button>
+                        }} title="Editar" />
                         {p.clave !== 'SISTEMAS' && (
-                          <button onClick={() => abrirBajaPerfil(p.clave)} title="Eliminar" className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-red-100 transition-colors">
-                            <Trash2 size={18} />
-                          </button>
+                          <IconButton accion="eliminar" onClick={() => abrirBajaPerfil(p.clave)} title="Eliminar" />
                         )}
                       </td>
                     </tr>
@@ -1151,7 +1094,7 @@ ${separador}
           >
             <div className="fg-modal-cabecera">
               <div>
-                <h2 id="detalle-sedes-titulo" className="text-sm font-bold text-[#052A79]">Sedes adicionales</h2>
+                <h2 id="detalle-sedes-titulo" className="text-sm font-bold text-fg-azul">Sedes adicionales</h2>
                 <p className="mt-0.5 text-xs text-slate-500">Usuario: {detalleSedes.usuario}</p>
               </div>
               <button
@@ -1184,8 +1127,8 @@ ${separador}
           >
             <div className="fg-modal-cabecera">
               <div className="flex items-center gap-2">
-                <Key className="text-[#052A79]" size={20} />
-                <h2 id="titulo-credencial-consultada" className="text-lg font-bold text-[#052A79]">
+                <Key className="text-fg-azul" size={20} />
+                <h2 id="titulo-credencial-consultada" className="text-lg font-bold text-fg-azul">
                   Gestión de Credencial Administrada
                 </h2>
               </div>
@@ -1300,11 +1243,11 @@ ${separador}
                             disabled={revelandoCredencial}
                             aria-label={modalCredencialConsultada.datos.password && mostrarPasswordConsultada ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                             onClick={handleToggleEyeRevelar}
-                            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-[#052A79] z-10 cursor-pointer focus:outline-none disabled:opacity-50"
+                            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-fg-azul z-10 cursor-pointer focus:outline-none disabled:opacity-50"
                             title={!modalCredencialConsultada.datos.password ? 'Presione para consultar la contraseña custodiada' : (mostrarPasswordConsultada ? 'Ocultar' : 'Mostrar')}
                           >
                             {revelandoCredencial ? (
-                              <Loader2 size={17} className="animate-spin text-[#052A79]" />
+                              <Loader2 size={17} className="animate-spin text-fg-azul" />
                             ) : modalCredencialConsultada.datos.password && mostrarPasswordConsultada ? (
                               <EyeOff size={17} data-testid="icon-eye-off" />
                             ) : (
@@ -1323,7 +1266,7 @@ ${separador}
                           }}
                           className={!modalCredencialConsultada.datos?.password
                             ? 'inline-flex items-center gap-2 rounded bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-400 cursor-not-allowed'
-                            : 'inline-flex items-center gap-2 rounded bg-[#052A79] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 cursor-pointer shadow-sm'}
+                            : 'inline-flex items-center gap-2 rounded bg-fg-azul px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 cursor-pointer shadow-sm'}
                           title={!modalCredencialConsultada.datos.password ? 'Debe revelar la contraseña con el ícono del ojo para habilitar Copiar' : 'Copiar'}
                         >
                           <Copy size={16} /> {credencialConsultadaCopiada ? '¡Copiada!' : 'Copiar'}
@@ -1354,7 +1297,7 @@ ${separador}
                             handleOpenUsuario(uObj, true);
                           }
                         }}
-                        className="text-slate-600 hover:text-[#052A79] underline font-medium cursor-pointer"
+                        className="text-slate-600 hover:text-fg-azul underline font-medium cursor-pointer"
                       >
                         Editar manualmente...
                       </button>
@@ -1362,7 +1305,7 @@ ${separador}
                         type="button"
                         disabled={generandoTemporal}
                         onClick={() => handleGenerarCredencialTemporal(modalCredencialConsultada.datos.username)}
-                        className="inline-flex items-center gap-1.5 text-slate-600 hover:text-[#052A79] font-medium"
+                        className="inline-flex items-center gap-1.5 text-slate-600 hover:text-fg-azul font-medium"
                       >
                         <Key size={13} /> {generandoTemporal ? 'Generando...' : 'Generar nueva clave temporal...'}
                       </button>
@@ -1421,7 +1364,7 @@ ${separador}
                               handleOpenUsuario(uObj, true);
                             }
                           }}
-                          className="text-xs text-slate-600 hover:text-[#052A79] underline font-medium cursor-pointer"
+                          className="text-xs text-slate-600 hover:text-fg-azul underline font-medium cursor-pointer"
                         >
                           Editar manualmente...
                         </button>
@@ -1493,7 +1436,7 @@ ${separador}
         <div className="fg-modal fixed inset-0 z-50">
           <div className="fg-modal-panel fg-modal-panel--amplia max-w-5xl">
             <div className="fg-modal-cabecera">
-              <h2 className="text-xl font-bold text-[#052a79]">
+              <h2 className="text-xl font-bold text-fg-azul">
                 {activeTab === 'usuarios'
                   ? (modalMode === 'crear' ? 'Crear Usuario' : 'Editar Usuario')
                   : (modalMode === 'crear' ? 'Crear Perfil' : 'Editar Perfil')
@@ -1518,7 +1461,7 @@ ${separador}
                           setEstadoFiltro('INACTIVOS');
                           setSearchQuery(usernameABuscar);
                         }}
-                        className="rounded bg-[#052A79] px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-900 transition-colors"
+                        className="rounded bg-fg-azul px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-900 transition-colors"
                       >
                         Ir a filtro Inactivos y localizar cuenta
                       </button>
@@ -1688,7 +1631,7 @@ ${separador}
                             <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
                               <input
                                 type="checkbox"
-                                className="h-4 w-4 text-[#052a79]"
+                                className="h-4 w-4 text-fg-azul"
                                 checked={crearNuevaPassword}
                                 onChange={(e) => {
                                   const check = e.target.checked;
@@ -1706,7 +1649,7 @@ ${separador}
                             {puedeGestionarCredenciales && selectedUsername && (
                               <button type="button" data-testid={`btn-credencial-${selectedUsername}`}
                                 onClick={() => { setShowModal(false); void consultarCredencialUsuario(selectedUsername); }}
-                                className="mt-2 text-sm font-semibold text-[#052A79] underline">
+                                className="mt-2 text-sm font-semibold text-fg-azul underline">
                                 Consultar credencial asignada
                               </button>
                             )}
@@ -1746,7 +1689,7 @@ ${separador}
                                   type="button"
                                   aria-label={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                                   onClick={() => setMostrarPassword((v) => !v)}
-                                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-[#052A79]"
+                                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-fg-azul"
                                 >
                                   {mostrarPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -1777,7 +1720,7 @@ ${separador}
                                   type="button"
                                   aria-label={mostrarConfirmPassword ? 'Ocultar confirmar contraseña' : 'Mostrar confirmar contraseña'}
                                   onClick={() => setMostrarConfirmPassword((v) => !v)}
-                                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-[#052A79]"
+                                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-fg-azul"
                                 >
                                   {mostrarConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -1787,7 +1730,7 @@ ${separador}
                           </div>
                         )}
                         <div className="flex items-center gap-2">
-                          <input type="checkbox" id="estadoCheck" className="h-4 w-4 text-[#052a79]"
+                          <input type="checkbox" id="estadoCheck" className="h-4 w-4 text-fg-azul"
                             disabled={modalMode === 'editar' && formData.username === currentUsername}
                             checked={formData.estado} onChange={e => setFormData({ ...formData, estado: e.target.checked })} />
                           <label htmlFor="estadoCheck" className={`text-sm font-semibold ${modalMode === 'editar' && formData.username === currentUsername ? 'text-slate-400' : 'text-slate-700'}`}>Usuario Activo</label>
@@ -1803,7 +1746,7 @@ ${separador}
                         <div className="grid grid-cols-2 gap-4 mb-4">
                           <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1">País <span className="text-red-500">*</span></label>
-                            <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
+                            <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-fg-azul focus:outline-none bg-white" required
                               value={formData.paisKey} onChange={e => handlePaisChange(e.target.value)}>
                               <option value="">Seleccione...</option>
                               {paises.map(p => <option key={p.key} value={p.key}>{p.nombre}</option>)}
@@ -1811,7 +1754,7 @@ ${separador}
                           </div>
                           <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1">Departamento <span className="text-red-500">*</span></label>
-                            <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
+                            <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-fg-azul focus:outline-none bg-white" required
                               value={formData.departamentoKey} onChange={e => handleDepartamentoChange(e.target.value)} disabled={!formData.paisKey}>
                               <option value="">Seleccione...</option>
                               {departamentos.map(d => <option key={d.key} value={d.key}>{d.nombre}</option>)}
@@ -1821,7 +1764,7 @@ ${separador}
                         <div className="grid grid-cols-2 gap-4 mb-4">
                           <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1">Provincia <span className="text-red-500">*</span></label>
-                            <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
+                            <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-fg-azul focus:outline-none bg-white" required
                               value={formData.provinciaKey} onChange={e => handleProvinciaChange(e.target.value)} disabled={!formData.departamentoKey}>
                               <option value="">Seleccione...</option>
                               {provincias.map(p => <option key={p.key} value={p.key}>{p.nombre}</option>)}
@@ -1829,7 +1772,7 @@ ${separador}
                           </div>
                           <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1">Distrito <span className="text-red-500">*</span></label>
-                            <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
+                            <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-fg-azul focus:outline-none bg-white" required
                               value={formData.distritoKey} onChange={e => setFormData({ ...formData, distritoKey: e.target.value })} disabled={!formData.provinciaKey}>
                               <option value="">Seleccione...</option>
                               {distritos.map(d => <option key={d.key} value={d.key}>{d.nombre}</option>)}
@@ -1882,7 +1825,7 @@ ${separador}
                         <h3 className="font-bold text-slate-700 mb-3 border-b pb-2">Perfil y Sedes</h3>
                         <div className="mb-4">
                           <label className="block text-xs font-bold text-slate-600 mb-1">Perfil <span className="text-red-500">*</span></label>
-                          <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none bg-white" required
+                          <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-fg-azul focus:outline-none bg-white" required
                             value={formData.perfil_id} onChange={e => handlePerfilUsuarioChange(e.target.value)}>
                             {perfiles.map(p => <option key={p.clave} value={p.clave}>{p.nombre}</option>)}
                           </select>
@@ -1892,7 +1835,7 @@ ${separador}
                             <>
                               <label className="block text-xs font-bold text-slate-600 mb-2">Sedes Asignadas</label>
                               <div className="text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded p-3 text-center">
-                                ACCESO A TODAS LAS SEDES
+                                Acceso a todas las sedes
                               </div>
                             </>
                           ) : (
@@ -1901,21 +1844,21 @@ ${separador}
                               <div className="mb-2">
                                 <label className="flex items-center gap-2 text-sm cursor-pointer">
                                   <input type="checkbox"
-                                    className="h-4 w-4 text-[#052a79]"
+                                    className="h-4 w-4 text-fg-azul"
                                     checked={(formData.sedes || []).length === (perfiles.find(p => p.clave === formData.perfil_id)?.sedes || []).length && (formData.sedes || []).length > 0}
                                     onChange={(e) => {
                                       const allowedSedes = perfiles.find(p => p.clave === formData.perfil_id)?.sedes || [];
                                       setFormData({ ...formData, sedes: e.target.checked ? allowedSedes : [] });
                                     }}
                                   />
-                                  <span className="font-bold text-[#052a79]">Seleccionar todas</span>
+                                  <span className="font-bold text-fg-azul">Seleccionar todas</span>
                                 </label>
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-2">
                                 {plantas.filter(p => (perfiles.find(pf => pf.clave === formData.perfil_id)?.sedes || []).includes(p.key)).map(p => (
                                   <label key={p.key} className={`flex items-center gap-2 text-sm bg-white p-2 rounded border border-slate-200 ${!p.activo ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-100'}`}>
                                     <input type="checkbox"
-                                      className="h-4 w-4 text-[#052A79]"
+                                      className="h-4 w-4 text-fg-azul"
                                       checked={(formData.sedes || []).includes(p.key)}
                                       onChange={() => toggleSede(p.key)}
                                       disabled={!p.activo}
@@ -1938,17 +1881,17 @@ ${separador}
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label htmlFor="fg-perfil-clave" className="block text-xs font-bold text-slate-600 mb-1">Clave</label>
-                        <input id="fg-perfil-clave" type="text" className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none" required disabled={modalMode === 'editar'}
+                        <input id="fg-perfil-clave" type="text" className="w-full border border-slate-300 rounded p-2 text-sm focus:border-fg-azul focus:outline-none" required disabled={modalMode === 'editar'}
                           value={formData.clave || ''} onChange={e => setFormData({ ...formData, clave: e.target.value.toUpperCase() })} />
                       </div>
                       <div>
                         <label htmlFor="fg-perfil-nombre" className="block text-xs font-bold text-slate-600 mb-1">Nombre</label>
-                        <input id="fg-perfil-nombre" type="text" className="w-full border border-slate-300 rounded p-2 text-sm focus:border-[#052a79] focus:outline-none" required
+                        <input id="fg-perfil-nombre" type="text" className="w-full border border-slate-300 rounded p-2 text-sm focus:border-fg-azul focus:outline-none" required
                           value={formData.nombre || ''} onChange={e => setFormData({ ...formData, nombre: e.target.value })} />
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <input type="checkbox" id="visibleCheck" className="h-4 w-4 text-[#052a79]"
+                      <input type="checkbox" id="visibleCheck" className="h-4 w-4 text-fg-azul"
                         checked={formData.visible} onChange={e => setFormData({ ...formData, visible: e.target.checked })} />
                       <label htmlFor="visibleCheck" className="text-sm font-semibold text-slate-700">Perfil Visible</label>
                     </div>
@@ -2016,7 +1959,7 @@ ${separador}
                 setShowModal(false);
                 setFormData((actual: Record<string, unknown>) => ({ ...actual, password: '', confirmPassword: '' }));
               }} className="px-6 py-2 border border-slate-300 bg-white rounded-lg font-semibold text-slate-600 hover:bg-slate-50 transition-colors" disabled={saving}>Cancelar</button>
-              <button type="submit" form="main-form" className="px-6 py-2 bg-[#052a79] text-white rounded-lg font-semibold hover:bg-blue-900 transition-colors shadow-sm disabled:opacity-50" disabled={saving}>
+              <button type="submit" form="main-form" className="px-6 py-2 bg-fg-azul text-white rounded-lg font-semibold hover:bg-blue-900 transition-colors shadow-sm disabled:opacity-50" disabled={saving}>
                 {saving ? 'Guardando...' : 'Guardar'}
               </button>
             </div>
@@ -2052,7 +1995,7 @@ ${separador}
                     type="button"
                     aria-label={mostrarPassword ? 'Ocultar contraseña nueva' : 'Mostrar contraseña nueva'}
                     onClick={() => setMostrarPassword((valor) => !valor)}
-                    className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-[#052A79]"
+                    className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-fg-azul"
                   >
                     {mostrarPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
@@ -2060,7 +2003,7 @@ ${separador}
                 <button
                   type="button"
                   onClick={copiarCredencialNueva}
-                  className="inline-flex items-center gap-2 rounded bg-[#052A79] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900"
+                  className="inline-flex items-center gap-2 rounded bg-fg-azul px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900"
                 >
                   <Copy size={16} /> {credencialCopiada ? 'Copiada' : 'Copiar'}
                 </button>

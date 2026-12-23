@@ -469,7 +469,7 @@ export function ModalVentaChips({
       onVentaExitosa(response);
 
       if (estado === 'ACEPTADO') {
-        setMensaje('COMPROBANTE EMITIDO CORRECTAMENTE');
+        setMensaje('Comprobante emitido correctamente');
       } else if (['PENDIENTE', 'PENDIENTE_SUNAT', 'PENDING_SUNAT'].includes(String(estado))) {
         setMensaje('El comprobante fue registrado y está pendiente de SUNAT.');
       } else {
@@ -530,7 +530,7 @@ export function ModalVentaChips({
       showCancelButton: true,
       confirmButtonText: 'Reintentar',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#052A79'
+      confirmButtonColor: '#07358F'
     });
     if (!confirmacion.isConfirmed) return;
 
@@ -548,7 +548,7 @@ export function ModalVentaChips({
       onVentaExitosa({ success: true, operacionId, operacionEstado: prevOperacionEstado(), facturacion, facturacionEstado: facturacion.estado });
 
       if (facturacion.estado === 'ACEPTADO') {
-        setMensaje('COMPROBANTE EMITIDO CORRECTAMENTE');
+        setMensaje('Comprobante emitido correctamente');
       } else if (['PENDIENTE', 'PENDIENTE_SUNAT'].includes(facturacion.estado)) {
         setMensaje(`Comprobante ${facturacion.nroComprobante || numero} registrado y pendiente de SUNAT.`);
       } else {
@@ -589,8 +589,8 @@ export function ModalVentaChips({
                     setCuotas([]);
                   }
                 }} className="mt-1 w-full rounded-lg border border-slate-300 p-2 focus:border-blue-500 focus:outline-none disabled:bg-slate-100">
-                  <option value="BOLETA">BOLETA</option>
-                  <option value="FACTURA">FACTURA</option>
+                  <option value="BOLETA">Boleta</option>
+                  <option value="FACTURA">Factura</option>
                 </select>
               </label>
               <label className="block text-sm font-bold text-slate-700">Documento
@@ -673,7 +673,7 @@ export function ModalVentaChips({
               <p className="text-xs text-slate-500">Ingrese la cantidad. No se solicita ni se genera ningún serial.</p>
               <div className="flex items-center justify-between rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm">
                 <span className="text-slate-700">Disponible en esta sede</span>
-                <strong className="text-[#052A79]">{productoSeleccionado?.disponiblesSede ?? 0} unidades</strong>
+                <strong className="text-fg-azul">{productoSeleccionado?.disponiblesSede ?? 0} unidades</strong>
               </div>
               <div className="flex items-center justify-between text-sm text-slate-600">
                 <span>Precio unitario vigente</span>
@@ -683,11 +683,11 @@ export function ModalVentaChips({
               <label className="block text-sm font-bold text-slate-700">Cantidad
                 <input type="number" min="1" step="1" value={cantidad} disabled={validandoChips || loadingVenta || ventaRegistrada} onChange={(event) => { setCantidad(event.target.value); limpiarValidacionInventario(); }} className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-lg font-bold disabled:bg-slate-100" />
               </label>
-              <div className="flex justify-end"><button type="button" onClick={() => void handleValidarCantidad()} disabled={!Number.isInteger(Number(cantidad)) || Number(cantidad) <= 0 || !(precioUnitarioCantidad > 0) || validandoChips || loadingVenta || ventaRegistrada} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{validandoChips ? 'VALIDANDO STOCK...' : 'VALIDAR STOCK'}</button></div>
+              <div className="flex justify-end"><button type="button" onClick={() => void handleValidarCantidad()} disabled={!Number.isInteger(Number(cantidad)) || Number(cantidad) <= 0 || !(precioUnitarioCantidad > 0) || validandoChips || loadingVenta || ventaRegistrada} className="rounded-lg bg-fg-azul px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{validandoChips ? 'Validando stock...' : 'Validar stock'}</button></div>
             </> : <>
               <p className="text-xs text-slate-500">Escanee los códigos y presione VALIDAR CHIPS. Sólo el resultado del inventario habilita el pago.</p>
               <ChipScannerInput value={scan} onChange={handleScanChange} rows={5} disabled={validandoChips || loadingVenta || ventaRegistrada} ariaBusy={validandoChips} etiquetaValidos="Formato válido" />
-              <div className="flex justify-end"><button type="button" onClick={() => void handleValidarChips()} disabled={parsed.validos.length === 0 || validandoChips || loadingVenta || ventaRegistrada} aria-busy={validandoChips} className="rounded-lg bg-[#052A79] px-4 py-2 text-xs font-bold text-white shadow transition hover:bg-[#041e56] disabled:cursor-not-allowed disabled:opacity-50">{validandoChips ? 'VALIDANDO CHIPS...' : 'VALIDAR CHIPS'}</button></div>
+              <div className="flex justify-end"><button type="button" onClick={() => void handleValidarChips()} disabled={parsed.validos.length === 0 || validandoChips || loadingVenta || ventaRegistrada} aria-busy={validandoChips} className="rounded-lg bg-fg-azul px-4 py-2 text-xs font-bold text-white shadow transition hover:bg-[#041e56] disabled:cursor-not-allowed disabled:opacity-50">{validandoChips ? 'Validando chips...' : 'Validar chips'}</button></div>
             </>}
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -697,7 +697,7 @@ export function ModalVentaChips({
               </div>
               <div className="mt-1 flex items-center justify-between text-sm">
                 <span className="text-slate-600">Total estimado:</span>
-                <span className="font-bold text-[#052A79]">S/ {totalMonto.toFixed(2)}</span>
+                <span className="font-bold text-fg-azul">S/ {totalMonto.toFixed(2)}</span>
               </div>
             </div>
 
@@ -806,12 +806,12 @@ export function ModalVentaChips({
             aria-live="polite"
             className={`mx-4 mb-4 rounded-b-2xl border p-4 sm:mx-5 sm:mb-5 ${resultadoVenta.facturacionEstado === 'ACEPTADO' ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}
           >
-            <p className="font-bold text-slate-900">{resultadoVenta.facturacionEstado === 'ACEPTADO' ? 'COMPROBANTE EMITIDO CORRECTAMENTE' : 'RESULTADO DE LA EMISIÓN'}</p>
-            {resultadoVenta.facturacion?.nroComprobante && <p className="mt-1 font-mono text-lg font-bold text-[#052A79]">{resultadoVenta.facturacion.nroComprobante}</p>}
+            <p className="font-bold text-slate-900">{resultadoVenta.facturacionEstado === 'ACEPTADO' ? 'Comprobante emitido correctamente' : 'Resultado de la emisión'}</p>
+            {resultadoVenta.facturacion?.nroComprobante && <p className="mt-1 font-mono text-lg font-bold text-fg-azul">{resultadoVenta.facturacion.nroComprobante}</p>}
             <p className="mt-1 text-sm text-slate-600">Operación #{resultadoVenta.operacionId} · Estado: {resultadoVenta.facturacionEstado}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {resultadoVenta.facturacion?.enlacePdf && (
-                <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', resultadoVenta.facturacion!.id, 'pdf')} className="inline-flex rounded-lg bg-[#052A79] px-3 py-2 text-xs font-bold text-white">VER COMPROBANTE</button>
+                <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', resultadoVenta.facturacion!.id, 'pdf')} className="inline-flex rounded-lg bg-fg-azul px-3 py-2 text-xs font-bold text-white">Ver comprobante</button>
               )}
               {esComprobanteReintentable(resultadoVenta?.facturacion) && (
                 <button
@@ -822,7 +822,7 @@ export function ModalVentaChips({
                   title="Reintentar la emision de este comprobante sin generar otro numero"
                   className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-white transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {reintentandoFacturacion ? 'REINTENTANDO...' : 'REINTENTAR COMPROBANTE'}
+                  {reintentandoFacturacion ? 'Reintentando...' : 'Reintentar comprobante'}
                 </button>
               )}
               <button type="button" onClick={onClose} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">Cerrar</button>

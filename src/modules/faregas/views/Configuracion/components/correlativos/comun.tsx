@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { MIXTO, type CatalogoCorrelativos, type FiltrosCorrelativos } from '../../../../services/faregas-correlativos-sede.api';
 import { botonPeligro, botonPrimario, botonSecundario, campo, nombreSerie } from './utilidades';
+import { FormField as Etiqueta } from '../../../../components/ui/FormField';
 
-export function Etiqueta({ texto, children }: { texto: string; children: ReactNode }) {
-  return <label className="block"><span className="mb-1 block text-xs font-bold text-slate-500">{texto}</span>{children}</label>;
-}
+export { FormField as Etiqueta } from '../../../../components/ui/FormField';
+export { DataTable as Tabla } from '../../../../components/ui/DataTable';
 
 export function FiltroTipo({ catalogo, valor, onChange }: { catalogo: CatalogoCorrelativos; valor?: string; onChange: (v: string) => void }) {
   return (
@@ -24,26 +24,6 @@ export function FiltroFechas({ filtros, cambiar }: { filtros: FiltrosCorrelativo
       <Etiqueta texto="Desde"><input type="date" value={filtros.desde || ''} onChange={(e) => cambiar({ desde: e.target.value })} className={campo} /></Etiqueta>
       <Etiqueta texto="Hasta"><input type="date" value={filtros.hasta || ''} onChange={(e) => cambiar({ hasta: e.target.value })} className={campo} /></Etiqueta>
     </>
-  );
-}
-
-export function Tabla({ columnas, cargando, error, vacio, filas, children }: {
-  columnas: string[]; cargando: boolean; error: string; vacio: string; filas: number; children: ReactNode;
-}) {
-  const aviso = error || (cargando && !filas ? 'Cargando...' : !filas ? vacio : '');
-  return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
-          <tr>{columnas.map((c) => <th key={c} className="whitespace-nowrap p-3 font-bold">{c}</th>)}</tr>
-        </thead>
-        <tbody>
-          {aviso
-            ? <tr><td colSpan={columnas.length} role={error ? 'alert' : undefined} className={`p-8 text-center ${error ? 'text-red-600' : 'text-slate-500'}`}>{aviso}</td></tr>
-            : children}
-        </tbody>
-      </table>
-    </div>
   );
 }
 

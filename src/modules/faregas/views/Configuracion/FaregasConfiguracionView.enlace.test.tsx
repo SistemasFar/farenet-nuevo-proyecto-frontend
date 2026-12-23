@@ -33,7 +33,7 @@ describe('Configuración abierta desde un aviso', () => {
   it('ubica el registro, deja cambiar de pestaña y responde a un segundo aviso', async () => {
     await montar(['MENU_CONFIGURACION_SEDES', 'MENU_CONFIGURACION_CORRELATIVOS']);
     expect(host.textContent).toContain('CORRELATIVOS DE P1 41');
-    await pulsar('SEDES');
+    await pulsar('Sedes');
     expect(host.textContent).toContain('CONTENIDO SEDES');
     await pulsar('AVISO');
     expect(host.textContent).toContain('CORRELATIVOS DE P2 41');

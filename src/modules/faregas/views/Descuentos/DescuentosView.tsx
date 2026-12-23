@@ -1,23 +1,13 @@
-import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Edit, Power, PowerOff, Loader2, Trash2, X } from 'lucide-react';
+import { Loader2, Plus, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { faregasDescuentosAdminApi, type DescuentoAdmin, type DescuentoFormData, type TipoCampana } from '../../services/faregas-descuentos.api';
 import { DescuentoAlcanceStep } from './components/DescuentoAlcanceStep';
-import {
-  aplicarBeneficioGeneral,
-  beneficioInicial,
-  claveLogicaDeRegla,
-  claveRegla,
-  construirReglasValidas,
-  esDisponibilidadValida,
-  obtenerBeneficio,
-  reconstruirPaso2,
-  validarReglasContraPrecios,
-  type BeneficioDescuento,
-  type ReglaDescuento,
-  type ServicioPorPlanta,
-} from './descuentos-wizard.utils';
+import { aplicarBeneficioGeneral, beneficioInicial, claveLogicaDeRegla, claveRegla, construirReglasValidas, esDisponibilidadValida, obtenerBeneficio, reconstruirPaso2, validarReglasContraPrecios, type BeneficioDescuento, type ReglaDescuento, type ServicioPorPlanta } from './descuentos-wizard.utils';
+import { Button } from '../../components/ui/Button';
+import { IconButton } from '../../components/ui/IconButton';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { StatusBadge } from '../../components/ui/StatusBadge';
 
 type Maestro = { id?: number; key?: string; codigo?: string; nombre: string; categoria?: string };
 type Ejecutivo = { id: number; username?: string; nombre: string };
@@ -90,12 +80,12 @@ export function DescuentosView() {
     setEliminandoId(d.id);
     try {
       const confirmacion = await Swal.fire({
-        title: 'ELIMINAR CAMPAÑA / DESCUENTO',
+        title: 'Eliminar campaña / descuento',
         text: `Se eliminará "${d.nombre}". Ya no aparecerá en el listado ni podrá usarse en nuevas operaciones. Las ventas, certificados y comprobantes anteriores se conservan.`,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: 'ELIMINAR',
-        cancelButtonText: 'CANCELAR',
+        confirmButtonText: 'Eliminar',
+        cancelButtonText: 'Cancelar',
         confirmButtonColor: '#dc2626',
         cancelButtonColor: '#64748b',
         reverseButtons: true,
@@ -108,7 +98,7 @@ export function DescuentosView() {
       await cargar();
       await Swal.fire({ title: 'Campaña eliminada', text: `La campaña "${d.nombre}" fue eliminada.`, icon: 'success', confirmButtonText: 'OK' });
     } catch (error) {
-      await Swal.fire({ title: 'No se pudo eliminar', text: error instanceof Error ? error.message : 'No se eliminó nada.', icon: 'error', confirmButtonText: 'CERRAR' });
+      await Swal.fire({ title: 'No se pudo eliminar', text: error instanceof Error ? error.message : 'No se eliminó nada.', icon: 'error', confirmButtonText: 'Cerrar' });
     } finally {
       setEliminandoId(null);
     }
@@ -393,17 +383,10 @@ export function DescuentosView() {
 
   return (
     <div className="space-y-4 pb-8 descuentos-admin">
-      <style>{`.descuentos-admin .input{height:2.5rem;width:100%;border:1px solid #cbd5e1;border-radius:.5rem;padding:0 .75rem;font-size:.75rem;background:white;outline:none}.descuentos-admin .input:focus{border-color:#052A79;box-shadow:0 0 0 2px rgba(5,42,121,.08)}`}</style>
+      <style>{`.descuentos-admin .input{height:2.5rem;width:100%;border:1px solid var(--fg-borde-campo);border-radius:.5rem;padding:0 .75rem;font-size:.875rem;background:white;outline:none}.descuentos-admin .input:focus{border-color:var(--color-fg-medio)}`}</style>
 
       {/* Header */}
-      <div className="flex justify-between items-start flex-col gap-4">
-        <div>
-          <FaregasTitle className="text-gray-800">Campañas, convenios y descuentos</FaregasTitle>
-          <p className="text-sm text-gray-500">
-            Define primero la campaña y configura su alcance económico.
-          </p>
-        </div>
-      </div>
+      <PageHeader titulo="Campañas, convenios y descuentos" descripcion="Define primero la campaña y configura su alcance económico." />
 
       {/* Search Bar */}
       <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -411,14 +394,14 @@ export function DescuentosView() {
           <input
             type="text"
             placeholder="Buscar por nombre o empresa..."
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79] md:col-span-2"
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul md:col-span-2"
             value={buscar}
             onChange={e => setBuscar(e.target.value)}
           />
           <select
             value={estado}
             onChange={e => setEstado(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#052A79] md:col-span-1"
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-fg-azul md:col-span-1"
           >
             <option value="TODOS">Todos</option>
             <option value="ACTIVOS">Activos</option>
@@ -426,7 +409,7 @@ export function DescuentosView() {
             <option value="VENCIDOS">Vencidos</option>
           </select>
           <div className="flex flex-wrap gap-2 md:col-span-1">
-            <button className="rounded-lg bg-[#052A79] px-6 py-2 text-sm font-semibold text-white w-full md:w-auto">
+            <button className="rounded-lg bg-fg-azul px-6 py-2 text-sm font-semibold text-white w-full md:w-auto">
               Buscar
             </button>
             <button
@@ -445,29 +428,26 @@ export function DescuentosView() {
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
         <div className="fg-encabezado flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3">
           <h2 className="font-semibold text-gray-800">Campañas y convenios registrados</h2>
-          <button
-            onClick={abrirNuevo}
-            className="rounded-md bg-[#052A79] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-900 flex items-center gap-2"
-          >
-            + Crear Descuento
-          </button>
+          <Button icono={Plus} onClick={abrirNuevo}>
+            Crear descuento
+          </Button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs capitalize text-slate-500"><tr><th className="px-4 py-3">Nombre del descuento</th><th className="px-4 py-3">Tipo</th><th className="px-4 py-3">Empresa</th><th className="px-4 py-3">Vigencia</th><th className="px-4 py-3">Alcance</th><th className="px-4 py-3">Estado</th><th className="px-4 py-3">Acciones</th></tr></thead>
-            <tbody className="divide-y divide-gray-100">{loading ? <tr><td colSpan={7} className="p-12 text-center"><Loader2 className="mx-auto animate-spin" /></td></tr> : lista.length === 0 ? <tr><td colSpan={7} className="p-12 text-center text-slate-400">No hay campañas o convenios registrados.</td></tr> : lista.map(d => <tr key={d.id} className="hover:bg-gray-50"><td className="px-4 py-3"><b className="text-[#052a79]">{d.nombre}</b>{d.protegido && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800">PROTEGIDO</span>}</td><td className="px-4 py-3">{d.tipo}</td><td className="px-4 py-3">{d.empresa_aliada_nombre || '-'}</td><td className="px-4 py-3">{fecha(d.fecha_inicio)} – {fecha(d.fecha_fin)}</td><td className="px-4 py-3"><span className="text-[11px] leading-tight text-slate-500">{d.total_servicios} servicios configurados<br />{d.usos_realizados} usos realizados</span></td><td className="px-4 py-3"><span className={`rounded-full px-2 py-1 font-bold text-xs ${d.activo ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{d.activo ? 'ACTIVO' : 'INACTIVO'}</span></td><td className="px-4 py-3"><div className="flex items-center gap-2"><button onClick={() => abrirCodigos(d.id, 'DATOS')} title="Editar y gestionar campaña" className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-blue-100 transition-colors"><Edit size={18} /></button>{!d.protegido && <><button onClick={async () => { await faregasDescuentosAdminApi.cambiarEstado(d.id, !d.activo); await cargar(); }} title={d.activo ? 'Desactivar' : 'Activar'} className={d.activo ? "rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-red-100 transition-colors" : "rounded-md border border-green-200 bg-green-50 px-2.5 py-1.5 text-base text-[#052A79] hover:bg-green-100 transition-colors"}>{d.activo ? <PowerOff size={18} /> : <Power size={18} />}</button><button onClick={() => void eliminarDescuento(d)} disabled={eliminandoId === d.id} title="Eliminar" className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-base text-red-600 hover:bg-red-100 transition-colors disabled:cursor-wait disabled:opacity-50"><Trash2 size={18} /></button></>}</div></td></tr>)}</tbody>
+            <tbody className="divide-y divide-gray-100">{loading ? <tr><td colSpan={7} className="p-12 text-center"><Loader2 className="mx-auto animate-spin" /></td></tr> : lista.length === 0 ? <tr><td colSpan={7} className="p-12 text-center text-slate-400">No hay campañas o convenios registrados.</td></tr> : lista.map(d => <tr key={d.id} className="hover:bg-gray-50"><td className="px-4 py-3"><b className="text-fg-azul">{d.nombre}</b>{d.protegido && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800">Protegido</span>}</td><td className="px-4 py-3">{d.tipo}</td><td className="px-4 py-3">{d.empresa_aliada_nombre || '-'}</td><td className="px-4 py-3">{fecha(d.fecha_inicio)} – {fecha(d.fecha_fin)}</td><td className="px-4 py-3"><span className="text-[11px] leading-tight text-slate-500">{d.total_servicios} servicios configurados<br />{d.usos_realizados} usos realizados</span></td><td className="px-4 py-3"><StatusBadge tono={d.activo ? 'exito' : 'error'}>{d.activo ? 'ACTIVO' : 'INACTIVO'}</StatusBadge></td><td className="px-4 py-3"><div className="flex items-center gap-2"><IconButton accion="editar" onClick={() => abrirCodigos(d.id, 'DATOS')} title="Editar y gestionar campaña" />{!d.protegido && <><IconButton accion={d.activo ? 'desactivar' : 'activar'} onClick={async () => { await faregasDescuentosAdminApi.cambiarEstado(d.id, !d.activo); await cargar(); }} title={d.activo ? 'Desactivar' : 'Activar'} /><IconButton accion="eliminar" onClick={() => void eliminarDescuento(d)} disabled={eliminandoId === d.id} title="Eliminar" /></>}</div></td></tr>)}</tbody>
           </table>
         </div>
       </div>
 
-      {showForm && <div className="fg-modal fixed inset-0 z-50"><div className="fg-modal-panel max-w-2xl"><div className="fg-modal-cabecera"><div><h2 className="text-lg font-black">Crear descuento</h2><p className="mt-1 text-xs text-slate-500">Paso 1 de 2 · Datos generales y vigencia</p></div><button onClick={() => setShowForm(false)}><X /></button></div><DatosGeneralesCampos form={form} ejecutivos={ejecutivos} onChange={setForm} mostrarAyuda /><div className="fg-modal-pie"><button onClick={() => setShowForm(false)} className="rounded-lg border px-5 py-2 text-xs font-bold">Cancelar</button><button onClick={() => void guardar(false)} className="rounded-lg bg-[#052a79] px-5 py-2 text-xs font-black text-white">Crear y configurar</button></div></div></div>}
+      {showForm && <div className="fg-modal fixed inset-0 z-50"><div className="fg-modal-panel max-w-2xl"><div className="fg-modal-cabecera"><div><h2 className="text-lg font-black">Crear descuento</h2><p className="mt-1 text-xs text-slate-500">Paso 1 de 2 · Datos generales y vigencia</p></div><button onClick={() => setShowForm(false)}><X /></button></div><DatosGeneralesCampos form={form} ejecutivos={ejecutivos} onChange={setForm} mostrarAyuda /><div className="fg-modal-pie"><button onClick={() => setShowForm(false)} className="rounded-lg border px-5 py-2 text-xs font-bold">Cancelar</button><button onClick={() => void guardar(false)} className="rounded-lg bg-fg-azul px-5 py-2 text-xs font-black text-white">Crear y configurar</button></div></div></div>}
 
       {detalle && <div className="fg-modal fixed inset-0 z-50">
         <div className="fg-modal-panel fg-modal-panel--amplia max-w-5xl">
           <div className="fg-modal-cabecera"><div><h2 className="text-lg font-black">Editar y gestionar campaña — {detalle.descuento.nombre}</h2><p className="text-xs text-slate-500">Edita los datos generales, el alcance y el beneficio desde un único flujo.</p></div><button title="Cerrar" aria-label="Cerrar edición de campaña" onClick={() => { setDetalle(null); setEditando(null); }}><X /></button></div>
           <div className="grid grid-cols-2 border-b bg-slate-50 px-6 py-3 text-xs font-bold">
             <div className="flex items-center gap-2 text-green-700"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100">✓</span><span>1. Datos generales</span></div>
-            <div className={`flex items-center justify-center gap-2 ${reglas.length ? 'text-green-700' : 'text-[#052a79]'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full ${reglas.length ? 'bg-green-100' : 'bg-blue-100'}`}>{reglas.length ? '✓' : '2'}</span><span>2. Alcance y beneficio</span></div>
+            <div className={`flex items-center justify-center gap-2 ${reglas.length ? 'text-green-700' : 'text-fg-azul'}`}><StatusBadge tono={reglas.length ? 'exito' : 'info'}>{reglas.length ? '✓' : '2'}</StatusBadge><span>2. Alcance y beneficio</span></div>
           </div>
           <nav className="fg-pestanas rounded-none border-x-0 border-t-0 shadow-none">
             <button type="button" onClick={() => setCodigoTab('DATOS')} className="fg-pestana" data-activa={codigoTab === 'DATOS'}>Datos generales</button>
@@ -491,7 +471,7 @@ export function DescuentosView() {
                     if (hayCambiosEnReglas()) {
                       void Swal.fire(
                         'Cambios pendientes',
-                        'Tienes modificaciones en Alcance y beneficio. Usa GUARDAR DESCUENTO para guardar toda la configuración.',
+                        'Tienes modificaciones en Alcance y beneficio. Usa Guardar descuento para guardar toda la configuración.',
                         'warning'
                       );
                       return;
@@ -499,18 +479,18 @@ export function DescuentosView() {
 
                     void guardar(false);
                   }}
-                  className="rounded-lg border border-[#052a79] px-5 py-2 text-xs font-black text-[#052a79]"
+                  className="rounded-lg border border-fg-azul px-5 py-2 text-xs font-black text-fg-azul"
                 >
-                  GUARDAR DATOS
+                  Guardar datos
                 </button>
 
                 {/* BOTÓN: GUARDAR DESCUENTO */}
                 <button
                   type="button"
                   onClick={() => void guardar(true)}
-                  className="rounded-lg bg-[#052a79] px-5 py-2 text-xs font-black text-white"
+                  className="rounded-lg bg-fg-azul px-5 py-2 text-xs font-black text-white"
                 >
-                  GUARDAR DESCUENTO
+                  Guardar descuento
                 </button>
               </div>
             </div>
@@ -567,7 +547,7 @@ function DatosGeneralesCampos({
 
   return <div className="grid gap-4 p-6 md:grid-cols-2">
     {mostrarAyuda && <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-900 md:col-span-2">Aquí se registra la campaña general. Las sedes, servicios, importes y códigos se configuran en los pasos siguientes.</div>}
-    <Campo titulo="Tipo de campaña"><select value={form.tipo} onChange={event => cambiarTipo(event.target.value as TipoCampana)} className="input"><option value="CAMPANA">CAMPAÑA</option><option value="ALIANZA">ALIANZA</option><option value="CONVENIO">CONVENIO</option><option value="PROMOCION">PROMOCIÓN</option></select></Campo>
+    <Campo titulo="Tipo de campaña"><select value={form.tipo} onChange={event => cambiarTipo(event.target.value as TipoCampana)} className="input"><option value="CAMPANA">Campaña</option><option value="ALIANZA">Alianza</option><option value="CONVENIO">Convenio</option><option value="PROMOCION">Promoción</option></select></Campo>
     <Campo titulo="Nombre"><input placeholder="Ej. Campaña GLP Setiembre" value={form.nombre} onChange={event => onChange({ ...form, nombre: event.target.value })} className="input" /></Campo>
     <Campo titulo="Inicio de vigencia"><input type="date" value={form.fechaInicio} onChange={event => onChange({ ...form, fechaInicio: event.target.value })} className="input" /></Campo>
     <Campo titulo="Fin de vigencia"><input type="date" value={form.fechaFin} onChange={event => onChange({ ...form, fechaFin: event.target.value })} className="input" /></Campo>

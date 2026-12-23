@@ -84,10 +84,10 @@
 
 .fg-modal-cabecera :is(h2, h3) {
   margin: 0;
-  color: #052a79;
-  font-size: var(--fg-titulo);
+  color: var(--color-fg-azul);
+  font-size: var(--fg-titulo-ventana);
   font-weight: var(--fg-negrita);
-  line-height: var(--fg-titulo-linea);
+  line-height: var(--fg-titulo-ventana-linea);
   text-transform: none;
 }
 
@@ -106,7 +106,7 @@
 
 .fg-modal-cabecera > div:first-child :is(svg, span:has(> svg)) {
   flex-shrink: 0;
-  color: #052a79;
+  color: var(--color-fg-azul);
 }
 
 .fg-modal-cabecera > button:last-child {
@@ -201,7 +201,7 @@ body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) {
 }
 
 body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-title {
-  color: #052a79;
+  color: var(--color-fg-azul);
 }
 
 body:has(.faregas-shell) .swal2-popup:not(.swal2-toast) .swal2-html-container {

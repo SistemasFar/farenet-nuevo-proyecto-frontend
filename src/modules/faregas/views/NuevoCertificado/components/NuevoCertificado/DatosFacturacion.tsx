@@ -12,7 +12,7 @@ import { obtenerTitularPrincipal } from '../../titular-principal';
 const TIPOS_DOCUMENTO_FACTURACION = [
   { value: 'DNI', catalogKey: 'dni', label: 'DNI' },
   { value: 'RUC', catalogKey: 'ruc', label: 'RUC' },
-  { value: 'CARNETEXTRANJERIA', catalogKey: 'carnetextranjeria', label: 'CARNÉ DE EXTRANJERÍA' },
+  { value: 'CARNETEXTRANJERIA', catalogKey: 'carnetextranjeria', label: 'Carné de extranjería' },
 ] as const;
 
 const normalizarTipoDocumento = (value: unknown) => {
@@ -330,12 +330,12 @@ export function DatosFacturacion({
     >
       <div className="flex flex-col gap-3 border-b border-blue-200 bg-white p-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-[#052a79] p-2 text-white">
+          <div className="rounded-lg bg-fg-azul p-2 text-white">
             <ReceiptText className="h-5 w-5" />
           </div>
           <div>
-            <h5 className="text-sm font-black capitalize text-[#052a79]">
-              {tituloSeccion || 'DATOS PARA FACTURACIÓN'}
+            <h5 className="text-sm font-black capitalize text-fg-azul">
+              {tituloSeccion || 'Datos para facturación'}
             </h5>
             <p className="text-xs font-medium text-slate-600">
               Se utilizarán posteriormente para emitir la boleta o factura.
@@ -353,7 +353,7 @@ export function DatosFacturacion({
 
         <div>
           <label htmlFor="tipoDocFac" className="mb-1 block text-xs font-bold text-slate-500">
-            TIPO DE COMPROBANTE <span className="text-red-500" aria-hidden="true">*</span>
+            Tipo de comprobante <span className="text-red-500" aria-hidden="true">*</span>
           </label>
           <select
             id="tipoDocFac"
@@ -362,7 +362,7 @@ export function DatosFacturacion({
             disabled={soloLectura}
             onChange={(event) => handleTipoComprobanteChange(event.target.value)}
             className={claseConError(
-              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-[#f59e0b] disabled:bg-slate-100 disabled:text-slate-500',
+              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-fg-medio disabled:bg-slate-100 disabled:text-slate-500',
               Boolean(erroresCampo['tipoDocFac'])
             )}
             data-campo-error={erroresCampo['tipoDocFac'] ? true : undefined}
@@ -370,15 +370,15 @@ export function DatosFacturacion({
             aria-describedby={erroresCampo['tipoDocFac'] ? 'error-tipoDocFac' : undefined}
           >
             <option value="">Seleccione BOLETA o FACTURA</option>
-            <option value="BOLETA">BOLETA</option>
-            <option value="FACTURA">FACTURA</option>
+            <option value="BOLETA">Boleta</option>
+            <option value="FACTURA">Factura</option>
           </select>
           <MensajeError campo="tipoDocFac" errores={erroresCampo} />
         </div>
 
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-500">
-            TIPO DE DOCUMENTO <span className="text-red-500" aria-hidden="true">*</span>
+            Tipo de documento <span className="text-red-500" aria-hidden="true">*</span>
           </label>
           <select
             aria-label="Tipo de documento de facturación"
@@ -386,7 +386,7 @@ export function DatosFacturacion({
             disabled={documentoDelTitular || soloLectura}
             onChange={(event) => handleTipoDocumentoChange(event.target.value)}
             className={claseConError(
-              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-[#f59e0b] disabled:bg-slate-100 disabled:text-slate-500',
+              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-fg-medio disabled:bg-slate-100 disabled:text-slate-500',
               Boolean(erroresCampo['tipoDocumentoFac'])
             )}
             data-campo-error={erroresCampo['tipoDocumentoFac'] ? true : undefined}
@@ -400,7 +400,7 @@ export function DatosFacturacion({
 
         <div className="md:col-span-2">
           <label className="mb-1 block text-xs font-bold text-slate-500">
-            NÚMERO DE DOCUMENTO <span className="text-red-500" aria-hidden="true">*</span>
+            Número de documento <span className="text-red-500" aria-hidden="true">*</span>
           </label>
           <div className="flex gap-2">
             <input
@@ -416,7 +416,7 @@ export function DatosFacturacion({
               inputMode={atributosNumeroDocumento.inputMode}
               maxLength={atributosNumeroDocumento.maxLength}
               className={claseConError(
-                'h-[42px] min-w-0 flex-1 rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-[#f59e0b] read-only:bg-slate-100 read-only:text-slate-500',
+                'h-[42px] min-w-0 flex-1 rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-fg-medio read-only:bg-slate-100 read-only:text-slate-500',
                 Boolean(erroresCampo['nroDocFac'] || errorDocumentoConsulta)
               )}
               data-campo-error={(erroresCampo['nroDocFac'] || errorDocumentoConsulta) ? true : undefined}
@@ -444,14 +444,14 @@ export function DatosFacturacion({
         </div>
 
         <div className="md:col-span-2">
-          <label className="mb-1 block text-xs font-bold text-slate-500">NOMBRE / RAZÓN SOCIAL</label>
+          <label className="mb-1 block text-xs font-bold text-slate-500">Nombre / razón social</label>
           <input
             value={formFacturacion.razonSocialFac}
             readOnly={facturarAlTitular || soloLectura}
             onChange={(event) => handleFacturacionChange('razonSocialFac', event.target.value)}
             maxLength={100}
             className={claseConError(
-              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold capitalize text-slate-800 focus:border-[#f59e0b] read-only:bg-slate-100 read-only:text-slate-500',
+              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold capitalize text-slate-800 focus:border-fg-medio read-only:bg-slate-100 read-only:text-slate-500',
               Boolean(erroresCampo['razonSocialFac'])
             )}
             data-campo-error={erroresCampo['razonSocialFac'] ? true : undefined}
@@ -461,14 +461,14 @@ export function DatosFacturacion({
         </div>
 
         <div className="md:col-span-4">
-          <label className="mb-1 block text-xs font-bold text-slate-500">DIRECCIÓN FISCAL (OPCIONAL)</label>
+          <label className="mb-1 block text-xs font-bold text-slate-500">Dirección fiscal (opcional)</label>
           <input
             value={formFacturacion.direccionFac}
             readOnly={direccionDelTitular || soloLectura}
             onChange={(event) => handleFacturacionChange('direccionFac', event.target.value)}
             maxLength={100}
             className={claseConError(
-              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold capitalize text-slate-800 focus:border-[#f59e0b] read-only:bg-slate-100 read-only:text-slate-500',
+              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold capitalize text-slate-800 focus:border-fg-medio read-only:bg-slate-100 read-only:text-slate-500',
               Boolean(erroresCampo['direccionFac'])
             )}
             data-campo-error={erroresCampo['direccionFac'] ? true : undefined}
@@ -479,7 +479,7 @@ export function DatosFacturacion({
 
         <div className="md:col-span-2">
           <label className="mb-1 block text-xs font-bold text-slate-500">
-            CORREO ELECTRÓNICO (OPCIONAL)
+            Correo electrónico (opcional)
           </label>
           <input
             type="email"
@@ -487,7 +487,7 @@ export function DatosFacturacion({
             readOnly={soloLectura}
             onChange={(event) => handleFacturacionChange('emailFac', event.target.value)}
             className={claseConError(
-              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-[#f59e0b]',
+              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-fg-medio',
               Boolean(erroresCampo['emailFac'])
             )}
             data-campo-error={erroresCampo['emailFac'] ? true : undefined}
@@ -498,7 +498,7 @@ export function DatosFacturacion({
 
         <div className="md:col-span-2">
           <label className="mb-1 block text-xs font-bold text-slate-500">
-            TELÉFONO <span className="text-red-500" aria-hidden="true">*</span>
+            Teléfono <span className="text-red-500" aria-hidden="true">*</span>
           </label>
           <input
             type="tel"
@@ -509,7 +509,7 @@ export function DatosFacturacion({
             onChange={(event) => handleFacturacionChange('telefonoFac', event.target.value)}
             maxLength={9}
             className={claseConError(
-              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-[#f59e0b]',
+              'h-[42px] w-full rounded-lg border-2 border-slate-200 px-3 font-semibold text-slate-800 focus:border-fg-medio',
               Boolean(erroresCampo['telefonoFac'])
             )}
             data-campo-error={erroresCampo['telefonoFac'] ? true : undefined}

@@ -1,11 +1,9 @@
-import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { readSheet } from 'read-excel-file/browser';
-import { Ban, Eye, FileText, RefreshCw } from 'lucide-react';
+
 import type { MainLayoutContext } from '../Dashboard/MainLayout';
-import { botonIcono } from '../components/botones-accion';
 import { Paginacion } from '../components/Paginacion';
 import { useListadoPaginado } from '../hooks/useListadoPaginado';
 import { faregasChipsApi, type InventarioFisicoChips, type VentaChipOperacion } from '../../services/faregas-chips.api';
@@ -16,11 +14,18 @@ import { ModalVentaChips } from './ModalVentaChips';
 import { KardexChipsSede } from './KardexChipsSede';
 import { AlmacenCentralChips } from './AlmacenCentralChips';
 import { puedeGestionarVentasChips } from '../../utils/chips-permisos';
+import { IconButton } from '../../components/ui/IconButton';
+import { Boxes, Cpu, Warehouse, Plus } from 'lucide-react';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Tabs } from '../../components/ui/Tabs';
+import { nombreUsuario } from '../../utils/nombres-usuario';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { Alert } from '../../components/ui/Alert';
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
 const SEDES_OPERATIVAS = ['13', '98', '160'];
 const campo = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
-const boton = 'rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40';
+const boton = 'rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white disabled:opacity-40';
 const cuadro = 'space-y-3 rounded-xl border border-slate-200 bg-white p-4';
 const estados = ['DISPONIBLE', 'RESERVADO', 'VENDIDO', 'BAJA'] as const;
 const labels: Record<keyof InventarioFisicoChips['saldos'], string> = {
@@ -53,15 +58,15 @@ export function ChipsView() {
 
   const mostrandoVentas = puedeVentas && (tab === 'ventas' || !puedeInventario);
   const mostrandoCentral = !mostrandoVentas && puedeCentral && tab === 'central';
-  const mostrandoInventario = !mostrandoVentas && !mostrandoCentral;
   return (
     <div className="space-y-4">
-      <header><FaregasTitle>Inventario</FaregasTitle><p className="text-sm text-slate-500">Chip y porta chip · sede activa: {plantaNombre}</p></header>
-      <div className="fg-pestanas" role="tablist" aria-label="Secciones de inventario">
-        {puedeInventario && <button type="button" role="tab" aria-selected={mostrandoInventario} className="fg-pestana" data-activa={mostrandoInventario} onClick={() => setTab('inventario')}>Inventario por sede</button>}
-        {puedeVentas && <button type="button" role="tab" aria-selected={mostrandoVentas} className="fg-pestana" data-activa={mostrandoVentas} onClick={() => setTab('ventas')}>Ventas</button>}
-        {puedeCentral && <button type="button" role="tab" aria-selected={mostrandoCentral} className="fg-pestana" data-activa={mostrandoCentral} onClick={() => setTab('central')}>Almacén central</button>}
-      </div>
+      <PageHeader titulo="Inventario" descripcion={`Chip y porta chip · sede activa: ${plantaNombre}`} />
+      <Tabs<PestanaChips> etiqueta="Secciones de inventario" activa={mostrandoVentas ? 'ventas' : mostrandoCentral ? 'central' : 'inventario'} onChange={setTab}
+        pestanas={[
+          ...(puedeInventario ? [{ id: 'inventario' as const, texto: 'Inventario por sede', icono: Boxes }] : []),
+          ...(puedeVentas ? [{ id: 'ventas' as const, texto: 'Ventas', icono: Cpu }] : []),
+          ...(puedeCentral ? [{ id: 'central' as const, texto: 'Almacén central', icono: Warehouse }] : []),
+        ]} />
       {!puedeInventario && !puedeVentas && <p role="alert">Tu perfil no tiene acceso a Inventario ni Ventas.</p>}
       {mostrandoVentas ? <TabVentas setShowVentaModal={setShowVentaModal} refreshToken={version} />
         : mostrandoCentral ? <AlmacenCentralChips permisos={permisos} />
@@ -154,7 +159,7 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
       lista.className = 'text-left';
       for (const movimiento of historial) {
         const fila = document.createElement('li');
-        fila.textContent = [new Date(movimiento.fecha).toLocaleString('es-PE', { timeZone: 'America/Lima' }), movimiento.tipo, movimiento.usuario].join(' · ');
+        fila.textContent = [new Date(movimiento.fecha).toLocaleString('es-PE', { timeZone: 'America/Lima' }), movimiento.tipo, nombreUsuario(movimiento.usuario)].join(' · ');
         lista.append(fila);
       }
       if (!historial.length) lista.textContent = 'Sin movimientos registrados en esta sede.';
@@ -217,8 +222,8 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
         <select className={campo} aria-label="Sede consultada" value={sedeKey} onChange={e => cambiarSede(e.target.value)}>
           {sedesPropias.map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
         </select></label>}
-      {sedesPropias && sedesPropias.length === 0 && !errorLectura && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-800">No tiene asignada ninguna sede habilitada para chips (COLINA, SURCO o SURQUILLO).</p>}
-      {errorLectura && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{errorLectura}</p>}
+      {sedesPropias && sedesPropias.length === 0 && !errorLectura && <Alert tipo="aviso">No tiene asignada ninguna sede habilitada para chips (COLINA, SURCO o SURQUILLO).</Alert>}
+      {errorLectura && <Alert tipo="error">{errorLectura}</Alert>}
       {sedeKey && !resumen && !errorLectura && <p role="status">Cargando inventario…</p>}
       {resumen && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
         {(Object.keys(labels) as (keyof typeof labels)[]).map(key => (
@@ -246,11 +251,11 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
             {operacion === 'consolidaciones' && <label className="block">Importar códigos Excel o CSV<input className={campo} type="file" accept=".xlsx,.csv" onChange={importar} /></label>}
             <ChipScannerInput value={entrada} onChange={setEntrada} placeholder="Escanee o escriba un código por línea" />
           </> : <label className="block">Cantidad de chips<input className={campo} type="number" min="1" max={limite} step="1" required value={cantidad} onChange={e => setCantidad(e.target.value)} /></label>}
-          {avisoSaldo && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{avisoSaldo}</p>}
+          {avisoSaldo && <Alert tipo="aviso">{avisoSaldo}</Alert>}
           <button className={boton} type="submit" disabled={sinSaldo}>{guardando ? 'Registrando…' : operacion === 'recepciones' ? 'Registrar recepción' : operacion === 'consolidaciones' ? 'Consolidar códigos' : 'Transferir chips'}</button>
         </fieldset>
       </form>}
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
+      {error && <Alert tipo="error">{error}</Alert>}
       {mensaje && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{mensaje}</p>}
       {resumen && <>
         <section className={cuadro}>
@@ -264,7 +269,7 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
           <div className="overflow-x-auto">
             <table className="w-full whitespace-nowrap text-left"><thead><tr><th>Código</th><th>Estado</th><th>Último movimiento</th><th>Acciones</th></tr></thead>
               <tbody>{listado?.items.map(chip => <tr key={chip.id}><td>{chip.numero_chip}</td><td>{chip.estado}</td>
-                <td>{new Date(chip.ultimo_movimiento ?? chip.creado_en).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</td><td><button type="button" title="Ver movimientos" aria-label={`Ver movimientos del chip ${chip.numero_chip}`} className={botonIcono} onClick={() => void verMovimientos(chip.id)}><Eye size={16} /></button></td></tr>)}
+                <td>{new Date(chip.ultimo_movimiento ?? chip.creado_en).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</td><td><IconButton accion="ver" title="Ver movimientos" aria-label={`Ver movimientos del chip ${chip.numero_chip}`}  onClick={() => void verMovimientos(chip.id)} /></td></tr>)}
               {listado?.items.length === 0 && <tr><td colSpan={4}>Sin chips identificados para estos filtros.</td></tr>}</tbody>
             </table>
           </div>
@@ -318,7 +323,7 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
         icon: 'info',
         title: 'Comprobante no disponible',
         text: 'Nubefact todavía no ha proporcionado un PDF para este comprobante.',
-        confirmButtonColor: '#052A79'
+        confirmButtonColor: '#07358F'
       });
       return;
     }
@@ -335,8 +340,8 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
       inputLabel: 'Motivo de la anulación',
       inputPlaceholder: 'Ingrese el motivo',
       showCancelButton: true,
-      confirmButtonText: 'SOLICITAR ANULACIÓN',
-      cancelButtonText: 'CANCELAR',
+      confirmButtonText: 'Solicitar anulación',
+      cancelButtonText: 'Cancelar',
       confirmButtonColor: '#dc2626',
       inputValidator: value => !value.trim()
         ? 'El motivo es obligatorio.'
@@ -382,8 +387,8 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
           <p className="text-xs text-slate-500">Listado canónico de productos físicos vendidos</p>
         </div>
         {puedeVender && (
-          <button onClick={() => setShowVentaModal(true)} className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#041c53]">
-            + Nueva venta
+          <button onClick={() => setShowVentaModal(true)} className="rounded-lg bg-fg-azul px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-fg-profundo">
+            <Plus aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Nueva venta
           </button>
         )}
       </div>
@@ -395,7 +400,7 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
         <label className="text-xs font-bold text-slate-600">Hasta
           <input type="date" value={listado.filtros.fechaHasta || ''} min={listado.filtros.fechaDesde || undefined} onChange={(event) => listado.setFiltro('fechaHasta', event.target.value)} className="mt-1 block rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-700" />
         </label>
-        <button type="button" onClick={() => listado.aplicarFiltros()} className="rounded-lg bg-[#052A79] px-3 py-2 text-xs font-bold text-white hover:bg-[#041c53]">Buscar</button>
+        <button type="button" onClick={() => listado.aplicarFiltros()} className="rounded-lg bg-fg-azul px-3 py-2 text-xs font-bold text-white hover:bg-fg-profundo">Buscar</button>
         <button type="button" onClick={listado.limpiarFiltros} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">Limpiar</button>
       </div>
       {listado.rangoError && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{listado.rangoError}</p>}
@@ -424,7 +429,7 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
                 <tr><td colSpan={9} className="p-8 text-center text-slate-500">No se encontraron registros para el rango seleccionado.</td></tr>
               ) : ventas.map((venta) => (
                 <tr key={venta.operacionId} onClick={() => setDetalleOperacionId(venta.operacionId)} className="cursor-pointer border-t border-slate-100 transition hover:bg-blue-50/60">
-                  <td className="px-4 py-3 font-bold text-[#052A79]">OP. #{venta.operacionId}</td>
+                  <td className="px-4 py-3 font-bold text-fg-azul">OP. #{venta.operacionId}</td>
                   <td className="px-4 py-3">{new Date(venta.creadoEn).toLocaleString()}</td>
                   <td className="px-4 py-3 font-medium">
                     <span className="mr-1 text-[10px] text-slate-400">{venta.tipoDocumentoCliente || ''}</span>
@@ -455,40 +460,24 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
                       <div className="space-y-1">
                         <div className="font-bold text-slate-700">{venta.facturacion.nroComprobante || venta.facturacion.estado}</div>
                         <div className="flex items-center justify-center gap-1">
-                          <button
-                            type="button"
-                            disabled={accionEnProceso === venta.operacionId}
-                            onClick={(event) => { event.stopPropagation(); void verComprobante(venta); }}
-                            title="Ver comprobante"
-                            className="inline-flex h-7 items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 text-[11px] font-bold text-[#052A79] transition hover:bg-blue-100 disabled:opacity-50"
-                          ><FileText size={13} /> VER</button>
+                          <IconButton accion="documento" title="Ver comprobante" disabled={accionEnProceso === venta.operacionId}
+                            onClick={(event) => { event.stopPropagation(); void verComprobante(venta); }} />
                           {['BORRADOR', 'PENDIENTE', 'ERROR'].includes(String(venta.facturacion.estadoAnulacion || '').toUpperCase()) ? (
-                            <button
-                              type="button"
+                            <IconButton accion="actualizar" title="Consultar estado de anulación" girando={accionEnProceso === venta.operacionId}
                               disabled={accionEnProceso === venta.operacionId || !puedeVender}
-                              onClick={(event) => { event.stopPropagation(); void consultarAnulacion(venta); }}
-                              title="Consultar estado de anulación"
-                              className="inline-flex h-7 items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 text-[11px] font-bold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50"
-                            ><RefreshCw size={13} className={accionEnProceso === venta.operacionId ? 'animate-spin' : ''} /> Consultar</button>
+                              onClick={(event) => { event.stopPropagation(); void consultarAnulacion(venta); }} />
                           ) : String(venta.facturacion.estadoAnulacion || '').toUpperCase() === 'ACEPTADO' || venta.facturacion.estado === 'ANULADO' ? (
-                            <button type="button" disabled title="Comprobante anulado" className="inline-flex h-7 items-center gap-1 rounded border border-slate-200 bg-slate-100 px-2 text-[11px] font-bold text-slate-400">
-                              <Ban size={13} /> Anulado
-                            </button>
+                            <StatusBadge tono="error">Anulado</StatusBadge>
                           ) : venta.facturacion.solicitudAnulacionId && ['PENDIENTE_APROBACION', 'APROBADA', 'EN_EJECUCION', 'REQUIERE_INTERVENCION', 'COMPLETADA'].includes(venta.facturacion.estadoSolicitudAnulacion || '') ? (
                             <span className="text-[11px] font-semibold text-slate-600">Solicitud #{venta.facturacion.solicitudAnulacionId} · {venta.facturacion.estadoSolicitudAnulacion?.replaceAll('_', ' ')}</span>
                           ) : puedeSolicitarAnulacion && venta.facturacion.anulacionEnPlazo === true ? (
-                            <button
-                              type="button"
-                              disabled={accionEnProceso === venta.operacionId}
-                              onClick={(event) => { event.stopPropagation(); void anularComprobante(venta.operacionId, venta.facturacion!.nroComprobante); }}
-                              title="Solicitar anulación del comprobante"
-                              className="inline-flex h-7 items-center gap-1 rounded border border-red-200 bg-red-50 px-2 text-[11px] font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
-                            ><Ban size={13} /> Solicitar anulación</button>
+                            <IconButton accion="anular" title="Solicitar anulación del comprobante" disabled={accionEnProceso === venta.operacionId}
+                              onClick={(event) => { event.stopPropagation(); void anularComprobante(venta.operacionId, venta.facturacion!.nroComprobante); }} />
                           ) : null}
                         </div>
                       </div>
                     ) : (
-                      <span className="text-[10px] text-slate-400">SIN FACTURACIÓN</span>
+                      <span className="text-[10px] text-slate-400">Sin facturación</span>
                     )}
                   </td>
                 </tr>

@@ -1,4 +1,3 @@
-import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { ForbiddenView } from '@/core/views/ForbiddenView';
@@ -7,10 +6,14 @@ import TabCatalogo from './components/TabCatalogo';
 import TabTarifas from './components/TabTarifas';
 import TabEmpresas from './components/TabEmpresas';
 import TabCorrelativos from './components/TabCorrelativos';
-import {
-  resolverPermisosConfiguracionFaregas,
-  type ConfiguracionTabId,
-} from '../../utils/configuracion-permisos';
+import { resolverPermisosConfiguracionFaregas, type ConfiguracionTabId } from '../../utils/configuracion-permisos';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Tabs } from '../../components/ui/Tabs';
+import { BookOpen, Building2, ListOrdered, MapPin, Tag, type LucideIcon } from 'lucide-react';
+
+const ICONOS: Record<ConfiguracionTabId, LucideIcon> = {
+  SEDES: MapPin, CATALOGO: BookOpen, TARIFAS: Tag, EMPRESAS: Building2, CORRELATIVOS: ListOrdered,
+};
 
 // La administración principal de series vive en Facturación electrónica.
 // Los correlativos de certificados se abren con Configuración > Correlativos, el mismo permiso que valida el backend.
@@ -65,25 +68,12 @@ export function FaregasConfiguracionView() {
     <div className="space-y-4">
       <div className="w-full">
         <div className="mb-4">
-          <FaregasTitle className="text-gray-800">Configuración</FaregasTitle>
-          <p className="text-sm text-gray-500">
-              Administración general de sedes, catálogo de servicios, tarifas y configuraciones base.
-          </p>
+          <PageHeader titulo="Configuración" descripcion="Administración general de sedes, catálogo de servicios, tarifas y configuraciones base." />
         </div>
 
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <div className="border-b border-slate-200 p-3 sm:px-5">
-          <div className="fg-pestanas">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className="fg-pestana" data-activa={tabVisible === tab.id}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+            {tabVisible && <Tabs<ConfiguracionTabId> etiqueta="Secciones de configuración" pestanas={tabs.map((t) => ({ id: t.id, texto: t.label, icono: ICONOS[t.id] }))} activa={tabVisible} onChange={setActiveTab} />}
           </div>
 
           <div className="p-3 sm:p-5">

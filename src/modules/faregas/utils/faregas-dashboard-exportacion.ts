@@ -8,6 +8,7 @@ import {
   type ExcelColumn,
   type ExcelSheetDefinition
 } from './exportar-excel';
+import { nombreUsuario } from './nombres-usuario';
 
 const moneda = (valor: number) => Number((valor || 0).toFixed(2));
 
@@ -63,7 +64,7 @@ const filasResumen = (
   return [
     { indicador: 'Rango consultado', valor: metadatos.rango, anterior: '', variacion: '', unidad: '' },
     { indicador: 'Fecha de generación', valor: fechaTexto(metadatos.fechaGeneracion), anterior: '', variacion: '', unidad: '' },
-    { indicador: 'Usuario exportador', valor: metadatos.usuarioExportador, anterior: '', variacion: '', unidad: '' },
+    { indicador: 'Usuario exportador', valor: nombreUsuario(metadatos.usuarioExportador), anterior: '', variacion: '', unidad: '' },
     { indicador: 'Sedes incluidas', valor: metadatos.sedesIncluidas, anterior: '', variacion: '', unidad: '' },
     ...definiciones.map(({ indicador, clave, unidad }) => {
       const kpi = resumen.kpis?.[clave];
@@ -220,13 +221,13 @@ export function construirHojasDashboard(reporte: DashboardExportacionResponse): 
     {
       name: 'Productividad Usuarios',
       columns: columnas(
-        ['username', 'Usuario', 18, 'text'], ['nombre', 'Nombre', 32], ['operaciones', 'Operaciones', 14],
+        ['nombre', 'Usuario', 32], ['operaciones', 'Operaciones', 14],
         ['vendido', 'Total vendido (S/)', 18, 'decimal2'], ['certificados', 'Certificados', 16],
         ['productos', 'Productos vendidos', 18], ['ticket', 'Ticket promedio (S/)', 20, 'decimal2'],
         ['ultima', 'Última operación', 20]
       ),
       rows: h.usuarios.map((u) => ({
-        username: u.username, nombre: u.nombre, operaciones: u.totalOperaciones,
+        nombre: nombreUsuario(u.nombre || u.username), operaciones: u.totalOperaciones,
         vendido: moneda(u.totalVendido), certificados: u.certificadosGenerados,
         productos: u.productosVendidos, ticket: moneda(u.ticketPromedio), ultima: fechaTexto(u.ultimaOperacion)
       }))

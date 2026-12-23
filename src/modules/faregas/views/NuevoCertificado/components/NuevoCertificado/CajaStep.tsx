@@ -11,7 +11,7 @@ import type {
 import { MensajeError, claseConError, type ErroresCampo } from '../../faregas-wizard-errores';
 
 /** Clase original del campo de placa; el error sólo sustituye el color. */
-const CLASE_CAMPO = 'h-[42px] w-full rounded-xl border-2 border-slate-200 bg-white px-4 font-bold uppercase text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0';
+const CLASE_CAMPO = 'h-[42px] w-full rounded-xl border-2 border-slate-200 bg-white px-4 font-bold uppercase text-slate-800 transition-colors focus:border-fg-medio focus:ring-0';
 
 interface CajaStepProps {
   plantaSeleccionada: string;
@@ -159,7 +159,7 @@ export function CajaStep({
               onChange={(event) => setBusqueda(event.target.value)}
               placeholder="Buscar servicio..."
               aria-label="Buscar servicio"
-              className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white pl-12 pr-4 text-sm font-semibold text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0"
+              className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white pl-12 pr-4 text-sm font-semibold text-slate-800 transition-colors focus:border-fg-medio focus:ring-0"
             />
           </div>
 
@@ -171,7 +171,7 @@ export function CajaStep({
                 value={categoriaActiva}
                 onChange={(event) => setCategoriaActiva(event.target.value)}
                 aria-label="Tipo de certificado"
-                className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold capitalize text-slate-800 transition-colors focus:border-[#f59e0b] focus:ring-0"
+                className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold capitalize text-slate-800 transition-colors focus:border-fg-medio focus:ring-0"
               >
                 <option value="TODOS">Todos</option>
                 {catalogo.categorias.map((categoria) => (
@@ -187,7 +187,7 @@ export function CajaStep({
         ) : error ? (
           <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
             <div className="flex items-center gap-2"><AlertTriangle className="h-5 w-5" /><span className="text-sm font-bold">{error}</span></div>
-            <button type="button" onClick={() => { setLoading(true); setReintento((actual) => actual + 1); }} className="rounded-lg bg-red-700 px-3 py-2 text-xs font-black text-white">REINTENTAR</button>
+            <button type="button" onClick={() => { setLoading(true); setReintento((actual) => actual + 1); }} className="rounded-lg bg-red-700 px-3 py-2 text-xs font-black text-white">Reintentar</button>
           </div>
         ) : !catalogo || catalogo.categorias.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-10 text-center">
@@ -201,9 +201,9 @@ export function CajaStep({
             {servicios.map(({ servicio, categoria }) => {
               const seleccionado = servicio.tarifa.codigo === formCaja.tarifaCodigo;
               return (
-                <button key={servicio.id} type="button" onClick={() => seleccionarServicio(servicio)} aria-pressed={seleccionado} className={`relative rounded-[14px] border-2 py-2.5 px-3 sm:px-3.5 text-left transition-all duration-200 ${seleccionado ? 'border-[#052a79] bg-[#052a79]/5 shadow-sm' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-[#052a79]/40 hover:shadow-sm'}`}>
-                  {seleccionado && <CheckCircle className="absolute right-3 top-3 h-5 w-5 text-[#052a79]" />}
-                  <span className="inline-flex rounded text-[10px] bg-blue-50 px-2 py-0.5 font-black capitalize tracking-wider text-[#052a79]">{categoria.nombre}</span>
+                <button key={servicio.id} type="button" onClick={() => seleccionarServicio(servicio)} aria-pressed={seleccionado} className={`relative rounded-[14px] border-2 py-2.5 px-3 sm:px-3.5 text-left transition-all duration-200 ${seleccionado ? 'border-fg-azul bg-fg-azul/5 shadow-sm' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-fg-azul/40 hover:shadow-sm'}`}>
+                  {seleccionado && <CheckCircle className="absolute right-3 top-3 h-5 w-5 text-fg-azul" />}
+                  <span className="inline-flex rounded text-[10px] bg-blue-50 px-2 py-0.5 font-black capitalize tracking-wider text-fg-azul">{categoria.nombre}</span>
                   <h5 className="mt-1.5 pr-6 text-[13px] font-black text-slate-800 leading-snug">{servicio.nombre}</h5>
                   {servicio.tarifa.requiereChip && (
                     <div className="mt-2 space-y-0.5 rounded border border-slate-100 bg-slate-50 p-1.5 text-[11px] font-semibold text-slate-500">
@@ -214,7 +214,7 @@ export function CajaStep({
                   <div className="mt-2 flex items-end justify-between gap-2">
                     <span className="text-[10px] font-semibold text-slate-400">{servicio.codigo}</span>
                     <div className="text-right">
-                      <span className="block text-lg font-black text-[#052a79] leading-none">S/ {servicio.tarifa.importeTotal.toFixed(2)}</span>
+                      <span className="block text-lg font-black text-fg-azul leading-none">S/ {servicio.tarifa.importeTotal.toFixed(2)}</span>
                       {servicio.tarifa.requiereChip && <span className="mt-1 block text-[10px] font-black text-emerald-700 leading-none">Incluye chip</span>}
                     </div>
                   </div>
@@ -247,7 +247,7 @@ export function CajaStep({
                   type="button"
                   onClick={() => void onConsultar()}
                   disabled={consultando}
-                  className="flex w-full sm:w-auto min-w-[180px] items-center justify-center gap-2 rounded-xl bg-[#052a79] px-6 h-[42px] text-xs font-black text-white shadow-sm transition hover:bg-[#041d54] disabled:cursor-not-allowed disabled:bg-slate-300"
+                  className="flex w-full sm:w-auto min-w-[180px] items-center justify-center gap-2 rounded-xl bg-fg-azul px-6 h-[42px] text-xs font-black text-white shadow-sm transition hover:bg-[#041d54] disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
                   <Search className="h-4 w-4" />
                   {consultando ? 'CONSULTANDO…' : 'CONSULTAR'}
@@ -259,10 +259,10 @@ export function CajaStep({
                   type="button"
                   onClick={() => void onConsultar()}
                   disabled={consultando || (seleccion.servicio.requiere_vehiculo && !formCaja.placa)}
-                  className="flex w-full sm:w-auto min-w-[180px] items-center justify-center gap-2 rounded-xl bg-[#052a79] px-6 h-[42px] text-xs font-black text-white shadow-sm transition hover:bg-[#041d54] disabled:cursor-not-allowed disabled:bg-slate-300"
+                  className="flex w-full sm:w-auto min-w-[180px] items-center justify-center gap-2 rounded-xl bg-fg-azul px-6 h-[42px] text-xs font-black text-white shadow-sm transition hover:bg-[#041d54] disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
                   <Search className="h-4 w-4" />
-                  {consultando ? 'CONSULTANDO…' : consultaRealizada ? 'CONSULTAR NUEVAMENTE' : 'CONSULTAR'}
+                  {consultando ? 'Consultando…' : consultaRealizada ? 'Consultar nuevamente' : 'Consultar'}
                 </button>
               </div>
             )}
@@ -273,14 +273,14 @@ export function CajaStep({
       {seleccion && (consultaRealizada || esInspeccionTaller) && (
         <>
           <section className="rounded-2xl border border-blue-100 bg-blue-50 p-5">
-            <h4 className="mb-4 text-sm font-bold tracking-wider text-[#052a79]">Servicio Seleccionado</h4>
+            <h4 className="mb-4 text-sm font-bold tracking-wider text-fg-azul">Servicio Seleccionado</h4>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div><span className="block text-xs font-semibold text-blue-600">Servicio</span><span className="font-bold text-slate-800">{seleccion.servicio.nombre}</span></div>
               <div><span className="block text-xs font-semibold text-blue-600">Categoría</span><span className="font-bold text-slate-800">{seleccion.categoria.nombre}</span></div>
               <div><span className="block text-xs font-semibold text-blue-600">Sede</span><span className="font-bold text-slate-800">{catalogo?.sede.nombre || plantaNombre}</span></div>
               <div><span className="block text-xs font-semibold text-blue-600">Certificado</span><span className="font-bold text-slate-800">S/ {seleccion.servicio.tarifa.precio.toFixed(2)}</span></div>
               {seleccion.servicio.tarifa.requiereChip && <div><span className="block text-xs font-semibold text-blue-600">{seleccion.servicio.tarifa.chip?.nombre || 'Chip'}</span><span className="font-bold text-slate-800">S/ {Number(seleccion.servicio.tarifa.chip?.precio || 0).toFixed(2)}</span></div>}
-              <div><span className="block text-xs font-semibold text-blue-600">Total</span><span className="text-lg font-black text-[#052a79]">S/ {seleccion.servicio.tarifa.importeTotal.toFixed(2)}</span></div>
+              <div><span className="block text-xs font-semibold text-blue-600">Total</span><span className="text-lg font-black text-fg-azul">S/ {seleccion.servicio.tarifa.importeTotal.toFixed(2)}</span></div>
             </div>
           </section>
         </>

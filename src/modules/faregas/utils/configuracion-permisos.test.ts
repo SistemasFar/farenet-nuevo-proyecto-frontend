@@ -11,7 +11,7 @@ describe('permisos del contenedor Configuración FAREGAS', () => {
 
     expect(puedeAbrirConfiguracionFaregas(permisos)).toBe(true);
     expect(resolverPermisosConfiguracionFaregas(permisos).tabs).toEqual([
-      { id: 'CATALOGO', label: 'CATÁLOGO' },
+      { id: 'CATALOGO', label: 'Catálogo' },
     ]);
   });
 
@@ -48,7 +48,7 @@ describe('permisos del contenedor Configuración FAREGAS', () => {
   it('MENU_CONFIGURACION_CORRELATIVOS basta para la pestaña y su API', () => {
     const resultado = resolverPermisosConfiguracionFaregas(['MENU_CONFIGURACION_CORRELATIVOS']);
 
-    expect(resultado.tabs).toEqual([{ id: 'CORRELATIVOS', label: 'CORRELATIVOS' }]);
+    expect(resultado.tabs).toEqual([{ id: 'CORRELATIVOS', label: 'Correlativos' }]);
     expect(puedeAbrirConfiguracionFaregas(['MENU_CONFIGURACION_CORRELATIVOS'])).toBe(true);
   });
 
@@ -67,7 +67,7 @@ describe('permisos del contenedor Configuración FAREGAS', () => {
   it('permite Servicios sin exigir también el permiso administrativo de Categorías', () => {
     const resultado = resolverPermisosConfiguracionFaregas(['CONFIGURACION_SERVICIOS']);
 
-    expect(resultado.tabs).toEqual([{ id: 'CATALOGO', label: 'CATÁLOGO' }]);
+    expect(resultado.tabs).toEqual([{ id: 'CATALOGO', label: 'Catálogo' }]);
     expect(resultado.hasServicios).toBe(true);
     expect(resultado.hasCategorias).toBe(false);
   });

@@ -142,7 +142,7 @@ describe('formulario GLP ANUAL alineado al certificado oficial', () => {
     const vehiculoIndex = html.indexOf('data-layout-certificado="dos-columnas"');
     const componentesIndex = html.indexOf('B. COMPONENTES INSTALADOS GLP');
     const verificacionesIndex = html.indexOf('C. VERIFICACIONES DE SEGURIDAD GLP');
-    const vigenciaIndex = html.indexOf('D. VIGENCIA / EXPEDIENTE');
+    const vigenciaIndex = html.indexOf('D. Vigencia / expediente');
 
     expect(propietarioIndex).toBeGreaterThan(-1);
     expect(facturacionIndex).toBeGreaterThan(propietarioIndex);
@@ -152,18 +152,18 @@ describe('formulario GLP ANUAL alineado al certificado oficial', () => {
     expect(vigenciaIndex).toBeGreaterThan(verificacionesIndex);
     expect(html).toContain('>1</td>');
     expect(html).toContain('>Q</td>');
-    expect(html).toContain('CAPACIDAD (L)');
+    expect(html).toContain('Capacidad (L)');
     expect(html).toContain('value="48"');
     expect(html).toContain('value="07-2026"');
     expect(html).toContain('h-9 w-full');
-    expect(html).toContain('>MES-AÑO');
+    expect(html).toContain('>Mes-año');
     expect(html).not.toContain('Impresión en certificado');
     expect(html).not.toContain('Modelo (ej: Cilíndrico / Toroidal)');
     expect(html).toContain('Se asignará automáticamente al emitir');
     expect(html).not.toContain('name="expedienteTecnico"');
-    expect(html).toContain('TIPO DE COMPROBANTE');
-    expect(html).toContain('TIPO DE DOCUMENTO');
-    expect(html).toContain('CORREO ELECTRÓNICO');
+    expect(html).toContain('Tipo de comprobante');
+    expect(html).toContain('Tipo de documento');
+    expect(html).toContain('Correo electrónico');
   });
 
   it('no exige modelo ni mes al cilindro anual, pero sí capacidad, año y series', () => {

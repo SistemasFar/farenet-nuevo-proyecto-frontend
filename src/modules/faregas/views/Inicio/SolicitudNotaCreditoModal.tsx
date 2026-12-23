@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { faregasSolicitudesOperacionApi, type ContextoSolicitudOperacion } from '../../services/faregas-solicitudes-operacion.api';
 import { formatearFechaDocumento } from './NotaCreditoModal';
+import { Alert } from '../../components/ui/Alert';
 
 // getRandomValues funciona también en los accesos HTTP de la red local.
 const crearIdempotencia = () => {
@@ -55,7 +56,7 @@ export function SolicitudNotaCreditoModal({ certificadoId, onCerrar, onCreada }:
             <p><strong>Fecha de emisión del documento relacionado:</strong> {formatearFechaDocumento(contexto.comprobante?.fechaEmision)}</p>
           </div>
         )}
-        {contexto?.reemplazadoPorEsquela && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{contexto.motivoBloqueoAnulacion}</p>}
+        {contexto?.reemplazadoPorEsquela && <Alert tipo="aviso">{contexto.motivoBloqueoAnulacion}</Alert>}
         <label className="block text-sm">Motivo SUNAT
           <select value={codigo} onChange={e => setCodigo(e.target.value)} disabled={guardando} className="mt-1 w-full rounded border p-2">
             <option value="01">01 · Anulación de la operación</option>

@@ -1,6 +1,6 @@
 
 import { forwardRef, useState, useEffect, useMemo, useImperativeHandle, useRef, type RefObject } from 'react';
-import { CheckCircle2, AlertCircle, Loader2, XCircle, FileCheck2, Printer, RefreshCw, Eye, Download } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, XCircle, Printer, RefreshCw, Eye, Download, FileCheck } from 'lucide-react';
 import type { TipoCertificadoFaregas } from '../../../../types/faregas';
 import { faregasCertificadosApi } from '../../../../services/faregas-certificados.api';
 import { ejecutarEmisionCertificado, esComprobanteOperable, type ResultadoEmisionCertificado } from '../../faregas-emision';
@@ -74,7 +74,7 @@ export function PreviewCertificadoCompacto({
     // El certificado es el único visor de esta pantalla (la boleta ya no se
     // incrusta), así que ocupa todo el ancho disponible del contenedor.
     <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#052a79] px-4 py-3 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-fg-azul px-4 py-3 text-white">
         <div className="flex items-center gap-2">
           <Eye className="h-4 w-4 text-amber-300" />
           <div>
@@ -83,15 +83,15 @@ export function PreviewCertificadoCompacto({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {!emitted && <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-black text-amber-800">PENDIENTE DE EMISIÓN</span>}
+          {!emitted && <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-black text-amber-800">Pendiente de emisión</span>}
           {mostrarImprimir && (
             <button type="button" onClick={onPrint} disabled={!html || loading} className="inline-flex items-center gap-1.5 rounded-md bg-amber-400 px-2.5 py-1.5 text-[10px] font-black text-slate-900 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50">
-              <Printer className="h-3.5 w-3.5" /> IMPRIMIR CERTIFICADO
+              <Printer className="h-3.5 w-3.5" /> Imprimir certificado
             </button>
           )}
         </div>
       </div>
-      {loading && <div className="flex min-h-[260px] items-center justify-center gap-2 bg-slate-100 text-xs font-semibold text-slate-600"><Loader2 className="h-5 w-5 animate-spin text-[#052a79]" /> Cargando documento...</div>}
+      {loading && <div className="flex min-h-[260px] items-center justify-center gap-2 bg-slate-100 text-xs font-semibold text-slate-600"><Loader2 className="h-5 w-5 animate-spin text-fg-azul" /> Cargando documento...</div>}
       {!loading && error && <div className="m-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">No se pudo cargar el documento: {error}</div>}
       {!loading && html && <div className="bg-slate-100 p-3"><iframe ref={frameRef} srcDoc={htmlCentrado} title={emitted ? 'Certificado FAREGAS emitido' : 'Previsualización del certificado FAREGAS'} className={`${altoPreview} w-full rounded-lg border border-slate-300 bg-white shadow-inner`} /></div>}
       {!loading && !html && !error && <div className="p-6 text-center text-xs font-semibold text-slate-600">No hay un documento disponible por ahora.</div>}
@@ -260,8 +260,8 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
       showCancelButton: true,
       confirmButtonColor: '#16a34a',
       cancelButtonColor: '#64748b',
-      confirmButtonText: 'EMITIR',
-      cancelButtonText: 'CANCELAR'
+      confirmButtonText: 'Emitir',
+      cancelButtonText: 'Cancelar'
     }).then(async (result) => {
       if (result.isConfirmed) {
         setIsEmitting(true);
@@ -345,12 +345,12 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
       <div className="space-y-3">
         {(resultadoVisible || certificadoEstado === 'EMITIDO') && (
           <div className="rounded-xl border border-green-200 bg-green-50 p-3 text-green-800">
-            <div className="flex items-center gap-2 text-xs font-black"><CheckCircle2 className="h-4 w-4" /> CERTIFICADO EMITIDO</div>
+            <div className="flex items-center gap-2 text-xs font-black"><CheckCircle2 className="h-4 w-4" /> Certificado emitido</div>
             {/* Comprobante y estado SUNAT ya están en la cabecera resumen: aquí
                 sólo lo propio del certificado. */}
             <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
-              <div><div className="text-[9px] font-bold text-green-700">NÚMERO</div><div className="mt-0.5 font-black text-[#052a79]">{resultadoVisible?.numero_certificado || 'CERTIFICADO EMITIDO'}</div></div>
-              <div><div className="text-[9px] font-bold text-green-700">FECHA</div><div className="mt-0.5 font-semibold text-slate-700">{resultadoVisible?.fecha_emision ? new Date(resultadoVisible.fecha_emision).toLocaleDateString() : '—'}</div></div>
+              <div><div className="text-[9px] font-bold text-green-700">Número</div><div className="mt-0.5 font-black text-fg-azul">{resultadoVisible?.numero_certificado || 'CERTIFICADO EMITIDO'}</div></div>
+              <div><div className="text-[9px] font-bold text-green-700">Fecha</div><div className="mt-0.5 font-semibold text-slate-700">{resultadoVisible?.fecha_emision ? new Date(resultadoVisible.fecha_emision).toLocaleDateString() : '—'}</div></div>
             </div>
           </div>
         )}
@@ -372,18 +372,18 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
         <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
           <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h4 className="text-xs font-black text-slate-800">Resumen del certificado</h4>
-            {!resultadoVisible && <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-800">PENDIENTE DE EMISIÓN</span>}
+            {!resultadoVisible && <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-800">Pendiente de emisión</span>}
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] sm:grid-cols-3">
-            <div><div className="text-[9px] font-bold text-slate-500">TIPO</div><div className="mt-0.5 font-black text-slate-800">{tipoCertificado || '-'}</div></div>
-            <div><div className="text-[9px] font-bold text-slate-500">PLACA</div><div className="mt-0.5 font-black text-[#052a79]">{formCaja.placa || '-'}</div></div>
-            <div><div className="text-[9px] font-bold text-slate-500">CATEGORÍA</div><div className="mt-0.5 font-black text-slate-800">{formCaja.categoria || '-'}</div></div>
-            <div><div className="text-[9px] font-bold text-slate-500">MARCA</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.marca || '-'}</div></div>
-            <div><div className="text-[9px] font-bold text-slate-500">MODELO</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.modelo || '-'}</div></div>
-            <div><div className="text-[9px] font-bold text-slate-500">AÑO</div><div className="mt-0.5 font-semibold text-slate-700">{formVehiculo.anioModelo || formVehiculo.anioFabricacion || '-'}</div></div>
-            <div><div className="text-[9px] font-bold text-slate-500">N° MOTOR</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.numeroMotor || '-'}</div></div>
-            <div className="col-span-2"><div className="text-[9px] font-bold text-slate-500">N° SERIE / VIN</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.vin || formVehiculo.serieChasis || formVehiculo.nroSerie || '-'}</div></div>
-            <div><div className="text-[9px] font-bold text-slate-500">COMBUSTIBLE</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.combustible || '-'}</div></div>
+            <div><div className="text-[9px] font-bold text-slate-500">Tipo</div><div className="mt-0.5 font-black text-slate-800">{tipoCertificado || '-'}</div></div>
+            <div><div className="text-[9px] font-bold text-slate-500">Placa</div><div className="mt-0.5 font-black text-fg-azul">{formCaja.placa || '-'}</div></div>
+            <div><div className="text-[9px] font-bold text-slate-500">Categoría</div><div className="mt-0.5 font-black text-slate-800">{formCaja.categoria || '-'}</div></div>
+            <div><div className="text-[9px] font-bold text-slate-500">Marca</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.marca || '-'}</div></div>
+            <div><div className="text-[9px] font-bold text-slate-500">Modelo</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.modelo || '-'}</div></div>
+            <div><div className="text-[9px] font-bold text-slate-500">Año</div><div className="mt-0.5 font-semibold text-slate-700">{formVehiculo.anioModelo || formVehiculo.anioFabricacion || '-'}</div></div>
+            <div><div className="text-[9px] font-bold text-slate-500">N° motor</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.numeroMotor || '-'}</div></div>
+            <div className="col-span-2"><div className="text-[9px] font-bold text-slate-500">N° serie / VIN</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.vin || formVehiculo.serieChasis || formVehiculo.nroSerie || '-'}</div></div>
+            <div><div className="text-[9px] font-bold text-slate-500">Combustible</div><div className="mt-0.5 truncate font-semibold text-slate-700">{formVehiculo.combustible || '-'}</div></div>
           </div>
         </section>
 
@@ -411,7 +411,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
       <div className="space-y-6 animate-in zoom-in duration-500">
         <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-2xl p-10 text-center shadow-lg">
           <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl shadow-green-200">
-            <FileCheck2 className="w-10 h-10 text-white" />
+            <FileCheck className="w-10 h-10 text-white" />
           </div>
           <h2 className="text-3xl font-black text-green-800 tracking-tight mb-2">
             Certificado Emitido
@@ -424,7 +424,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
             <div className="space-y-4 text-left">
               <div>
                 <div className="text-xs font-bold text-slate-400 tracking-wider mb-1">Número de Certificado</div>
-                <div className="text-2xl font-black text-[#052a79]">{resultadoVisible?.numero_certificado || 'CERTIFICADO EMITIDO'}</div>
+                <div className="text-2xl font-black text-fg-azul">{resultadoVisible?.numero_certificado || 'CERTIFICADO EMITIDO'}</div>
               </div>
               <div className="grid grid-cols-2 gap-6 pt-4 border-t border-slate-100">
                 <div>
@@ -441,7 +441,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
         </div>
 
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-          <div className="flex flex-col gap-3 bg-[#052a79] px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 bg-fg-azul px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="font-black">Certificado de inspección emitido</h3>
               <p className="text-xs text-blue-100">Documento final listo para imprimir.</p>
@@ -469,7 +469,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
                 type="button"
                 onClick={() => void descargarCertificado()}
                 disabled={!certificadoHtml || isLoadingCertificado || isDownloadingCertificado}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white px-4 py-2 text-xs font-black text-[#052a79] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white px-4 py-2 text-xs font-black text-fg-azul hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isDownloadingCertificado ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Descargar certificado
               </button>
@@ -478,7 +478,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
 
           {isLoadingCertificado && (
             <div className="flex min-h-[50vh] items-center justify-center gap-3 bg-slate-100 font-semibold text-slate-600">
-              <Loader2 className="h-6 w-6 animate-spin text-[#052a79]" /> Cargando certificado final...
+              <Loader2 className="h-6 w-6 animate-spin text-fg-azul" /> Cargando certificado final...
             </div>
           )}
           {!isLoadingCertificado && certificadoError && (
@@ -551,7 +551,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
                   className={`${isEmitting ? 'bg-green-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 shadow-lg'} text-white px-6 py-3 rounded-xl font-bold transition flex items-center gap-2 capitalize tracking-wide`}
                 >
                   {isEmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
-                  {isEmitting ? 'EMITIENDO...' : 'EMITIR CERTIFICADO'}
+                  {isEmitting ? 'Emitiendo...' : 'Emitir certificado'}
                 </button>
               ) : (
                 <button
@@ -607,7 +607,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
       )}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#052a79] px-5 py-4 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-fg-azul px-5 py-4 text-white">
           <div className="flex items-center gap-2">
             <Eye className="h-5 w-5 text-amber-300" />
             <div>
@@ -617,13 +617,13 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
           </div>
           {!resultadoVisible && certificadoEstado !== 'EMITIDO' && (
             <span className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-800">
-              PENDIENTE DE EMISIÓN
+              Pendiente de emisión
             </span>
           )}
         </div>
         {isLoadingCertificado && (
           <div className="flex min-h-[36vh] items-center justify-center gap-3 bg-slate-100 font-semibold text-slate-600">
-            <Loader2 className="h-6 w-6 animate-spin text-[#052a79]" /> Cargando previsualización...
+            <Loader2 className="h-6 w-6 animate-spin text-fg-azul" /> Cargando previsualización...
           </div>
         )}
         {!isLoadingCertificado && certificadoError && (
@@ -664,11 +664,11 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
                 </>
               )}
               <div className="text-slate-500 font-semibold">Placa:</div>
-              <div className="font-bold text-[#052a79] text-lg capitalize">{formCaja.placa}</div>
+              <div className="font-bold text-fg-azul text-lg capitalize">{formCaja.placa}</div>
               <div className="text-slate-500 font-semibold">Categoría:</div>
               <div className="font-bold text-slate-800 capitalize">{formCaja.categoria}</div>
               <div className="text-slate-500 font-semibold">Estado:</div>
-              <div className="font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded inline-block w-max">BORRADOR</div>
+              <div className="font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded inline-block w-max">Borrador</div>
             </div>
           </div>
 
@@ -690,7 +690,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
 
           {/* DATOS ESPECÍFICOS SEGÚN TIPO */}
           <div className="bg-blue-50 border-2 border-blue-100 rounded-2xl p-6">
-            <h4 className="text-sm font-bold text-[#052a79] tracking-wider mb-4 pb-2 border-b border-blue-200">
+            <h4 className="text-sm font-bold text-fg-azul tracking-wider mb-4 pb-2 border-b border-blue-200">
               3. Especificaciones {tipoCertificado}
             </h4>
             
@@ -748,7 +748,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
               <div className="font-bold text-slate-800 capitalize">{facturacion?.nroComprobante || formFacturacion.tipoDocFac || '-'}</div>
               <div className="text-slate-500 font-semibold">Estado SUNAT:</div>
               <div className={`font-bold capitalize ${facturacionSimulada ? 'text-blue-700' : 'text-green-700'}`}>
-                {facturacionSimulada ? 'NO ENVIADO (SIMULACIÓN)' : facturacion?.estado || '-'}
+                {facturacionSimulada ? 'No enviado (simulación)' : facturacion?.estado || '-'}
               </div>
               <div className="text-slate-500 font-semibold">DNI/RUC:</div>
               <div className="font-bold text-slate-800 capitalize">{formFacturacion.nroDocFac || '-'}</div>
@@ -778,7 +778,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
                 </div>
                 <div className="flex justify-between items-center pt-2 border-t">
                   <span className="font-bold text-slate-700">Total Pagado:</span>
-                  <span className="font-black text-[#052a79] text-lg">S/ {totalPagado.toFixed(2)}</span>
+                  <span className="font-black text-fg-azul text-lg">S/ {totalPagado.toFixed(2)}</span>
                 </div>
               </div>
             )}

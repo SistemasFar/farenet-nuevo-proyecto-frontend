@@ -95,14 +95,14 @@ it('deshabilita ambos modos exactamente al vencer, sin emitir ni borrar el borra
   await act(async () => { root.render(<FacturacionEmisionStep {...props} certificadoId={10}
     facturacion={{ estado: 'ERROR' } as ComponentProps<typeof FacturacionEmisionStep>['facturacion']} />); });
   await act(async () => { vi.advanceTimersByTime(999); });
-  expect(button('EMITIR COMPROBANTE Y CERTIFICADO')?.disabled).toBe(false);
-  expect(button('EMITIR SOLO CERTIFICADO')?.disabled).toBe(false);
+  expect(button('Emitir comprobante y certificado')?.disabled).toBe(false);
+  expect(button('Emitir solo certificado')?.disabled).toBe(false);
   await act(async () => { vi.advanceTimersByTime(1); });
-  expect(button('EMITIR COMPROBANTE Y CERTIFICADO')?.disabled).toBe(true);
-  expect(button('EMITIR SOLO CERTIFICADO')?.disabled).toBe(true);
+  expect(button('Emitir comprobante y certificado')?.disabled).toBe(true);
+  expect(button('Emitir solo certificado')?.disabled).toBe(true);
   expect(host.textContent).toContain(mensaje);
-  await click('EMITIR COMPROBANTE Y CERTIFICADO');
-  await click('EMITIR SOLO CERTIFICADO');
+  await click('Emitir comprobante y certificado');
+  await click('Emitir solo certificado');
   expect(mock.emitir).not.toHaveBeenCalled();
   expect(mock.solo).not.toHaveBeenCalled();
 });
@@ -110,10 +110,10 @@ it('deshabilita ambos modos exactamente al vencer, sin emitir ni borrar el borra
 it('muestra el diagnóstico y emite solo el certificado con confirmación y PDF técnico', async () => {
   prepararFallo(true, 'PROVEEDOR_NO_DISPONIBLE');
   mock.solo.mockResolvedValue({ data: { numero_certificado: 'DG-41-000001', estado: 'EMITIDO', estadoRegularizacion: 'PENDIENTE' } });
-  await click('EMITIR COMPROBANTE Y CERTIFICADO');
+  await click('Emitir comprobante y certificado');
   expect(host.textContent).toContain('FG-INTENTO-9');
   mock.contexto.mockResolvedValue({ data: { habilitada: true, permiteSoloCertificado: false, estadoRegularizacion: 'PENDIENTE' } });
-  await click('EMITIR SOLO CERTIFICADO');
+  await click('Emitir solo certificado');
   expect(mock.solo).toHaveBeenCalledExactlyOnceWith(9);
   expect(mock.descargar).toHaveBeenCalledExactlyOnceWith(9);
   expect(mock.emitir).toHaveBeenCalledTimes(1);
@@ -123,9 +123,9 @@ it('muestra el diagnóstico y emite solo el certificado con confirmación y PDF 
 
 it('oculta emitir solo cuando el backend clasifica un rechazo de validación', async () => {
   prepararFallo(false, 'VALIDACION_RECHAZADA');
-  await click('EMITIR COMPROBANTE Y CERTIFICADO');
+  await click('Emitir comprobante y certificado');
   expect(host.textContent).toContain('VALIDACION_RECHAZADA');
-  expect(button('EMITIR SOLO CERTIFICADO')).toBeUndefined();
+  expect(button('Emitir solo certificado')).toBeUndefined();
   expect(mock.solo).not.toHaveBeenCalled();
 });
 
@@ -135,13 +135,13 @@ it('ofrece emitir solo cuando el backend confirma la elegibilidad por cupo agota
     proveedor: 'NubeFact', categoria: 'LIMITE_DEMO_AGOTADO', descripcion, recuperable: false, ausenciaConfirmada: true,
   } } }));
   mock.contexto.mockResolvedValue({ data: { habilitada: true, permiteSoloCertificado: true } });
-  await click('EMITIR COMPROBANTE Y CERTIFICADO');
+  await click('Emitir comprobante y certificado');
   const alerta = host.querySelector('[role="alert"]');
   const vistaPrevia = host.querySelector('[data-testid="previsualizacion"]');
   expect(alerta?.textContent).toContain(descripcion);
   expect((vistaPrevia?.compareDocumentPosition(alerta!) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(document.activeElement).toBe(alerta);
-  expect(alerta?.contains(button('EMITIR SOLO CERTIFICADO')!)).toBe(true);
+  expect(alerta?.contains(button('Emitir solo certificado')!)).toBe(true);
 });
 
 it('permite reintentar la emisión y muestra el diagnóstico si el proveedor rechaza por cupo agotado', async () => {
@@ -151,17 +151,17 @@ it('permite reintentar la emisión y muestra el diagnóstico si el proveedor rec
   }));
   const facturacion = { estado: 'RECHAZADO', motivoLimiteDemo: descripcion } as ComponentProps<typeof FacturacionEmisionStep>['facturacion'];
   await act(async () => { root.render(<FacturacionEmisionStep {...props} facturacion={facturacion} />); });
-  await click('EMITIR COMPROBANTE Y CERTIFICADO');
+  await click('Emitir comprobante y certificado');
   expect(mock.emitir).toHaveBeenCalledTimes(1);
   expect(host.textContent).toContain('50 comprobantes');
-  expect(button('EMITIR SOLO CERTIFICADO')).toBeUndefined();
-  expect(button('EMITIR COMPROBANTE Y CERTIFICADO')).toBeDefined();
+  expect(button('Emitir solo certificado')).toBeUndefined();
+  expect(button('Emitir comprobante y certificado')).toBeDefined();
 });
 
 it('muestra por qué el cupo agotado no habilita emisión si no se confirmó la ausencia', async () => {
   prepararFallo(false, 'LIMITE_DEMO_AGOTADO');
   mock.contexto.mockResolvedValue({ data: { habilitada: true, permiteSoloCertificado: false, motivo: 'RESULTADO_REMOTO_NO_RESUELTO' } });
-  await click('EMITIR COMPROBANTE Y CERTIFICADO');
+  await click('Emitir comprobante y certificado');
   expect(host.textContent).toContain('Todavía se debe verificar si el comprobante fue generado.');
-  expect(button('EMITIR SOLO CERTIFICADO')).toBeUndefined();
+  expect(button('Emitir solo certificado')).toBeUndefined();
 });

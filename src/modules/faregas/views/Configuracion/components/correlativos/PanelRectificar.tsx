@@ -5,7 +5,10 @@ import {
 } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, Paginador, Tabla } from './comun';
 import { DetalleRectificacion } from './DetalleRectificacion';
-import { botonIcono, botonPrimario, botonSecundario, campo, codigoError, fechaCorta, fechaHora, mensajeError, nombreSerie, rango, useConsulta, type PanelProps } from './utilidades';
+import { botonPrimario, botonSecundario, campo, codigoError, fechaCorta, fechaHora, mensajeError, nombreSerie, rango, useConsulta, type PanelProps } from './utilidades';
+import { IconButton } from '../../../../components/ui/IconButton';
+import { UserDisplayName } from '../../../../components/ui/UserDisplayName';
+import { Alert } from '../../../../components/ui/Alert';
 
 const VIAS: Record<ViaDocumento, string> = { NINGUNA: 'Ya resuelto', ANULACION: 'Anulación', NOTA_CREDITO: 'Nota de crédito', MANUAL: 'Resolver aparte' };
 const FILAS = 50;
@@ -121,9 +124,9 @@ function VistaPrevia({ vista, guardando, onDestino, onConfirmar }: {
         </div>
       )}
       {impedido ? (
-        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <Alert tipo="aviso">
           Tu perfil no puede anular ni emitir las notas de crédito de estos documentos. Faltan: {vista.permisosFaltantes.join(', ')}.
-        </p>
+        </Alert>
       ) : (
         <form className="space-y-3 border-t border-slate-200 pt-4" onSubmit={(e) => { e.preventDefault(); onConfirmar(motivo.trim(), aceptaManuales); }}>
           <Etiqueta texto="Motivo (obligatorio)">
@@ -233,7 +236,7 @@ export function PanelRectificar({ catalogo, version, refrescar }: PanelProps) {
         </div>
         <button type="submit" disabled={ocupado} className={botonSecundario}><Eye size={16} /> {ocupado && !vista ? 'Consultando...' : 'Ver qué cambia'}</button>
       </form>
-      {aviso && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{aviso}</p>}
+      {aviso && <Alert tipo="error">{aviso}</Alert>}
       {vista && datos && (
         <VistaPrevia key={vista.huella} vista={vista} guardando={ocupado} onDestino={(destino) => { void consultar({ ...datos, destino }); }}
           onConfirmar={(motivo, aceptaManuales) => { void confirmar(motivo, aceptaManuales); }} />
@@ -252,8 +255,8 @@ export function PanelRectificar({ catalogo, version, refrescar }: PanelProps) {
               <td className="p-3">{r.documentos ? `${r.resueltos} de ${r.documentos} resueltos` : 'Sin documentos'}</td>
               <td className={`p-3 font-bold ${r.estado === 'COMPLETADA' ? 'text-green-700' : 'text-amber-800'}`}>{r.estado === 'COMPLETADA' ? 'Completada' : 'En proceso'}</td>
               <td className="max-w-56 p-3 text-xs">{r.motivo}</td>
-              <td className="p-3 text-xs">{r.usuario}</td>
-              <td className="p-3"><button type="button" title="Ver rectificación" onClick={() => setAbierta({ id: r.id, iniciar: false })} className={botonIcono}><Eye size={16} /></button></td>
+              <td className="p-3 text-xs"><UserDisplayName usuario={r.usuario} /></td>
+              <td className="p-3"><IconButton accion="ver" title="Ver rectificación" onClick={() => setAbierta({ id: r.id, iniciar: false })} /></td>
             </tr>
           ))}
         </Tabla>

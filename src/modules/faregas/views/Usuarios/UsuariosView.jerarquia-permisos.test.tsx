@@ -113,12 +113,12 @@ describe('editor jerárquico de permisos del perfil', () => {
 
   it('módulos y submódulos en azul, funcionalidades en dorado, en todos los módulos', async () => {
     await abrir([]);
-    const color = (e: Element) => /accent-\[(#\w+)\]/.exec(e.className)?.[1];
+    const color = (e: Element) => /accent-([\w-]+)/.exec(e.className)?.[1];
     for (const seccion of host.querySelectorAll('[data-modulo] > div[id] > div')) {
-      const esperado = seccion.querySelector('h5')!.textContent === 'Submódulos' ? '#052a79' : '#f59e0b';
+      const esperado = seccion.querySelector('h5')!.textContent === 'Submódulos' ? 'fg-azul' : 'fg-dorado';
       for (const e of seccion.querySelectorAll('input')) expect(color(e), e.closest('label')!.textContent!).toBe(esperado);
     }
-    for (const id of ['chips', 'facturacion', 'configuracion']) expect(color(acceso(id)!)).toBe('#052a79');
+    for (const id of ['chips', 'facturacion', 'configuracion']) expect(color(acceso(id)!)).toBe('fg-azul');
     const submodulos = [...modulo('chips').querySelectorAll('h5')].find((h) => h.textContent === 'Submódulos')!.nextElementSibling!;
     expect([...submodulos.querySelectorAll('label .font-medium')].map((e) => e.textContent)).toEqual(
       ['Inventario por sede', 'Ventas', 'Almacén central', 'Administración del catálogo de chips']);

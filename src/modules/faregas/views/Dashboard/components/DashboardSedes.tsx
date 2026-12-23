@@ -1,5 +1,6 @@
 import React from 'react';
 import type { SedeDetalleItem } from '../../../services/faregas-dashboard.api';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 interface DashboardSedesProps {
   sedes: SedeDetalleItem[];
@@ -18,9 +19,9 @@ export const DashboardSedes: React.FC<DashboardSedesProps> = ({ sedes, cargando 
           <h3 className="text-sm font-bold text-slate-800">Comparativa y Ranking de Sedes</h3>
           <p className="text-sm text-slate-500">Rendimiento comercial y operativo por sede autorizada</p>
         </div>
-        <span className="text-xs px-2.5 py-1 bg-slate-100 text-slate-700 font-semibold rounded-full">
+        <StatusBadge tono="neutro">
           {sedes.length} Sedes
-        </span>
+        </StatusBadge>
       </div>
 
       <div className="overflow-x-auto">

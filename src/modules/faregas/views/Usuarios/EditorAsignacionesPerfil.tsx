@@ -19,7 +19,7 @@ export interface OpcionPermiso {
 }
 
 const busqueda = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-const botonSecundario = 'rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-[#052a79] hover:bg-slate-50 disabled:opacity-45';
+const botonSecundario = 'rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-fg-azul hover:bg-slate-50 disabled:opacity-45';
 
 export function EditorSedesPerfil({ sedes, seleccion, sistemas, onCambiar }: {
   sedes: SedePerfil[];
@@ -78,8 +78,8 @@ export interface ModuloPermisos {
 }
 
 /** Azul corporativo: módulos y submódulos. Dorado corporativo: funcionalidades individuales. */
-const CASILLA_ACCESO = 'accent-[#052a79]';
-const CASILLA_FUNCION = 'accent-[#f59e0b]';
+const CASILLA_ACCESO = 'accent-fg-azul';
+const CASILLA_FUNCION = 'accent-fg-dorado';
 
 function FilaPermiso({ permiso, marcados, alcance, nombres, onCambiar, sangria, submodulo }: {
   permiso: OpcionPermiso;
@@ -163,7 +163,7 @@ export function EditorPermisosPerfil({ modulos, seleccion, alcance, onCambiar }:
           const accesoBloqueado = Boolean(acceso && !accesoActivo && !alcance.has(acceso.clave));
           return (
             <section key={modulo.id} aria-label={modulo.nombre} data-modulo={modulo.id}>
-              <div className={`flex items-center gap-2 px-3 py-2 ${abierto ? 'bg-[#f4f9ff]' : 'bg-white'}`}>
+              <div className={`flex items-center gap-2 px-3 py-2 ${abierto ? 'bg-fg-superficie' : 'bg-white'}`}>
                 {acceso ? (
                   <input type="checkbox" className={`h-4 w-4 shrink-0 ${CASILLA_ACCESO}`} checked={accesoActivo} disabled={accesoBloqueado}
                     aria-label={`Acceso al módulo ${modulo.nombre}`}
@@ -173,9 +173,9 @@ export function EditorPermisosPerfil({ modulos, seleccion, alcance, onCambiar }:
                 <button type="button" aria-expanded={abierto} aria-controls={id}
                   className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
                   onClick={() => setAbiertos(abierto ? abiertos.filter((m) => m !== modulo.id) : [...abiertos, modulo.id])}>
-                  <span className="truncate text-sm font-bold text-[#052a79]">{modulo.nombre}</span>
+                  <span className="truncate text-sm font-bold text-fg-azul">{modulo.nombre}</span>
                   <span className="flex shrink-0 items-center gap-2 text-xs text-slate-600">
-                    <span className={`rounded-full px-2 py-0.5 font-semibold ${habilitados ? 'bg-[#052a79]/10 text-[#052a79]' : 'bg-slate-100'}`}>
+                    <span className={`rounded-full px-2 py-0.5 font-semibold ${habilitados ? 'bg-fg-azul/10 text-fg-azul' : 'bg-slate-100'}`}>
                       {habilitados}/{modulo.total.length}
                     </span>
                     <span aria-hidden="true" className="w-3 text-center font-bold">{abierto ? '−' : '+'}</span>

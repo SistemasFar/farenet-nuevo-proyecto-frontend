@@ -1,6 +1,6 @@
 import Swal from 'sweetalert2';
 import { useCallback, useState } from 'react';
-import { Ban, Download, Edit, Plus } from 'lucide-react';
+import { Plus, FileSpreadsheet } from 'lucide-react';
 import { exportarExcel } from '../../../../utils/exportar-excel';
 import { nombreArchivo } from '../../../../utils/nombre-archivo';
 import { faregasCorrelativosSedeApi as api, LIMITE_EXPORTACION, MIXTO, type EstadoRecepcion, type Recepcion } from '../../../../services/faregas-correlativos-sede.api';
@@ -8,7 +8,11 @@ import { Etiqueta, FiltroFechas, FiltroTipo, Paginador, Tabla } from './comun';
 import { ModalEliminar } from './ModalEliminar';
 import { ModalEdicion } from './ModalesRecepcion';
 import { ModalMovimientoCentral } from './ModalMovimientoCentral';
-import { botonIcono, botonIconoRojo, botonPrimario, botonSecundario, campo, CLAVES, fechaCorta, fechaHora, filtrosArchivo, mensajeError, nombreSerie, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { botonPrimario, campo, CLAVES, fechaCorta, fechaHora, filtrosArchivo, mensajeError, nombreSerie, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { IconButton } from '../../../../components/ui/IconButton';
+import { nombreUsuario } from '../../../../utils/nombres-usuario';
+import { Button } from '../../../../components/ui/Button';
+import { FilterBar } from '../../../../components/ui/FilterBar';
 
 const ESTADOS: Record<EstadoRecepcion, { texto: string; clases: string }> = {
   VIGENTE: { texto: 'Vigente', clases: 'border-green-200 bg-green-100 text-green-700' },
@@ -26,11 +30,11 @@ const COLUMNAS_EXCEL = [
   { key: 'hojas', header: 'Hojas', width: 10 }, { key: 'stickers', header: 'Stickers', width: 10 }, { key: 'estado', header: 'Estado', width: 12 },
   { key: 'archivado', header: 'Archivado', width: 22 }, { key: 'motivo', header: 'Motivo de anulación o archivo', width: 40 },
   { key: 'observacion', header: 'Observaciones', width: 34 },
-  { key: 'usuario', header: 'Registrado por', width: 18 }, { key: 'registro', header: 'Fecha y hora de registro', width: 22 },
+  { key: 'usuario', header: 'Registrado por', width: 28 }, { key: 'registro', header: 'Fecha y hora de registro', width: 22 },
 ];
 
 const motivoRetiro = (r: Recepcion) => [
-  r.anuladoMotivo && `Anulado por ${r.anuladoPor}: ${r.anuladoMotivo}`, r.archivadoMotivo && `Archivado por ${r.archivadoPor}: ${r.archivadoMotivo}`,
+  r.anuladoMotivo && `Anulado por ${nombreUsuario(r.anuladoPor)}: ${r.anuladoMotivo}`, r.archivadoMotivo && `Archivado por ${nombreUsuario(r.archivadoPor)}: ${r.archivadoMotivo}`,
 ].filter(Boolean).join('. ');
 
 /** Lo que las sedes pueden recibir hoy. */
@@ -70,7 +74,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
         fecha: fechaCorta(r.fechaRecepcion), responsable: r.responsable, desde: r.rangoInicio, hasta: r.rangoFin, cantidad: r.cantidad,
         restantes: r.restantes, inutilizados: r.inutilizados, hojas: r.hojas, stickers: r.stickers, estado: ESTADOS[r.estado].texto,
         archivado: r.archivadoEn ? fechaHora(r.archivadoEn) : '', motivo: motivoRetiro(r),
-        documento: r.documento, observacion: r.observacion, usuario: r.usuarioRegistro, registro: fechaHora(r.registradoEn),
+        documento: r.documento, observacion: r.observacion, usuario: nombreUsuario(r.usuarioRegistro), registro: fechaHora(r.registradoEn),
       })));
       if (total > filas.length) await Swal.fire('Exportación parcial', `Se exportaron ${filas.length} de ${total} registros. Reduce el período para descargar el resto.`, 'warning');
     } catch (fallo) {
@@ -84,11 +88,11 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-semibold">Recepciones de la sede</h3>
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => { void exportar(); }} className={botonSecundario}><Download size={16} /> Excel</button>
+          <Button variante="excel" icono={FileSpreadsheet} onClick={() => { void exportar(); }}>Exportar Excel</Button>
           <button type="button" onClick={() => setModal({ tipo: 'nueva' })} className={botonPrimario}><Plus size={16} /> Recibir del Almacén central</button>
         </div>
       </div>
-      <div className="fg-filtros flex flex-wrap items-end gap-3">
+      <FilterBar>
         <FiltroTipo catalogo={catalogo} valor={filtros.serie} onChange={(serie) => cambiar({ serie })} />
         <Etiqueta texto="Estado">
           <select value={filtros.estado || ''} onChange={(e) => cambiar({ estado: e.target.value })} className={campo}>
@@ -102,7 +106,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
           </select>
         </Etiqueta>
         <FiltroFechas filtros={filtros} cambiar={cambiar} />
-      </div>
+      </FilterBar>
       <Tabla columnas={['Sede', 'Tipo', 'Recepción', 'Rango', 'Cantidad', 'Sin entregar', 'Hojas', 'Stickers', 'Estado', 'Acciones']}
         cargando={cargando} error={error} vacio="No hay recepciones con estos filtros." filas={datos?.filas.length || 0}>
         {datos?.filas.map((r) => (
@@ -110,7 +114,7 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
             <td className="p-3 font-bold">{r.sede}</td>
             <td className="p-3">{nombreSerie(r.serie, r.tipoNombre)}</td>
             <td className="p-3 text-xs">{fechaCorta(r.fechaRecepcion)}</td>
-            <td className="whitespace-nowrap p-3 font-mono font-bold text-[#052A79]">{r.rangoInicio} - {r.rangoFin}</td>
+            <td className="whitespace-nowrap p-3 font-mono font-bold text-fg-azul">{r.rangoInicio} - {r.rangoFin}</td>
             <td className="p-3">{r.cantidad}</td>
             <td className="p-3 font-bold">
               {r.restantes}
@@ -125,10 +129,10 @@ export function PanelRecepciones({ catalogo, plantaKey, version, refrescar }: Pa
             <td className="p-3">
               <div className="flex gap-2">
                 {!['CERRADO', 'ANULADO'].includes(r.estado) && (
-                  <button type="button" title="Editar" onClick={() => setModal({ tipo: 'editar', rango: r })} className={botonIcono}><Edit size={16} /></button>
+                  <IconButton accion="editar" title="Editar" onClick={() => setModal({ tipo: 'editar', rango: r })} />
                 )}
                 {r.estado !== 'ANULADO' && !r.archivadoEn && catalogo.permisos.cerrar && (
-                  <button type="button" title="Anular recepción" onClick={() => setModal({ tipo: 'eliminar', rango: r })} className={botonIconoRojo}><Ban size={16} /></button>
+                  <IconButton accion="anular" title="Anular recepción" onClick={() => setModal({ tipo: 'eliminar', rango: r })} />
                 )}
               </div>
             </td>

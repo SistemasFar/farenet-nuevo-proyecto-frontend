@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Edit, Power, PowerOff, Search } from 'lucide-react';
+import { Search, Download, Plus } from 'lucide-react';
 import { faregasConfigApi, type Sede } from '../../services/faregas-config.api';
 import { exportarSedesCatalogo } from '../../utils/faregas-sedes-exportacion';
 import { Paginacion } from '../components/Paginacion';
+import { IconButton } from '../../components/ui/IconButton';
+import { StatusBadge } from '../../components/ui/StatusBadge';
 
 const mensajeError = (error: unknown, defecto: string) => error instanceof Error ? error.message : defecto;
 
@@ -165,7 +167,7 @@ export default function TabSedes() {
               onClick={() => exportarSedes()}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {exportando ? 'Exportando...' : '↓ Exportar Excel'}
+              {exportando ? 'Exportando...' : <><Download aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Exportar Excel</>}
             </button>
             <button
               onClick={() => {
@@ -173,9 +175,9 @@ export default function TabSedes() {
                 setCurrentSede({});
                 setShowModal(true);
               }}
-              className="rounded-lg bg-[#052A79] px-4 py-2 text-sm font-semibold text-white transition-colors"
+              className="rounded-lg bg-fg-azul px-4 py-2 text-sm font-semibold text-white transition-colors"
             >
-              + Nueva Sede
+              <Plus aria-hidden="true" size={16} className="mr-1.5 inline-block align-text-bottom" />Nueva Sede
             </button>
           </div>
         </div>
@@ -212,19 +214,19 @@ export default function TabSedes() {
                     <td className="px-4 py-3 text-center font-medium">{s.total_tarifas || 0}</td>
                     <td className="px-4 py-3 text-center">
                       {s.activo ? (
-                        <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">
-                          ACTIVA
-                        </span>
+                        <StatusBadge tono="exito">
+                          Activa
+                        </StatusBadge>
                       ) : (
-                        <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">
-                          INACTIVA
-                        </span>
+                        <StatusBadge tono="error">
+                          Inactiva
+                        </StatusBadge>
                       )}
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex justify-center gap-3 text-xs font-semibold">
-                        <button onClick={() => { setModalMode('EDIT'); setCurrentSede(s); setShowModal(true); }} title="Editar" className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[#052A79] hover:bg-blue-100 transition-colors"><Edit size={18} /></button>
-                        <button onClick={() => handleToggleActivo(s.key, s.activo)} title={s.activo ? 'Desactivar' : 'Activar'} className={s.activo ? "rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-[#052A79] hover:bg-red-100 transition-colors" : "rounded-md border border-green-200 bg-green-50 px-2.5 py-1.5 text-[#052A79] hover:bg-green-100 transition-colors"}>{s.activo ? <PowerOff size={18} /> : <Power size={18} />}</button>
+                        <IconButton accion="editar" onClick={() => { setModalMode('EDIT'); setCurrentSede(s); setShowModal(true); }} title="Editar" />
+                        <IconButton accion={s.activo ? 'desactivar' : 'activar'} onClick={() => handleToggleActivo(s.key, s.activo)} title={s.activo ? 'Desactivar' : 'Activar'} />
                       </div>
                     </td>
                   </tr>

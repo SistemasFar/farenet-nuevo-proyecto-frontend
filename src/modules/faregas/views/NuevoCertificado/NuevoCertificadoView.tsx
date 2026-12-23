@@ -10,7 +10,7 @@ import { faregasPagosApi } from '../../services/faregas-pagos.api';
 import { quitarDescuentoBorrador, type ConsultaDescuentoResult } from '../../services/faregas-descuentos.api';
 import Swal from 'sweetalert2';
 import type { MaestrosCajaResponse, MaestrosPagoResponse, MaestrosVehiculoResponse } from '@/types/maestros';
-import { CheckCircle2, FileText, CreditCard, ArrowLeft, Search, Loader2, Save, Eye, PencilLine, History, Send } from 'lucide-react';
+import { CheckCircle2, FileText, CreditCard, ArrowLeft, Search, Loader2, Save, Eye, PencilLine, History, Send, FilePenLine } from 'lucide-react';
 import { CajaStep } from './components/NuevoCertificado/CajaStep';
 import { PagoStep } from './components/NuevoCertificado/PagoStep';
 import { actualizarVencimientosCuotas } from '../components/GestorCuotasCredito';
@@ -50,6 +50,9 @@ import { normalizarCombustibleGnvAnual } from './faregas-certificado-campos';
 import { ControlAutosave, crearSnapshotAutosave } from './autosave-control';
 import { AvisoCupoCorrelativo } from './components/NuevoCertificado/AvisoCupoCorrelativo';
 import { esGlpInicial, normalizarCategoriaRecuperada, normalizarCombustibleRecuperado } from './normalizar-recuperacion-vehiculo';
+import { nombreUsuario } from '../../utils/nombres-usuario';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { Alert } from '../../components/ui/Alert';
 
 
 
@@ -621,8 +624,8 @@ function NuevoCertificadoWizard() {
         icon: 'warning',
         title: 'La cortesía requiere CONTADO',
         text: 'Primero cambie la condición a CONTADO y descarte el plan de cuotas. Después podrá aplicar la cortesía.',
-        confirmButtonText: 'ENTENDIDO',
-        confirmButtonColor: '#052a79',
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#07358F',
       });
       return false;
     }
@@ -855,7 +858,7 @@ function NuevoCertificadoWizard() {
       icon: 'warning',
       title: 'Complete este paso',
       html: `<div style="text-align:left"><ul>${errores.map(error => `<li style="margin-bottom:6px">• ${error}</li>`).join('')}</ul></div>`,
-      confirmButtonColor: '#052a79',
+      confirmButtonColor: '#07358F',
     });
     return true;
   };
@@ -891,7 +894,7 @@ function NuevoCertificadoWizard() {
             </ol>
           </div>
         `,
-        confirmButtonColor: '#052a79',
+        confirmButtonColor: '#07358F',
         confirmButtonText: 'Entendido, voy a corregir',
         // El aviso devolvía el foco al botón «Siguiente Paso» y dejaba el campo fuera de la vista.
         returnFocus: false,
@@ -1514,7 +1517,7 @@ function NuevoCertificadoWizard() {
             : origen === 'MIXTO'
               ? 'Los datos de Faregas se completaron con información disponible en Farenet.'
               : 'Los datos se autocompletaron desde Farenet y pueden editarse.'),
-          confirmButtonColor: '#052A79',
+          confirmButtonColor: '#07358F',
           ...(advertenciasRecuperacion ? {} : { timer: 1800, showConfirmButton: false }),
         });
         return estadoRecuperado;
@@ -1600,7 +1603,7 @@ function NuevoCertificadoWizard() {
           showCancelButton: true,
           confirmButtonText: 'Configurar producto fiscal',
           cancelButtonText: 'Cerrar',
-          confirmButtonColor: '#052A79',
+          confirmButtonColor: '#07358F',
         });
         if (resultado.isConfirmed) {
           const productoParam = productoChipId ? `&producto=${productoChipId}` : '';
@@ -2195,7 +2198,7 @@ function NuevoCertificadoWizard() {
           </ol>
         </div>
       `,
-      confirmButtonColor: '#052a79',
+      confirmButtonColor: '#07358F',
       confirmButtonText: 'Entendido, voy a corregir',
       returnFocus: false,
       didClose: enfocarPrimerError,
@@ -2255,7 +2258,7 @@ function NuevoCertificadoWizard() {
             ? `<span style="color:#b91c1c;font-weight:700">Anulado por ${escapar(CAUSA_REEMPLAZO[version.reemplazadoPor.tipo as ReemplazoCertificado['tipo']])}. Lo reemplaza el ${escapar(version.reemplazadoPor.numero)}</span>`
             : escapar(version.estadoVersion)}</td>
           <td style="padding:7px 6px;text-align:left">${escapar(fechaHora(version.fechaAplicacionOficial || version.fechaVersion))}</td>
-          <td style="padding:7px 6px;text-align:left">${escapar(version.usuarioCreacion || '—')}</td>
+          <td style="padding:7px 6px;text-align:left">${escapar(nombreUsuario(version.usuarioCreacion, '—'))}</td>
           <td style="padding:7px 6px">
             ${version.enlacePdfVersion || version.enlacePdfOriginal
           ? `<button type="button" data-version-pdf="${version.id}" data-version-archivo="CERTIFICADO-${escapar(version.numeroCertificado || certificadoId)}-v${escapar(version.numeroVersion)}${version.esVigente ? '' : '-NO-VIGENTE'}.pdf" style="border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:7px;padding:4px 8px;font-weight:700;cursor:pointer">PDF</button>`
@@ -2267,7 +2270,7 @@ function NuevoCertificadoWizard() {
         <tr style="border-bottom:1px solid #e2e8f0">
           <td style="padding:7px 6px;font-weight:800">#${escapar(solicitud.id)}</td>
           <td style="padding:7px 6px">${escapar(solicitud.estado)}</td>
-          <td style="padding:7px 6px;text-align:left">${escapar(solicitud.usuarioSolicitante)}</td>
+          <td style="padding:7px 6px;text-align:left">${escapar(nombreUsuario(solicitud.usuarioSolicitante))}</td>
           <td style="padding:7px 6px;text-align:left">${escapar(fechaHora(solicitud.fechaSolicitud))}</td>
           <td style="padding:7px 6px;text-align:left">${Array.isArray(solicitud.resultadoTecnico?.diferencias) ? `${solicitud.resultadoTecnico.diferencias.length} cambio(s)` : '—'}</td>
         </tr>
@@ -2293,7 +2296,7 @@ function NuevoCertificadoWizard() {
           </div>
         `,
         confirmButtonText: 'Cerrar',
-        confirmButtonColor: '#052a79',
+        confirmButtonColor: '#07358F',
         didOpen: () => {
           Swal.getPopup()?.querySelectorAll<HTMLButtonElement>('[data-version-pdf]').forEach((boton) => {
             boton.addEventListener('click', () => {
@@ -2353,9 +2356,9 @@ function NuevoCertificadoWizard() {
         text: `El ${contextoRectificacion.certificado.numeroCertificado} no cambia hasta que la solicitud sea aprobada y ejecutada.`,
         icon: 'question',
         showCancelButton: true,
-        confirmButtonText: 'SÍ, ENVIAR SOLICITUD',
-        cancelButtonText: 'CANCELAR',
-        confirmButtonColor: '#052a79'
+        confirmButtonText: 'Sí, enviar solicitud',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#07358F'
       });
       if (!envio.isConfirmed) return;
       setEnviandoRectificacion(true);
@@ -2371,7 +2374,7 @@ function NuevoCertificadoWizard() {
           title: 'Solicitud registrada',
           text: `La solicitud${solicitudId ? ` #${solicitudId}` : ''} quedó pendiente de aprobación. El certificado sigue vigente sin cambios.`,
           icon: 'success',
-          confirmButtonColor: '#052a79'
+          confirmButtonColor: '#07358F'
         });
         navigate(puedeVerSolicitudes(permisos) ? '/faregas/auditoria/solicitudes'
           : `/faregas/certificados/${certificadoId}/continuar?vista=consulta`, { replace: true });
@@ -2388,8 +2391,8 @@ function NuevoCertificadoWizard() {
       text: `Se emitirá un certificado con número nuevo${previewRectificacion.numeroNuevo?.numeroPrevisto ? ` (${previewRectificacion.numeroNuevo.numeroPrevisto})` : ''} y el ${contextoRectificacion.certificado.numeroCertificado} quedará anulado por reemplazo. Se descuenta un correlativo y la hoja configurada. La fecha original, el comprobante y los pagos no cambian.`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: 'SÍ, GUARDAR Y EMITIR',
-      cancelButtonText: 'CANCELAR',
+      confirmButtonText: 'Sí, guardar y emitir',
+      cancelButtonText: 'Cancelar',
       confirmButtonColor: '#dc2626'
     });
     if (!confirmacion.isConfirmed) return;
@@ -2413,7 +2416,7 @@ function NuevoCertificadoWizard() {
           ? `Se emitió el ${respuesta.data.resultado.numeroCertificado}. El ${contextoRectificacion.certificado.numeroCertificado} quedó anulado por reemplazo. La fecha original y el comprobante electrónico se conservan.`
           : 'Se emitió el certificado con su número nuevo. La fecha original y el comprobante electrónico se conservan.',
         icon: 'success',
-        confirmButtonColor: '#052a79'
+        confirmButtonColor: '#07358F'
       });
       navigate(`/faregas/certificados/${certificadoId}/continuar?vista=consulta`, { replace: true });
     } catch (error: any) {
@@ -2646,7 +2649,7 @@ function NuevoCertificadoWizard() {
               showCancelButton: true,
               confirmButtonText: 'Configurar producto fiscal',
               cancelButtonText: 'Cerrar',
-              confirmButtonColor: '#052A79',
+              confirmButtonColor: '#07358F',
             });
             if (resultado.isConfirmed) {
               const productoParam = productoChipId ? `&producto=${productoChipId}` : '';
@@ -2716,10 +2719,10 @@ function NuevoCertificadoWizard() {
               text: `${mensaje} Los datos siguen en pantalla. Puede reintentar, quedarse o volver al paso anterior sin guardar.`,
               showDenyButton: true,
               showCancelButton: true,
-              confirmButtonText: 'REINTENTAR',
-              denyButtonText: 'VOLVER SIN GUARDAR',
-              cancelButtonText: 'QUEDARME',
-              confirmButtonColor: '#052A79',
+              confirmButtonText: 'Reintentar',
+              denyButtonText: 'Volver sin guardar',
+              cancelButtonText: 'Quedarme',
+              confirmButtonColor: '#07358F',
               denyButtonColor: '#b91c1c',
             });
             if (decision.isDenied) {
@@ -3058,7 +3061,7 @@ function NuevoCertificadoWizard() {
             confirmButtonText: 'Reintentar guardado',
             denyButtonText: 'Salir descartando',
             cancelButtonText: 'Permanecer',
-            confirmButtonColor: '#052A79',
+            confirmButtonColor: '#07358F',
             denyButtonColor: '#b91c1c',
           });
           if (decision.isDenied) {
@@ -3084,8 +3087,8 @@ function NuevoCertificadoWizard() {
       title: '¿Deseas anular este certificado?',
       text: 'Esta acción conservará el registro pero ya no podrá continuarse.',
       showCancelButton: true,
-      confirmButtonText: 'ANULAR BORRADOR',
-      cancelButtonText: 'CANCELAR',
+      confirmButtonText: 'Anular borrador',
+      cancelButtonText: 'Cancelar',
       confirmButtonColor: '#dc2626',
     });
     if (!confirmacion.isConfirmed) return;
@@ -3129,14 +3132,14 @@ function NuevoCertificadoWizard() {
             onClick={() => window.location.reload()}
             className="rounded-lg border border-red-300 bg-white px-5 py-2 text-xs font-black text-red-700"
           >
-            REINTENTAR
+            Reintentar
           </button>
           <button
             type="button"
             onClick={() => navigate(vieneDeSolicitudes ? '/faregas/auditoria/solicitudes' : certificadoId ? `/faregas/certificados/${certificadoId}/continuar?vista=consulta` : '/faregas/inicio')}
-            className="rounded-lg bg-[#052a79] px-5 py-2 text-xs font-black text-white"
+            className="rounded-lg bg-fg-azul px-5 py-2 text-xs font-black text-white"
           >
-            VOLVER SIN GUARDAR
+            Volver sin guardar
           </button>
         </div>
       </div>
@@ -3170,15 +3173,15 @@ function NuevoCertificadoWizard() {
   };
 
   return (
-    <div className="faregas-certificate-wizard w-full bg-white rounded-xl shadow-sm border-t-[4px] border-solid border-t-[#f59e0b] overflow-hidden flex flex-col" style={{ borderImage: "linear-gradient(to right, #fde047 0%, #f59e0b 50%, #b45309 100%) 1" }}>
+    <div className="faregas-certificate-wizard w-full bg-white rounded-xl shadow-sm border-t-[4px] border-solid border-t-fg-dorado overflow-hidden flex flex-col" style={{ borderImage: "linear-gradient(to right, #fde047 0%, #f59e0b 50%, #b45309 100%) 1" }}>
 
       {/* Header / Stepper */}
-      <div className="bg-[#f4f9ff] border-b border-[#052a79]/10 p-4 sm:px-6">
+      <div className="bg-fg-superficie border-b border-fg-azul/10 p-4 sm:px-6">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={salirAlInicio}
-            className="p-1.5 text-slate-400 hover:text-[#052a79] hover:bg-slate-100 rounded-full transition"
+            className="p-1.5 text-slate-400 hover:text-fg-azul hover:bg-slate-100 rounded-full transition"
             title="Volver"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -3188,10 +3191,10 @@ function NuevoCertificadoWizard() {
           </FaregasTitle>
           {certificadoId && (
             <div className="ml-auto flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 shadow-sm">
-              {modoRectificacion ? <PencilLine className="h-3.5 w-3.5 text-red-600" /> : soloLectura ? <Eye className="h-3.5 w-3.5 text-[#052a79]" /> : isSavingStep ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[#052a79]" /> : <Save className={`h-3.5 w-3.5 ${saveError ? 'text-red-600' : 'text-green-600'}`} />}
-              <span>{modoRectificacion ? 'CERTIFICADO EMITIDO' : soloLectura ? certificadoEstado : 'BORRADOR'} #{certificadoId}</span>
+              {modoRectificacion ? <FilePenLine className="h-3.5 w-3.5 text-red-600" /> : soloLectura ? <Eye className="h-3.5 w-3.5 text-fg-azul" /> : isSavingStep ? <Loader2 className="h-3.5 w-3.5 animate-spin text-fg-azul" /> : <Save className={`h-3.5 w-3.5 ${saveError ? 'text-red-600' : 'text-green-600'}`} />}
+              <span>{modoRectificacion ? 'Certificado emitido' : soloLectura ? certificadoEstado : 'BORRADOR'} #{certificadoId}</span>
               <span className="text-slate-300">|</span>
-              <span className={saveError ? 'text-red-600' : ''}>{modoRectificacion ? 'SIN CAMBIOS HASTA APROBAR' : soloLectura ? 'SOLO LECTURA' : isSavingStep ? 'GUARDANDO…' : saveError ? 'ERROR AL GUARDAR' : lastSavedAt ? `GUARDADO ${lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'CARGADO'}</span>
+              <span className={saveError ? 'text-red-600' : ''}>{modoRectificacion ? 'Sin cambios hasta aprobar' : soloLectura ? 'Solo lectura' : isSavingStep ? 'Guardando…' : saveError ? 'Error al guardar' : lastSavedAt ? `GUARDADO ${lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'CARGADO'}</span>
             </div>
           )}
         </div>
@@ -3215,18 +3218,18 @@ function NuevoCertificadoWizard() {
                 type="button"
                 onClick={() => soloLectura ? setCurrentStepIndex(index) : irAtrasOStep(index)}
                 disabled={!soloLectura && (index >= currentStepIndex || index < minimumEditableStepIndex || isSavingStep || (currentStepIndex === indicePaso('FACTURACION') && index < currentStepIndex && retrocesoBloqueadoPorEmision))}
-                className={`flex min-w-0 flex-col items-center gap-2 bg-[#f4f9ff] px-2 ${soloLectura || (index < currentStepIndex && index >= minimumEditableStepIndex && !isSavingStep && !retrocesoBloqueadoPorEmision) ? 'cursor-pointer' : 'cursor-default'}`}
+                className={`flex min-w-0 flex-col items-center gap-2 bg-fg-superficie px-2 ${soloLectura || (index < currentStepIndex && index >= minimumEditableStepIndex && !isSavingStep && !retrocesoBloqueadoPorEmision) ? 'cursor-pointer' : 'cursor-default'}`}
                 title={soloLectura ? `Consultar ${step.label}` : retrocesoBloqueadoPorEmision && currentStepIndex === indicePaso('FACTURACION') && index < currentStepIndex ? 'El comprobante o certificado ya inició su emisión' : index < minimumEditableStepIndex ? 'Este paso no es editable' : index < currentStepIndex ? `Volver a ${step.label}` : index === currentStepIndex ? 'Paso actual' : 'Complete el paso anterior'}
               >
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-[#052a79] text-white shadow-md ring-4 ring-blue-100' :
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-fg-azul text-white shadow-md ring-4 ring-blue-100' :
                     isCompleted ? 'bg-gold-3d shadow-sm border-none' :
                       'bg-white text-slate-400 border-2 border-slate-200'
                     }`}
                 >
                   {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : <StepIcon className="w-4 h-4" />}
                 </div>
-                <span className={`mt-1 break-words text-center ${isActive ? 'text-[#052a79]' : isCompleted ? 'text-amber-800' : 'text-slate-500'}`}>
+                <span className={`mt-1 break-words text-center ${isActive ? 'text-fg-azul' : isCompleted ? 'text-amber-800' : 'text-slate-500'}`}>
                   {step.label}
                 </span>
               </button>
@@ -3240,7 +3243,7 @@ function NuevoCertificadoWizard() {
         {soloLectura && <p className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800">Consulta de solo lectura. Puede recorrer todos los pasos sin modificar el registro.</p>}
         {modoRectificacion && (
           <div className="mb-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
-            <PencilLine className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
+            <FilePenLine className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
             <p>
               {puedeRectificarDirectamente
                 ? 'Los cambios se aplicarán únicamente al confirmar.'
@@ -3250,9 +3253,9 @@ function NuevoCertificadoWizard() {
           </div>
         )}
         {advertenciaRecuperacion && (
-          <div role="alert" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+          <Alert tipo="aviso">
             {advertenciaRecuperacion}
-          </div>
+          </Alert>
         )}
         {reemplazos.length > 0 && <div className="mb-4"><AvisoReemplazos reemplazos={reemplazos} /></div>}
         <PanelResumenErroresWizard
@@ -3280,9 +3283,9 @@ function NuevoCertificadoWizard() {
                     {contextoRectificacion?.certificado.empresaNombre || 'FAREGAS'}
                   </p>
                 </div>
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-black text-emerald-700">
+                <StatusBadge tono="exito">
                   {contextoRectificacion?.certificado.estado || certificadoEstado}
-                </span>
+                </StatusBadge>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -3401,7 +3404,7 @@ function NuevoCertificadoWizard() {
               {expedienteError && (
                 <div role="alert" className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
                   <span>{expedienteError}</span>
-                  <button type="button" onClick={cargarMaestrosVehiculo} className="rounded-lg bg-red-700 px-3 py-2 text-xs font-black text-white">REINTENTAR</button>
+                  <button type="button" onClick={cargarMaestrosVehiculo} className="rounded-lg bg-red-700 px-3 py-2 text-xs font-black text-white">Reintentar</button>
                 </div>
               )}
               <VehiculoStep
@@ -3563,7 +3566,7 @@ function NuevoCertificadoWizard() {
                     icon: 'warning',
                     title: 'No se puede cambiar a crédito',
                     text: 'Esta operación ya tiene pagos confirmados en caja. Se conservarán intactos; no se convertirán en cuotas. Mantenga CONTADO o regularice los cobros por el proceso autorizado.',
-                    confirmButtonText: 'ENTENDIDO',
+                    confirmButtonText: 'Entendido',
                   });
                   return;
                 }
@@ -3598,9 +3601,9 @@ function NuevoCertificadoWizard() {
                       title: 'Confirmar cambio a crédito',
                       html: `<p>CRÉDITO no admite descuentos, cortesías ni pagos iniciales.</p>${accionesConfirmacion}<p class="mt-2">Si cancela, la configuración actual seguirá igual.</p>`,
                       showCancelButton: true,
-                      confirmButtonText: 'CONFIRMAR Y CAMBIAR',
-                      cancelButtonText: 'CANCELAR',
-                      confirmButtonColor: '#052a79',
+                      confirmButtonText: 'Confirmar y cambiar',
+                      cancelButtonText: 'Cancelar',
+                      confirmButtonColor: '#07358F',
                     });
                     if (!confirmacion.isConfirmed) return;
                     if (descuentoAplicado && !certificadoId) {
@@ -3711,9 +3714,9 @@ function NuevoCertificadoWizard() {
                     title: 'Descartar el plan de cuotas',
                     text: 'El plan de crédito guardado se eliminará de esta operación. No se registrará ningún pago automáticamente.',
                     showCancelButton: true,
-                    confirmButtonText: 'DESCARTAR PLAN Y CONTINUAR',
-                    cancelButtonText: 'MANTENER CRÉDITO',
-                    confirmButtonColor: '#052a79',
+                    confirmButtonText: 'Descartar plan y continuar',
+                    cancelButtonText: 'Mantener crédito',
+                    confirmButtonColor: '#07358F',
                   });
                   if (!confirmacion.isConfirmed) return;
                 }
@@ -3754,8 +3757,8 @@ function NuevoCertificadoWizard() {
               <p className="mt-2 text-sm text-amber-800">
                 No se puede mostrar una previsualización válida ni continuar a facturación hasta completar todos los campos obligatorios.
               </p>
-              <button type="button" onClick={volverACorregirDatosTecnicos} className="mt-5 rounded-lg bg-[#052a79] px-6 py-2.5 text-xs font-black text-white">
-                CORREGIR VEHÍCULO Y DATOS TÉCNICOS
+              <button type="button" onClick={volverACorregirDatosTecnicos} className="mt-5 rounded-lg bg-fg-azul px-6 py-2.5 text-xs font-black text-white">
+                Corregir vehículo y datos técnicos
               </button>
             </div>
           )}
@@ -3830,8 +3833,8 @@ function NuevoCertificadoWizard() {
             <p className="mt-2 text-sm text-amber-800">
               Complete primero Vehículo y Datos Técnicos. Ningún certificado puede facturarse o emitirse con campos obligatorios vacíos.
             </p>
-            <button type="button" onClick={volverACorregirDatosTecnicos} className="mt-5 rounded-lg bg-[#052a79] px-6 py-2.5 text-xs font-black text-white">
-              CORREGIR VEHÍCULO Y DATOS TÉCNICOS
+            <button type="button" onClick={volverACorregirDatosTecnicos} className="mt-5 rounded-lg bg-fg-azul px-6 py-2.5 text-xs font-black text-white">
+              Corregir vehículo y datos técnicos
             </button>
           </div>
         )}
@@ -3881,7 +3884,7 @@ function NuevoCertificadoWizard() {
               disabled={isSavingStep}
               className="rounded-lg border border-red-300 bg-white px-5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 transition"
             >
-              ANULAR BORRADOR
+              Anular borrador
             </button>
           )}
         </div>
@@ -3896,7 +3899,7 @@ function NuevoCertificadoWizard() {
                   disabled={isSavingStep || !contextoRectificacion?.permiteRectificar}
                   className="rounded-lg bg-gold-3d px-6 py-2.5 text-xs font-black transition shadow-sm hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
                 >
-                  {currentStepIndex === 0 ? 'REVISAR DATOS A RECTIFICAR' : currentStepIndex === 1 ? 'VER PREVISUALIZACIÓN CORREGIDA' : 'CONTINUAR A CONFIRMACIÓN'}
+                  {currentStepIndex === 0 ? 'Revisar datos a rectificar' : currentStepIndex === 1 ? 'Ver previsualización corregida' : 'Continuar a confirmación'}
                 </button>
               ) : (
                 <>
@@ -3907,7 +3910,7 @@ function NuevoCertificadoWizard() {
                       disabled={rectificacionIncompleta}
                       className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-6 py-2.5 text-xs font-black text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-500"
                     >
-                      GUARDAR RECTIFICACIÓN Y EMITIR CERTIFICADO
+                      Guardar rectificación y emitir certificado
                     </button>
                   )}
                   {puedeSolicitarRectificacion && (
@@ -3916,9 +3919,9 @@ function NuevoCertificadoWizard() {
                       onClick={() => void guardarRectificacion('SOLICITUD')}
                       disabled={rectificacionIncompleta || Boolean(contextoRectificacion?.rectificacionActiva)}
                       title={contextoRectificacion?.rectificacionActiva ? 'Ya existe una solicitud de rectificación en curso' : undefined}
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#052a79] px-6 py-2.5 text-xs font-black text-white transition shadow-sm hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
+                      className="inline-flex items-center gap-2 rounded-lg bg-fg-azul px-6 py-2.5 text-xs font-black text-white transition shadow-sm hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
                     >
-                      {enviandoRectificacion ? <><Loader2 className="h-4 w-4 animate-spin" /> ENVIANDO…</> : <><Send className="h-4 w-4" /> ENVIAR SOLICITUD DE RECTIFICACIÓN</>}
+                      {enviandoRectificacion ? <><Loader2 className="h-4 w-4 animate-spin" /> ENVIANDO…</> : <><Send className="h-4 w-4" /> Enviar solicitud de rectificación</>}
                     </button>
                   )}
                 </>
@@ -3928,16 +3931,16 @@ function NuevoCertificadoWizard() {
             <div className="flex items-center gap-3">
               {certificadoEstado === 'EMITIDO' && currentStepIndex === STEPS.length - 1 && facturacion?.enlacePdf && (
                 <button type="button" onClick={() => void descargarComprobanteOficial()} className="rounded-lg border border-blue-200 bg-white px-5 py-2.5 text-xs font-black text-blue-800 hover:bg-blue-50" title="Descargar PDF oficial de NubeFact">
-                  PDF FISCAL NUBEFACT
+                  PDF fiscal Nubefact
                 </button>
               )}
               {certificadoEstado === 'EMITIDO' && currentStepIndex === STEPS.length - 1 && facturacion?.enlacePdfFaregas && (
                 <button type="button" onClick={() => void descargarComprobanteComercialFaregas()} className="rounded-lg border border-cyan-200 bg-cyan-50 px-5 py-2.5 text-xs font-black text-cyan-800 hover:bg-cyan-100" title="Descargar representación comercial complementaria FAREGAS">
-                  PDF COMERCIAL FAREGAS
+                  PDF comercial FAREGAS
                 </button>
               )}
-              <button type="button" onClick={salirAlInicio} className="rounded-lg bg-[#052a79] px-6 py-2.5 text-xs font-black text-white">
-                {certificadoEstado === 'EMITIDO' && currentStepIndex === STEPS.length - 1 ? 'IR A INICIO' : 'VOLVER AL INICIO'}
+              <button type="button" onClick={salirAlInicio} className="rounded-lg bg-fg-azul px-6 py-2.5 text-xs font-black text-white">
+                {certificadoEstado === 'EMITIDO' && currentStepIndex === STEPS.length - 1 ? 'Ir a inicio' : 'Volver al inicio'}
               </button>
             </div>
           ) : currentStepIndex === STEPS.length - 1 ? (
@@ -3945,17 +3948,17 @@ function NuevoCertificadoWizard() {
               <div className="flex items-center gap-3">
                 {facturacion?.enlacePdf && (
                   <button type="button" onClick={() => void descargarComprobanteOficial()} className="rounded-lg border border-blue-200 bg-white px-5 py-2.5 text-xs font-black text-blue-800 hover:bg-blue-50" title="Descargar PDF oficial de NubeFact">
-                    PDF FISCAL NUBEFACT
+                    PDF fiscal Nubefact
                   </button>
                 )}
                 {facturacion?.enlacePdfFaregas && (
                   <button type="button" onClick={() => void descargarComprobanteComercialFaregas()} className="rounded-lg border border-cyan-200 bg-cyan-50 px-5 py-2.5 text-xs font-black text-cyan-800 hover:bg-cyan-100" title="Descargar representación comercial complementaria FAREGAS">
-                    PDF COMERCIAL FAREGAS
+                    PDF comercial FAREGAS
                   </button>
                 )}
                 {isEmitido && (
                   <button type="button" onClick={() => navigate('/faregas/inicio')} className="rounded-lg bg-gold-3d px-6 py-2.5 text-xs font-black transition shadow-sm">
-                    IR A INICIO
+                    Ir a inicio
                   </button>
                 )}
               </div>

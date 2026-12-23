@@ -1,11 +1,17 @@
 import { useCallback, useState } from 'react';
 import Swal from 'sweetalert2';
-import { Ban, Eye, Plus } from 'lucide-react';
-import { faregasCorrelativosSedeApi as api, type MovimientoCentral, type SerieCentral } from '../../../../services/faregas-correlativos-sede.api';
+import { FileSpreadsheet, Plus } from 'lucide-react';
+import { faregasCorrelativosSedeApi as api, LIMITE_EXPORTACION, type MovimientoCentral, type SerieCentral } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, FiltroFechas, Modal, Paginador, Tabla } from './comun';
 import { ModalMovimientoCentral } from './ModalMovimientoCentral';
 import { CeldaRecurso, ModalOperacion } from './operaciones';
-import { botonIcono, botonIconoRojo, botonPrimario, campo, CLAVES, deRecurso, fechaHora, mensajeError, nombreSerie, numerosDe, pedirMotivo, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { botonPrimario, campo, CLAVES, deRecurso, fechaHora, mensajeError, nombreSerie, numerosDe, pedirMotivo, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
+import { Button } from '../../../../components/ui/Button';
+import { exportarExcelVariasHojas } from '../../../../utils/exportar-excel';
+import { hojasKardexCentral } from '../../../../utils/faregas-kardex-central';
+import { IconButton } from '../../../../components/ui/IconButton';
+import { UserDisplayName } from '../../../../components/ui/UserDisplayName';
+import { FilterBar } from '../../../../components/ui/FilterBar';
 
 const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Ingreso de proveedor', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de ingreso', DEVOLUCION: 'Devolución de una sede', RECTIFICACION: 'Rectificación de correlativos' };
 const recorrido = (m: MovimientoCentral) => (m.tipo === 'RECEPCION' ? 'Proveedor → Almacén central' : m.tipo === 'DISTRIBUCION' ? `Almacén central → ${m.destino}`
@@ -39,6 +45,7 @@ function ModalDistribucion({ serie, onCerrar }: { serie: SerieCentral; onCerrar:
 export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps) {
   const { filtros, cambiar } = useFiltros();
   const [ingreso, setIngreso] = useState(false);
+  const [descargando, setDescargando] = useState(false);
   const [detalle, setDetalle] = useState<SerieCentral | null>(null);
   const [operacion, setOperacion] = useState<MovimientoCentral[] | null>(null);
   const consultar = useCallback(() => api.operacionesCentral(filtros), [filtros]);
@@ -58,11 +65,34 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
     }
   };
 
+  const descargarKardex = async () => {
+    setDescargando(true);
+    try {
+      const movimientos: MovimientoCentral[] = [];
+      for (let pagina = 1, total = 1; movimientos.length < total; pagina += 1) {
+        const r = await api.movimientosCentral({ recurso: 'CORRELATIVO', pagina, limite: LIMITE_EXPORTACION });
+        if (!r.filas.length) break;
+        total = r.total;
+        movimientos.push(...r.filas);
+      }
+      exportarExcelVariasHojas('Kardex_Certificados', hojasKardexCentral(await api.almacenCentral(), movimientos));
+    } catch (error) {
+      await Swal.fire('No se pudo descargar', mensajeError(error), 'error');
+    } finally {
+      setDescargando(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">Aquí ingresa lo que entrega el proveedor. Para enviarlo a una sede, regístralo en Almacén / Recepción por sede.</p>
-        {permisos?.recibir && <button type="button" onClick={() => setIngreso(true)} className={botonPrimario}><Plus size={16} /> Registrar ingreso</button>}
+        <div className="flex flex-wrap gap-2">
+          <Button variante="excel" icono={FileSpreadsheet} onClick={() => { void descargarKardex(); }} disabled={descargando || !series.length}>
+            {descargando ? 'Preparando…' : 'Descargar Kardex'}
+          </Button>
+          {permisos?.recibir && <button type="button" onClick={() => setIngreso(true)} className={botonPrimario}><Plus size={16} /> Registrar ingreso</button>}
+        </div>
       </div>
       <Tabla columnas={['Tipo de certificado', 'Ingresos', 'Distribuidos', 'Stock disponible', 'Rangos disponibles', 'Hojas', 'Stickers', 'Acciones']}
         cargando={resumen.cargando} error={resumen.error} vacio="No hay tipos de certificado con numeración." filas={series.length}>
@@ -71,19 +101,19 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
             <td className="p-3 font-bold">{nombreSerie(s.serie, s.nombre)}</td>
             <td className="p-3">{s.ingresos.CORRELATIVO}</td>
             <td className="p-3">{s.distribuidos.CORRELATIVO}</td>
-            <td className="p-3 font-bold text-[#052A79]">{s.central.CORRELATIVO}</td>
+            <td className="p-3 font-bold text-fg-azul">{s.central.CORRELATIVO}</td>
             <td className="p-3 font-mono text-xs">{s.tramos.map((x) => rango(x.desde, x.hasta)).join(', ') || '-'}</td>
             <td className="p-3 font-bold">{s.central.HOJA}</td>
             <td className="p-3 font-bold">{s.central.STICKER}</td>
             <td className="p-3">
-              <button type="button" title="Ver distribución por sede" aria-label={`Ver distribución por sede de DG-${s.serie}`} onClick={() => setDetalle(s)} className={botonIcono}><Eye size={16} /></button>
+              <IconButton accion="ver" title="Ver distribución por sede" aria-label={`Ver distribución por sede de DG-${s.serie}`} onClick={() => setDetalle(s)} />
             </td>
           </tr>
         ))}
       </Tabla>
       <section className="space-y-3" aria-label="Movimientos del Almacén central">
         <h3 className="font-semibold">Movimientos del Almacén central</h3>
-        <div className="fg-filtros flex flex-wrap items-end gap-3">
+        <FilterBar>
           <Etiqueta texto="Tipo de certificado">
             <select value={filtros.serie || ''} onChange={(e) => cambiar({ serie: e.target.value })} className={campo}>
               <option value="">Todos</option>{series.map((s) => <option key={s.serie} value={s.serie}>{nombreSerie(s.serie, s.nombre)}</option>)}
@@ -100,7 +130,7 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
             </select>
           </Etiqueta>
           <FiltroFechas filtros={filtros} cambiar={cambiar} />
-        </div>
+        </FilterBar>
         <Tabla columnas={['Fecha y hora', 'Tipo', 'Movimiento', 'Números', 'Correlativos', 'Hojas', 'Stickers', 'Origen y destino', 'Usuario', 'Observación', 'Acciones']}
           cargando={historial.cargando} error={historial.error} vacio="No hay movimientos con estos filtros." filas={historial.datos?.filas.length || 0}>
           {historial.datos?.filas.map(({ operacion: clave, movimientos }) => {
@@ -110,16 +140,16 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
                 <td className="whitespace-nowrap p-3 text-xs">{fechaHora(m.registradoEn)}</td>
                 <td className="p-3">{nombreSerie(m.serie, m.tipoNombre)}</td>
                 <td className="p-3 font-semibold">{MOVIMIENTOS[m.tipo]}{m.anulado && <span className="block text-xs font-normal text-slate-500">Anulado</span>}</td>
-                <td className="whitespace-nowrap p-3 font-mono text-[#052A79]">{numerosDe(movimientos)}</td>
+                <td className="whitespace-nowrap p-3 font-mono text-fg-azul">{numerosDe(movimientos)}</td>
                 {CLAVES.map((r) => <CeldaRecurso key={r} movimiento={deRecurso(movimientos, r)} />)}
                 <td className="p-3 text-xs">{recorrido(m)}</td>
-                <td className="p-3 text-xs">{m.usuario}</td>
+                <td className="p-3 text-xs"><UserDisplayName usuario={m.usuario} /></td>
                 <td className="max-w-56 p-3 text-xs">{[m.documento, m.observacion].filter(Boolean).join('. ') || '-'}</td>
                 <td className="p-3">
                   <div className="flex gap-2">
-                    <button type="button" title="Ver detalle" onClick={() => setOperacion(movimientos)} className={botonIcono}><Eye size={16} /></button>
+                    <IconButton accion="ver" title="Ver detalle" onClick={() => setOperacion(movimientos)} />
                     {permisos?.recibir && m.tipo === 'RECEPCION' && !m.anulado && (
-                      <button type="button" title="Anular ingreso" onClick={() => { void anular(m); }} className={botonIconoRojo}><Ban size={16} /></button>
+                      <IconButton accion="anular" title="Anular ingreso" onClick={() => { void anular(m); }} />
                     )}
                   </div>
                 </td>

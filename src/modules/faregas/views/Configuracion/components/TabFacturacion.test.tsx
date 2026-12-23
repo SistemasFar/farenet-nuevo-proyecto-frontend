@@ -42,7 +42,7 @@ describe('pestañas de Facturación', () => {
   it('el submódulo Comprobantes muestra solo su pestaña', async () => {
     await renderWithPermissions(['MENU_FACTURACION_COMPROBANTES']);
 
-    expect([...host.querySelectorAll('button')].map(button => button.textContent?.trim())).toEqual(['COMPROBANTES']);
+    expect([...host.querySelectorAll('button')].map(button => button.textContent?.trim())).toEqual(['Comprobantes']);
     expect(host.textContent).toContain('DOCUMENTOS_AUTORIZADOS');
     expect(host.textContent).not.toContain('SERIES_AUTORIZADAS');
   });
