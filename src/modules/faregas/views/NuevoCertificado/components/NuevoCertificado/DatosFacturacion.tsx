@@ -7,6 +7,7 @@ import { MensajeError, claseConError, type ErroresCampo } from '../../faregas-wi
 import { faregasClientesApi } from '../../../../services/faregas-clientes.api';
 import { atributosDocumento, REGLAS_DOCUMENTO, validarDocumento } from '../../../Usuarios/usuariosValidacion';
 import { resolverTipoComprobantePorDocumento } from '../../faregas-wizard.validation';
+import { obtenerTitularPrincipal } from '../../titular-principal';
 
 const TIPOS_DOCUMENTO_FACTURACION = [
   { value: 'DNI', catalogKey: 'dni', label: 'DNI' },
@@ -25,6 +26,8 @@ const claveCatalogoDocumento = (tipo: string) =>
 
 export interface DatosFacturacionProps {
   titulares: TitularState[];
+  /** Permite ajustar DNI o RUC del dueño cuando se cambia el comprobante y todavía no tiene número. */
+  setTitulares?: React.Dispatch<React.SetStateAction<TitularState[]>>;
   formFacturacion: FormFacturacionState;
   setFormFacturacion: React.Dispatch<React.SetStateAction<FormFacturacionState>>;
   erroresCampo?: ErroresCampo;
@@ -36,6 +39,7 @@ export interface DatosFacturacionProps {
 
 export function DatosFacturacion({
   titulares,
+  setTitulares,
   formFacturacion,
   setFormFacturacion,
   erroresCampo = {},
@@ -46,10 +50,11 @@ export function DatosFacturacion({
 }: DatosFacturacionProps) {
   const [buscando, setBuscando] = useState(false);
   const [errorDocumentoConsulta, setErrorDocumentoConsulta] = useState<string | null>(null);
-  const titularPrincipal = titulares.find((t: any) => t.esPrincipal) || titulares[0] || null;
+  const titularPrincipal = obtenerTitularPrincipal(titulares);
   const facturarAlTitular = Boolean(titulares.length > 0 && formFacturacion.usarTitularPrincipalFac);
   const titularSinDocumento = Boolean(titularPrincipal && !titularPrincipal.nroDocumento);
-  const documentoDelTitular = facturarAlTitular && !titularSinDocumento;
+  // Al facturar al dueño, su documento se escribe una sola vez: en la tarjeta del propietario.
+  const documentoDelTitular = facturarAlTitular;
   const direccionDelTitular = facturarAlTitular && Boolean(titularPrincipal?.direccion);
   const tipoDocumentoSeleccionado = normalizarTipoDocumento(formFacturacion.tipoDocumentoFac || (formFacturacion.tipoDocFac === 'FACTURA' ? 'RUC' : 'DNI'));
   const atributosNumeroDocumento = atributosDocumento(claveCatalogoDocumento(tipoDocumentoSeleccionado));
@@ -89,6 +94,16 @@ export function DatosFacturacion({
     });
   };
 
+  /** Dueño facturado y aún sin número: el comprobante elegido define si su documento será DNI o RUC. */
+  const ajustarTipoDelTitular = (tipoDocumento: 'DNI' | 'RUC') => {
+    if (!facturarAlTitular || !titularSinDocumento || !titularPrincipal) return;
+    onCorregirCampo?.('titular.0.tipoDocumento');
+    onCorregirCampo?.('titular.0.nroDocumento');
+    setTitulares?.((prev) => prev.map((titular) => titular._uuid === titularPrincipal._uuid && !titular.nroDocumento
+      ? { ...titular, tipoDocumento }
+      : titular));
+  };
+
   const handleTipoComprobanteChange = (comprobante: string) => {
     const comprobanteNormalizado = comprobante.trim().toUpperCase();
     onCorregirCampo?.('tipoDocFac');
@@ -103,6 +118,7 @@ export function DatosFacturacion({
     }
 
     if (comprobanteNormalizado === 'FACTURA') {
+      ajustarTipoDelTitular('RUC');
       const titularEsRuc = titularPrincipal?.tipoDocumento === 'RUC';
       const eraIncompatible = tipoDocumentoSeleccionado !== 'RUC';
       if (eraIncompatible) {
@@ -124,6 +140,7 @@ export function DatosFacturacion({
     }
 
     if (comprobanteNormalizado === 'BOLETA') {
+      ajustarTipoDelTitular('DNI');
       const titularEsDniOCe = Boolean(
         titularPrincipal?.tipoDocumento && titularPrincipal.tipoDocumento !== 'RUC'
       );
@@ -503,7 +520,7 @@ export function DatosFacturacion({
 
         <div className="rounded-lg border border-blue-100 bg-white px-4 py-3 text-xs font-medium text-slate-600 md:col-span-4">
           {facturarAlTitular
-            ? 'El documento y el nombre se mantienen sincronizados con el dueño principal. La dirección fiscal es opcional.'
+            ? 'El documento y el nombre se toman del propietario. Para cambiarlos, edite la tarjeta del dueño principal. La dirección fiscal es opcional.'
             : 'La boleta o factura se emitirá a una persona o empresa diferente del dueño del vehículo.'}
         </div>
       </div>

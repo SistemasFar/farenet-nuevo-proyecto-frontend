@@ -67,7 +67,7 @@ export const ETIQUETAS_CAMPOS_WIZARD: Record<string, { etiqueta: string; seccion
   'gnv.verificaciones': { etiqueta: 'Verificaciones técnicas GNV', seccion: 'Verificaciones Técnicas' },
 
   // Titulares
-  titulares: { etiqueta: 'Titulares del certificado', seccion: 'Titulares' },
+  titulares: { etiqueta: 'Propietario del vehículo', seccion: 'Propietario' },
 
   // Datos de Facturación
   tipoDocFac: { etiqueta: 'Tipo de comprobante', seccion: 'Datos para Facturación' },
@@ -107,8 +107,11 @@ export const estructurarErroresPaso = (
         const partes = campo.split('.');
         const indice = Number(partes[1]) + 1;
         const subcampo = partes[2];
-        seccion = 'Titulares';
-        etiqueta = `Titular ${indice} (${subcampo === 'nombreRazonSocial' ? 'Nombre o razón social' : subcampo === 'direccion' ? 'Dirección' : subcampo === 'nroDocumento' ? 'N° de documento' : subcampo})`;
+        seccion = indice === 1 ? 'Propietario' : 'Copropietarios';
+        const nombreSubcampo: Record<string, string> = {
+          nombreRazonSocial: 'nombre completo', direccion: 'dirección', tipoDocumento: 'tipo de documento', nroDocumento: 'número de documento',
+        };
+        etiqueta = `${indice === 1 ? 'Propietario' : `Dueño ${indice}`} (${nombreSubcampo[subcampo] || subcampo})`;
       } else if (campo.startsWith('glp.componentes.')) {
         const partes = campo.split('.');
         const nombreComp = partes[2] || '';
@@ -132,8 +135,9 @@ export const desplazarYEnfocarCampo = (campo?: string) => {
   let elem: HTMLElement | null = null;
   if (campo) {
     elem = document.querySelector<HTMLElement>(
-      `[data-campo-error="true"][name="${campo}"], [name="${campo}"], #${idMensajeError(campo)}`
-    );
+      `[data-campo-error="true"][name="${campo}"], [name="${campo}"]`
+      // Claves como «titular.0.nroDocumento» no son un selector #id válido.
+    ) || document.getElementById(idMensajeError(campo));
   }
   if (!elem) {
     elem = document.querySelector<HTMLElement>('[data-campo-error="true"]');

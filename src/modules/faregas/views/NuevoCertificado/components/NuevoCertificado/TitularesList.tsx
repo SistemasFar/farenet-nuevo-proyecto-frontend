@@ -1,11 +1,12 @@
 import { DatosFacturacion } from './DatosFacturacion';
-import React, { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2, Search, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Trash2, Search, Loader2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import type { FormFacturacionState } from '../../NuevoCertificadoView';
 import { MensajeError, claseConError, type ErroresCampo } from '../../faregas-wizard-errores';
 import { faregasClientesApi } from '../../../../services/faregas-clientes.api';
 import { resolverTipoComprobantePorDocumento } from '../../faregas-wizard.validation';
+import { completarDocumentoPrincipal, esMismoNombre, obtenerTitularPrincipal } from '../../titular-principal';
 
 /** Clase original de los campos de titular; el error sólo cambia el color. */
 const CLASE_CAMPO = 'w-full h-[42px] px-3 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-[#f59e0b] focus:ring-0 capitalize transition-colors';
@@ -54,13 +55,11 @@ export function TitularesList({
   soloLectura = false,
 }: TitularesListProps) {
   const [buscandoUuid, setBuscandoUuid] = useState<string | null>(null);
-  const titularInicializadoRef = useRef(false);
 
   useEffect(() => {
-    if (titularInicializadoRef.current || titulares.length > 0) return;
-    titularInicializadoRef.current = true;
-    setTitulares(prev => [
-      ...prev,
+    // El certificado siempre tiene un dueño principal que se pueda completar, también si el borrador se guardó sin él.
+    if (titulares.length > 0) return;
+    setTitulares(prev => prev.length > 0 ? prev : [
       {
         _uuid: Math.random().toString(36).substring(2) + Date.now().toString(36),
         titularId: null,
@@ -75,7 +74,10 @@ export function TitularesList({
   }, [titulares, setTitulares]);
 
   const facturarAlTitular = Boolean(titulares.length > 0 && formFacturacion.usarTitularPrincipalFac);
-  const titularPrincipal = [...titulares].sort((a, b) => a.orden - b.orden)[0] || null;
+  const titularPrincipal = obtenerTitularPrincipal(titulares);
+  // Sin tipo ni número se muestra DNI, que es el habitual; un número guardado sin tipo obliga a elegirlo.
+  const tipoVisible = (titular: TitularState) => titular.tipoDocumento || (titular.nroDocumento ? '' : 'DNI');
+  const obligatorio = <span className="text-red-500" aria-hidden="true">*</span>;
   const errorTitular = (indice: number, campo: string) => erroresCampo[`titular.${indice}.${campo}`];
   const limpiarTitular = (indice: number, campo: string) => onCorregirCampo?.(`titular.${indice}.${campo}`);
 
@@ -85,7 +87,19 @@ export function TitularesList({
       return;
     }
 
-    const tipoDocumentoFac = String(titularPrincipal.tipoDocumento || formFacturacion.tipoDocumentoFac || 'DNI').trim().toUpperCase();
+    // Si en facturación ya se escribió a la misma persona, su documento completa al dueño y no se vuelve a pedir.
+    // Con otro nombre es un tercero: su documento no se copia.
+    const documentoFacturado = { tipoDocumento: formFacturacion.tipoDocumentoFac || (formFacturacion.tipoDocFac === 'FACTURA' ? 'RUC' : 'DNI'), nroDocumento: formFacturacion.nroDocFac };
+    const titularesCompletos = esMismoNombre(titularPrincipal.nombreRazonSocial, formFacturacion.razonSocialFac)
+      ? completarDocumentoPrincipal(titulares, documentoFacturado)
+      : titulares;
+    if (titularesCompletos !== titulares) {
+      setTitulares((prev) => completarDocumentoPrincipal(prev, documentoFacturado));
+      limpiarTitular(0, 'tipoDocumento');
+      limpiarTitular(0, 'nroDocumento');
+    }
+    const principal = obtenerTitularPrincipal(titularesCompletos)!;
+    const tipoDocumentoFac = String(principal.tipoDocumento || 'DNI').trim().toUpperCase();
     ['tipoDocFac', 'tipoDocumentoFac', 'nroDocFac', 'razonSocialFac', 'direccionFac']
       .forEach((campo) => onCorregirCampo?.(campo));
     setFormFacturacion((prev) => {
@@ -95,9 +109,9 @@ export function TitularesList({
         usarTitularPrincipalFac: true,
         tipoDocFac,
         tipoDocumentoFac,
-        nroDocFac: titularPrincipal.nroDocumento,
-        razonSocialFac: titularPrincipal.nombreRazonSocial,
-        direccionFac: titularPrincipal.direccion,
+        nroDocFac: principal.nroDocumento,
+        razonSocialFac: principal.nombreRazonSocial,
+        direccionFac: principal.direccion,
         condicionPagoFac: tipoDocFac === 'BOLETA' ? 'CONTADO' : prev.condicionPagoFac,
         fechaVencimientoFac: tipoDocFac === 'BOLETA' ? '' : prev.fechaVencimientoFac,
         cuotasFac: tipoDocFac === 'BOLETA' ? [] : prev.cuotasFac,
@@ -105,30 +119,13 @@ export function TitularesList({
     });
   };
   
-  const handleAdd = () => {
-    const nextOrden = titulares.length > 0 ? Math.max(...titulares.map(t => t.orden)) + 1 : 1;
-    setTitulares(prev => [
-      ...prev,
-      {
-        _uuid: Math.random().toString(36).substring(2) + Date.now().toString(36),
-        titularId: null,
-        orden: nextOrden,
-        clienteId: null,
-        tipoDocumento: 'DNI',
-        nroDocumento: '',
-        nombreRazonSocial: '',
-        direccion: ''
-      }
-    ]);
-  };
-
   const handleChange = (uuid: string, field: keyof TitularState, value: string) => {
     setTitulares(prev => prev.map(t => {
       if (t._uuid !== uuid) return t;
       let finalValue = value.toUpperCase();
       
       if (field === 'nroDocumento') {
-        const tipo = t.tipoDocumento;
+        const tipo = t.tipoDocumento || 'DNI';
         if (tipo === 'DNI') {
           finalValue = finalValue.replace(/[^0-9]/g, '').slice(0, 8);
         } else if (tipo === 'RUC') {
@@ -136,6 +133,8 @@ export function TitularesList({
         } else {
           finalValue = finalValue.replace(/[^A-Z0-9]/g, '').slice(0, 15);
         }
+        // Otro documento es otra persona en el maestro de clientes.
+        return { ...t, tipoDocumento: tipo, nroDocumento: finalValue, clienteId: finalValue === t.nroDocumento ? t.clienteId : null };
       } else if (field === 'tipoDocumento') {
         // Reset doc number if type changes
         return { ...t, [field]: finalValue, nroDocumento: '', clienteId: null };
@@ -143,6 +142,24 @@ export function TitularesList({
       
       return { ...t, [field]: finalValue };
     }));
+  };
+
+  /** Busca en los clientes propios y, si no está, usa la misma consulta DNI/RUC que facturación. */
+  const consultarPersona = async (tipo: string, numero: string): Promise<any> => {
+    try {
+      const response = await faregasClientesApi.autocompletarPersona(tipo, numero);
+      if (response?.data) return response.data;
+    } catch (error: any) {
+      if (error?.status !== 404) throw error;
+      try {
+        const externa = await faregasClientesApi.consultarDocumento(tipo, numero);
+        if (externa?.encontrado && externa.data) return { ...externa.data, origen: externa.origen };
+      } catch {
+        // Sin consulta externa se informa «no encontrado» y se continúa a mano.
+      }
+      throw error;
+    }
+    return null;
   };
 
   const handleBuscarCliente = async (titular: TitularState, index: number) => {
@@ -180,8 +197,7 @@ export function TitularesList({
 
     setBuscandoUuid(titular._uuid);
     try {
-      const response = await faregasClientesApi.autocompletarPersona(tipo, numero);
-      const persona = response?.data;
+      const persona = await consultarPersona(tipo, numero);
 
       let actualizado = false;
       setTitulares((prev) => {
@@ -211,9 +227,11 @@ export function TitularesList({
       });
 
       if (actualizado && persona && (persona.nombreRazonSocial || persona.direccion)) {
-        const origenTexto = persona.origen === 'FAREGAS'
-          ? 'Datos recuperados de clientes Faregas.'
-          : 'Datos recuperados de clientes Farenet.';
+        const origenTexto = ({
+          FAREGAS: 'Datos recuperados de clientes Faregas.',
+          RENIEC: 'Datos obtenidos de consulta DNI.',
+          SUNAT: 'Datos obtenidos de consulta RUC.',
+        } as Record<string, string>)[persona.origen] || 'Datos recuperados de clientes Farenet.';
         await Swal.fire({
           icon: 'success',
           title: 'Cliente encontrado',
@@ -257,8 +275,8 @@ export function TitularesList({
     const { _uuid: uuid, titularId } = titular;
     if (titularId) {
       Swal.fire({
-        title: '¿Eliminar titular?',
-        text: 'Este titular ya está guardado en el borrador.',
+        title: '¿Quitar copropietario?',
+        text: 'Dejará de figurar en este borrador. Los certificados emitidos no cambian.',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: 'Sí, eliminar',
@@ -280,9 +298,6 @@ export function TitularesList({
         <h4 className="text-sm font-bold text-[#052a79] capitalize tracking-wider">
           {integrarPropietarioGlpAnual ? '1. PROPIETARIO' : '1. Propietario / Dueño del Vehículo'}
         </h4>
-        <button type="button" onClick={handleAdd} disabled={soloLectura} className="flex items-center gap-1 text-xs font-bold text-white bg-[#052a79] hover:bg-[#041d54] px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-          <Plus className="w-4 h-4" /> Agregar Dueño
-        </button>
       </div>
 
       {titulares.map((t, index) => (
@@ -291,9 +306,10 @@ export function TitularesList({
             <span className="text-xs font-bold text-slate-400 bg-white px-2 py-1 rounded-md border border-slate-200 shadow-sm">
               {t.titularId ? 'GUARDADO' : 'NUEVO'} | ORDEN {t.orden}
             </span>
-            <button type="button" onClick={() => handleRemove(t)} disabled={soloLectura} className={`text-red-500 hover:bg-red-100 p-1.5 rounded-lg transition-colors ${soloLectura ? 'opacity-50 cursor-not-allowed' : ''}`} title="Eliminar titular">
+            {/* El principal se corrige, no se elimina: sin él no hay certificado. */}
+            {t._uuid !== titularPrincipal?._uuid && <button type="button" onClick={() => handleRemove(t)} disabled={soloLectura} className={`text-red-500 hover:bg-red-100 p-1.5 rounded-lg transition-colors ${soloLectura ? 'opacity-50 cursor-not-allowed' : ''}`} title="Eliminar copropietario" aria-label="Eliminar copropietario">
               <Trash2 className="w-4 h-4" />
-            </button>
+            </button>}
           </div>
           
           <h5 className="font-bold text-slate-700 mb-3 text-sm">DUEÑO {index + 1} {index === 0 && '(PRINCIPAL)'}</h5>
@@ -312,11 +328,13 @@ export function TitularesList({
           )}
           
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {t._uuid !== titularPrincipal?._uuid && <>
+            {(t._uuid !== titularPrincipal?._uuid || !ocultarOpcionFacturar) && <>
             <div className="md:col-span-1">
-              <label className="block text-xs font-bold text-slate-500 mb-1">TIPO DE DOCUMENTO</label>
+              <label className="block text-xs font-bold text-slate-500 mb-1">TIPO DE DOCUMENTO {obligatorio}</label>
               <select
-                value={t.tipoDocumento}
+                name={`titular.${index}.tipoDocumento`}
+                aria-label={`Tipo de documento del dueño ${index + 1}`}
+                value={tipoVisible(t)}
                 onChange={(e) => {
                   limpiarTitular(index, 'tipoDocumento');
                   limpiarTitular(index, 'nroDocumento');
@@ -326,6 +344,7 @@ export function TitularesList({
                 className={claseConError(CLASE_CAMPO, Boolean(errorTitular(index, 'tipoDocumento')))}
                 data-campo-error={errorTitular(index, 'tipoDocumento') ? true : undefined}
               >
+                {!tipoVisible(t) && <option value="">Seleccione</option>}
                 <option value="DNI">DNI</option>
                 <option value="RUC">RUC</option>
               </select>
@@ -333,10 +352,12 @@ export function TitularesList({
             </div>
             <div className="md:col-span-3">
               <label className="block text-xs font-bold text-slate-500 mb-1">
-                {t.tipoDocumento === 'RUC' ? 'NÚMERO DE RUC' : 'NÚMERO DE DNI'}
+                {t.tipoDocumento === 'RUC' ? 'NÚMERO DE RUC' : 'NÚMERO DE DNI'} {obligatorio}
               </label>
               <div className="flex gap-2">
                 <input
+                  name={`titular.${index}.nroDocumento`}
+                  aria-label={`Número de documento del dueño ${index + 1}`}
                   value={t.nroDocumento}
                   inputMode="numeric"
                   maxLength={t.tipoDocumento === 'RUC' ? 11 : 8}
@@ -371,8 +392,8 @@ export function TitularesList({
             </div>
             </>}
             <div className="md:col-span-4">
-              <label className="block text-xs font-bold text-slate-500 mb-1">{t._uuid === titularPrincipal?._uuid ? 'NOMBRE COMPLETO' : 'NOMBRE / RAZÓN SOCIAL'}</label>
-              <input value={t.nombreRazonSocial} onChange={(e) => { limpiarTitular(index, 'nombreRazonSocial'); handleChange(t._uuid, 'nombreRazonSocial', e.target.value); }} readOnly={soloLectura} className={claseConError(CLASE_CAMPO, Boolean(errorTitular(index, 'nombreRazonSocial')))} data-campo-error={errorTitular(index, 'nombreRazonSocial') ? true : undefined} />
+              <label className="block text-xs font-bold text-slate-500 mb-1">{t._uuid === titularPrincipal?._uuid ? 'NOMBRE COMPLETO' : 'NOMBRE / RAZÓN SOCIAL'} {obligatorio}</label>
+              <input name={`titular.${index}.nombreRazonSocial`} value={t.nombreRazonSocial} onChange={(e) => { limpiarTitular(index, 'nombreRazonSocial'); handleChange(t._uuid, 'nombreRazonSocial', e.target.value); }} readOnly={soloLectura} className={claseConError(CLASE_CAMPO, Boolean(errorTitular(index, 'nombreRazonSocial')))} data-campo-error={errorTitular(index, 'nombreRazonSocial') ? true : undefined} />
               <MensajeError campo={`titular.${index}.nombreRazonSocial`} errores={erroresCampo} />
             </div>
             {mostrarDireccionTitular && t._uuid !== titularPrincipal?._uuid && <div className="md:col-span-4">
@@ -384,16 +405,12 @@ export function TitularesList({
         </div>
       ))}
       
-      {titulares.length === 0 && (
-        <div className="text-center text-slate-400 py-6 text-sm font-semibold bg-slate-50 rounded-xl border-2 border-dashed border-slate-200">
-          No hay dueños. Haga clic en "Agregar Dueño" para registrar uno.
-        </div>
-      )}
       </>)}
 
       {mostrarFacturacion && (
         <DatosFacturacion
           titulares={titulares}
+          setTitulares={setTitulares}
           formFacturacion={formFacturacion}
           setFormFacturacion={setFormFacturacion}
           erroresCampo={erroresCampo}

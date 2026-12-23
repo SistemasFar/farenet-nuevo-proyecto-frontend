@@ -19,6 +19,7 @@ import { TallerStep } from './components/NuevoCertificado/TallerStep';
 import { CertificateChipSection } from './components/NuevoCertificado/CertificateChipSection';
 import type { FormularioFormatoDinamicoFaregas, ResumenComercialFaregas } from '../../types/faregas-api';
 import type { TitularState } from './components/NuevoCertificado/TitularesList';
+import { completarDocumentoPrincipal, documentoTitularValido, obtenerTitularPrincipal } from './titular-principal';
 import { FacturacionEmisionStep } from './components/NuevoCertificado/FacturacionEmisionStep';
 import { PrevisualizacionCertificadoStep } from './components/NuevoCertificado/PrevisualizacionCertificadoStep';
 import { AvisoReemplazos } from '../components/AvisoReemplazos';
@@ -629,7 +630,7 @@ function NuevoCertificadoWizard() {
   }, [formFacturacion.condicionPagoFac]);
 
   const titularPrincipal = React.useMemo(
-    () => [...titulares].sort((a, b) => a.orden - b.orden)[0] || null,
+    () => obtenerTitularPrincipal(titulares),
     [titulares]
   );
 
@@ -704,7 +705,7 @@ function NuevoCertificadoWizard() {
   useEffect(() => {
     if (!formFacturacion.usarTitularPrincipalFac || !titularPrincipal) return;
 
-    const tipoDocumentoFac = titularPrincipal.nroDocumento ? String(titularPrincipal.tipoDocumento).trim().toUpperCase() : '';
+    const tipoDocumentoFac = String(titularPrincipal.tipoDocumento || '').trim().toUpperCase();
 
     // El documento, nombre, dirección y comprobante compatible deben reflejarse
     // en el mismo clic. La consulta remota sólo completa contacto.
@@ -714,7 +715,8 @@ function NuevoCertificadoWizard() {
         ...prev,
         tipoDocFac,
         tipoDocumentoFac: tipoDocumentoFac || prev.tipoDocumentoFac,
-        nroDocFac: titularPrincipal.nroDocumento || prev.nroDocFac,
+        // En rectificación el comprobante es el emitido: un dueño histórico sin documento no lo borra.
+        nroDocFac: titularPrincipal.nroDocumento || (modoRectificacion ? prev.nroDocFac : ''),
         razonSocialFac: titularPrincipal.nombreRazonSocial,
         direccionFac: titularPrincipal.direccion || prev.direccionFac,
         condicionPagoFac: tipoDocFac === 'BOLETA' ? 'CONTADO' as const : prev.condicionPagoFac,
@@ -734,7 +736,7 @@ function NuevoCertificadoWizard() {
 
     let activo = true;
     const sincronizarContacto = async () => {
-      if (!titularPrincipal.nroDocumento) return;
+      if (!documentoTitularValido(titularPrincipal.tipoDocumento, titularPrincipal.nroDocumento)) return;
       try {
         const response = await faregasClientesApi.autocompletarPersona(
           titularPrincipal.tipoDocumento,
@@ -760,7 +762,7 @@ function NuevoCertificadoWizard() {
     return () => {
       activo = false;
     };
-  }, [formFacturacion.usarTitularPrincipalFac, titularPrincipal, formCaja.tipoCertificado]);
+  }, [formFacturacion.usarTitularPrincipalFac, titularPrincipal, formCaja.tipoCertificado, modoRectificacion]);
 
   const construirPayloadFacturacion = (cuotas = formFacturacion.cuotasFac) => {
     const tipoComprobante = formFacturacion.tipoDocFac || '';
@@ -1053,6 +1055,17 @@ function NuevoCertificadoWizard() {
             const facturacionRes = esEsquelaCargada ? { data: null as any } : await faregasCertificadosApi.obtenerFacturacion(certificadoId);
             const fac = facturacionRes.data?.facturacion;
             if (fac) {
+              // Entre el 18/12/2026 y esta corrección el documento del dueño sólo se pedía en facturación. Si se facturó al
+              // propio dueño, se recupera de ahí y queda pendiente de guardar en el propietario.
+              if (fac.facturarAlDuenoPrincipal === true && !modoRectificacion && (res.data.estado || 'BORRADOR') === 'BORRADOR') {
+                const completados = completarDocumentoPrincipal(titularesCargados, {
+                  tipoDocumento: fac.tipoDocumentoCliente, nroDocumento: fac.nroDocumento,
+                });
+                if (completados !== titularesCargados) {
+                  setTitulares(completados);
+                  seccionesSinRegistroRef.current.add('TITULARES');
+                }
+              }
               setFormFacturacion(prev => {
                 const tipoDocumentoFac = fac.tipoDocumentoCliente || (String(fac.nroDocumento || '').length === 11 ? 'RUC' : 'DNI');
                 const tipoDocFac = resolverTipoComprobantePorDocumento(tipoDocumentoFac, fac.tipoComprobante);
@@ -1602,7 +1615,7 @@ function NuevoCertificadoWizard() {
 
   const asegurarClienteFaregas = async (titular: TitularState) => {
     if (titular.clienteId) return titular.clienteId;
-    if (!titular.tipoDocumento || !titular.nroDocumento) return null;
+    if (!documentoTitularValido(titular.tipoDocumento, titular.nroDocumento)) return null;
 
     try {
       const response = await faregasClientesApi.crearCliente({
@@ -1629,7 +1642,7 @@ function NuevoCertificadoWizard() {
     if (!titularesFuente.find(t => t.orden === ordenPrincipal)?.nombreRazonSocial.trim()) return titularesFuente;
     const titularesCompletos = titularesFuente.filter(t => (
       t.nombreRazonSocial.trim()
-      && (t.orden === ordenPrincipal || (t.tipoDocumento.trim() && t.nroDocumento.trim()))
+      && (t.orden === ordenPrincipal || documentoTitularValido(t.tipoDocumento, t.nroDocumento))
     ));
     if (titularesCompletos.length === 0) {
       autosaveControlRef.current.sembrar('TITULARES', snapshotTitulares);
@@ -1641,11 +1654,15 @@ function NuevoCertificadoWizard() {
 
     for (const titular of [...titularesCompletos].sort((a, b) => a.orden - b.orden)) {
       const clienteId = await asegurarClienteFaregas(titular);
+      // Un documento a medio escribir no se envía: el servidor lo rechazaría y se perdería también el nombre.
+      const documentoEnCurso = Boolean(titular.nroDocumento) && !documentoTitularValido(titular.tipoDocumento, titular.nroDocumento);
       const data = {
         clienteId,
         orden: titular.orden,
-        tipoDocumento: titular.nroDocumento ? titular.tipoDocumento || null : null,
-        nroDocumento: titular.nroDocumento || null,
+        ...(documentoEnCurso ? {} : {
+          tipoDocumento: titular.nroDocumento ? titular.tipoDocumento || null : null,
+          nroDocumento: titular.nroDocumento || null,
+        }),
         nombreRazonSocial: titular.nombreRazonSocial.trim(),
         direccion: titular.direccion || null,
       };
@@ -1666,8 +1683,14 @@ function NuevoCertificadoWizard() {
     }
 
     if (huboCambios) {
-      const porOrden = new Map(guardados.map(t => [t._uuid, t]));
-      setTitulares(prev => prev.map(t => porOrden.get(t._uuid) ?? t));
+      // Sólo se incorporan los identificadores: lo que se escribió mientras se guardaba no se pisa.
+      const porUuid = new Map(guardados.map(t => [t._uuid, t]));
+      setTitulares(prev => prev.map(t => {
+        const guardado = porUuid.get(t._uuid);
+        if (!guardado) return t;
+        const mismoDocumento = t.tipoDocumento === guardado.tipoDocumento && t.nroDocumento === guardado.nroDocumento;
+        return { ...t, titularId: guardado.titularId, clienteId: mismoDocumento ? guardado.clienteId : t.clienteId };
+      }));
     }
 
     // fg_certificado_titular guarda el snapshot de TODOS los dueños; el
@@ -2102,6 +2125,7 @@ function NuevoCertificadoWizard() {
       conformidad: formConformidad,
       facturacion: formFacturacion,
       omitirFacturacion: modoEsquela,
+      propietarioSoloLectura: modoRectificacion,
     });
 
   const obtenerErroresDatosTecnicos = () => {

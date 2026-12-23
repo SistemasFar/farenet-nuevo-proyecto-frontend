@@ -17,6 +17,7 @@ vi.mock('sweetalert2', () => ({
 vi.mock('../../../../services/faregas-clientes.api', () => ({
   faregasClientesApi: {
     autocompletarPersona: vi.fn(),
+    consultarDocumento: vi.fn(),
   },
 }));
 
@@ -33,7 +34,7 @@ const titular: TitularState = {
   direccion: 'CALLE AREQUIPA 152',
 };
 
-// Simplificación 2026-12-18: el dueño principal solo lleva el nombre completo; la búsqueda con lupa queda para los demás dueños.
+// Corrección 2026-12-23: el dueño principal vuelve a mostrar su documento; antes se exigía sin poder escribirlo.
 const PRINCIPAL: TitularState = {
   _uuid: 'principal-sin-doc', titularId: null, orden: 1, clienteId: null, tipoDocumento: '', nroDocumento: '',
   nombreRazonSocial: 'PROPIETARIO PRINCIPAL', direccion: '',
@@ -143,29 +144,98 @@ describe('TitularesList - funcionalidad original', () => {
   });
 });
 
-describe('TitularesList - dueño principal sin documento', () => {
-  it('el principal solo pide el nombre completo y conserva el DNI histórico sin mostrarlo', async () => {
+describe('TitularesList - documento del dueño principal', () => {
+  const estado: { titulares: TitularState[]; facturacion: FormFacturacionState } = { titulares: [], facturacion: facturacionInicial };
+  const montar = async (iniciales: TitularState[], facturacion = facturacionInicial, props: Record<string, unknown> = {}) => {
     const contenedor = document.createElement('div');
     document.body.appendChild(contenedor);
     contenedores.push(contenedor);
     const root = createRoot(contenedor);
-    let estadoTitulares: TitularState[] = [];
     const Caso = () => {
-      const [titulares, setTitulares] = useState<TitularState[]>([titular]);
-      estadoTitulares = titulares;
-      const [formFacturacion, setFormFacturacion] = useState(facturacionInicial);
-      return (
-        <TitularesList titulares={titulares} setTitulares={setTitulares} formFacturacion={formFacturacion}
-          setFormFacturacion={setFormFacturacion} mostrarFacturacion={false} mostrarDireccionTitular={true} />
-      );
+      const [titulares, setTitulares] = useState<TitularState[]>(iniciales);
+      const [formFacturacion, setFormFacturacion] = useState(facturacion);
+      estado.titulares = titulares;
+      estado.facturacion = formFacturacion;
+      return <TitularesList titulares={titulares} setTitulares={setTitulares} formFacturacion={formFacturacion}
+        setFormFacturacion={setFormFacturacion} {...props} />;
     };
     await act(async () => root.render(<Caso />));
-    expect(contenedor.textContent).toContain('NOMBRE COMPLETO');
-    expect(contenedor.textContent).not.toContain('TIPO DE DOCUMENTO');
-    expect(contenedor.querySelector('select')).toBeNull();
-    expect(contenedor.querySelector('input[inputmode="numeric"]')).toBeNull();
-    expect(contenedor.querySelector('button[aria-label="Buscar cliente"]')).toBeNull();
-    expect([estadoTitulares[0].tipoDocumento, estadoTitulares[0].nroDocumento]).toEqual(['DNI', '74045612']);
+    const escribir = (elemento: Element, valor: string) => act(async () => {
+      const prototipo = elemento instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(prototipo, 'value')!.set!.call(elemento, valor);
+      elemento.dispatchEvent(new Event(elemento instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+    });
+    const numero = () => contenedor.querySelector<HTMLInputElement>('input[name="titular.0.nroDocumento"]');
+    const casilla = () => contenedor.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    return { contenedor, root, escribir, numero, casilla };
+  };
+
+  it('muestra y permite editar tipo, número y nombre al facturar a un tercero, sin copiar su documento', async () => {
+    const { root, numero, escribir, contenedor } = await montar([PRINCIPAL], { ...facturacionInicial, nroDocFac: '11112222', razonSocialFac: 'UN TERCERO' });
+    expect(numero()!.readOnly).toBe(false);
+    expect(numero()!.value).toBe('');
+    await escribir(numero()!, '40404040');
+    expect(estado.titulares[0]).toMatchObject({ tipoDocumento: 'DNI', nroDocumento: '40404040', clienteId: null });
+    expect(estado.facturacion.nroDocFac).toBe('11112222');
+    expect(contenedor.querySelector<HTMLInputElement>('input[aria-label="Número de documento de facturación"]')!.readOnly).toBe(false);
+    await act(async () => root.unmount());
+  });
+
+  it('al facturar al dueño, completa su documento con el ya escrito si es la misma persona', async () => {
+    const { root, casilla } = await montar([{ ...PRINCIPAL, nombreRazonSocial: 'Grace  Ibarra' }]);
+    await act(async () => casilla().click());
+    expect(estado.titulares[0]).toMatchObject({ tipoDocumento: 'DNI', nroDocumento: '74045612' });
+    expect(estado.facturacion).toMatchObject({ usarTitularPrincipalFac: true, nroDocFac: '74045612' });
+    await act(async () => root.unmount());
+  });
+
+  it('al facturar al dueño, no toma el documento de un tercero', async () => {
+    const { root, casilla } = await montar([PRINCIPAL]);
+    await act(async () => casilla().click());
+    expect(estado.titulares[0].nroDocumento).toBe('');
+    expect(estado.facturacion).toMatchObject({ nroDocFac: '', razonSocialFac: 'PROPIETARIO PRINCIPAL' });
+    await act(async () => root.unmount());
+  });
+
+  it('con el dueño facturado y sin número, elegir FACTURA cambia su documento a RUC sin desmarcar la casilla', async () => {
+    const { root, casilla, contenedor, escribir, numero } = await montar([PRINCIPAL]);
+    await act(async () => casilla().click());
+    await escribir(contenedor.querySelector('#tipoDocFac')!, 'FACTURA');
+    expect(estado.titulares[0].tipoDocumento).toBe('RUC');
+    expect(estado.facturacion.usarTitularPrincipalFac).toBe(true);
+    expect(numero()!.maxLength).toBe(11);
+    await act(async () => root.unmount());
+  });
+
+  it('no ofrece agregar dueños ni eliminar al principal, y conserva a los copropietarios históricos', async () => {
+    const { root, contenedor } = await montar([titular, { ...titular, _uuid: 'co', orden: 2, titularId: 2, nombreRazonSocial: 'COPROPIETARIO' }]);
+    expect(contenedor.textContent).not.toMatch(/Agregar Dueño/i);
+    expect(contenedor.querySelectorAll('button[aria-label="Eliminar copropietario"]')).toHaveLength(1);
+    expect(contenedor.querySelector<HTMLInputElement>('input[name="titular.1.nombreRazonSocial"]')!.value).toBe('COPROPIETARIO');
+    await act(async () => root.unmount());
+  });
+
+  it('un borrador guardado sin dueños muestra al principal para completarlo', async () => {
+    const { root, numero } = await montar([]);
+    expect(estado.titulares).toHaveLength(1);
+    expect(numero()).not.toBeNull();
+    await act(async () => root.unmount());
+  });
+
+  it('en la certificación por esquela, que no factura, el principal sigue mostrando solo el nombre', async () => {
+    const { root, numero, contenedor } = await montar([titular], facturacionInicial, { ocultarOpcionFacturar: true, mostrarFacturacion: false });
+    expect(numero()).toBeNull();
+    expect(contenedor.querySelector('input[name="titular.0.nombreRazonSocial"]')).not.toBeNull();
+    expect(estado.titulares[0].nroDocumento).toBe('74045612');
+    await act(async () => root.unmount());
+  });
+
+  it('si el cliente no está registrado, consulta DNI/RUC como en facturación', async () => {
+    vi.mocked(faregasClientesApi.autocompletarPersona).mockRejectedValueOnce(Object.assign(new Error('Persona no encontrada.'), { status: 404 }));
+    vi.mocked(faregasClientesApi.consultarDocumento).mockResolvedValueOnce({ encontrado: true, origen: 'RENIEC', data: { nombreRazonSocial: 'NOMBRE RENIEC' } } as any);
+    const { root, contenedor } = await montar([{ ...PRINCIPAL, tipoDocumento: 'DNI', nroDocumento: '40404040' }]);
+    await act(async () => contenedor.querySelector<HTMLButtonElement>('button[aria-label="Buscar cliente"]')!.click());
+    expect(estado.titulares[0].nombreRazonSocial).toBe('NOMBRE RENIEC');
     await act(async () => root.unmount());
   });
 });
@@ -211,7 +281,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     };
 
     await act(async () => root.render(<Caso />));
-    const botonLupa = contenedor.querySelector<HTMLButtonElement>('button[aria-label="Buscar cliente"]');
+    const botonLupa = contenedor.querySelectorAll<HTMLButtonElement>('button[aria-label="Buscar cliente"]')[1];
     expect(botonLupa).not.toBeNull();
 
     await act(async () => {
@@ -275,7 +345,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     };
 
     await act(async () => root.render(<Caso />));
-    const botonLupa = contenedor.querySelector<HTMLButtonElement>('button[aria-label="Buscar cliente"]');
+    const botonLupa = contenedor.querySelectorAll<HTMLButtonElement>('button[aria-label="Buscar cliente"]')[1];
 
     await act(async () => {
       botonLupa!.click();
@@ -319,7 +389,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     };
 
     await act(async () => root.render(<Caso />));
-    const botonLupa = contenedor.querySelector<HTMLButtonElement>('button[aria-label="Buscar cliente"]');
+    const botonLupa = contenedor.querySelectorAll<HTMLButtonElement>('button[aria-label="Buscar cliente"]')[1];
 
     await act(async () => {
       botonLupa!.click();
@@ -356,7 +426,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     };
 
     await act(async () => root.render(<Caso />));
-    const botonLupa = contenedor.querySelector<HTMLButtonElement>('button[aria-label="Buscar cliente"]');
+    const botonLupa = contenedor.querySelectorAll<HTMLButtonElement>('button[aria-label="Buscar cliente"]')[1];
 
     await act(async () => {
       botonLupa!.click();
@@ -396,7 +466,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     };
 
     await act(async () => root.render(<Caso />));
-    const botonLupa = contenedor.querySelector<HTMLButtonElement>('button[aria-label="Buscar cliente"]');
+    const botonLupa = contenedor.querySelectorAll<HTMLButtonElement>('button[aria-label="Buscar cliente"]')[1];
 
     await act(async () => {
       botonLupa!.click();
@@ -440,7 +510,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     };
 
     await act(async () => root.render(<Caso />));
-    const botonLupa = contenedor.querySelector<HTMLButtonElement>('button[aria-label="Buscar cliente"]');
+    const botonLupa = contenedor.querySelectorAll<HTMLButtonElement>('button[aria-label="Buscar cliente"]')[1];
 
     // Click en la lupa para iniciar consulta de 74045612
     await act(async () => {
@@ -448,7 +518,7 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
     });
 
     // Mientras espera respuesta, el usuario cambia el input de documento a 12345678
-    const inputDoc = contenedor.querySelector<HTMLInputElement>('input[inputmode="numeric"]');
+    const inputDoc = contenedor.querySelectorAll<HTMLInputElement>('input[inputmode="numeric"]')[1];
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
       setter?.call(inputDoc, '12345678');
@@ -511,11 +581,11 @@ describe('TitularesList - Búsqueda de propietarios con lupa', () => {
 
     await act(async () => root.render(<Caso />));
     const botonesLupa = contenedor.querySelectorAll<HTMLButtonElement>('button[aria-label^="Buscar cliente"]');
-    expect(botonesLupa.length).toBe(2);
+    expect(botonesLupa.length).toBe(3);
 
-    // Clic en la lupa del primer dueño
+    // Clic en la lupa del primer copropietario
     await act(async () => {
-      botonesLupa[0].click();
+      botonesLupa[1].click();
     });
 
     expect(estadoTitulares[1].nombreRazonSocial).toBe('DUENO 1 NUEVO');

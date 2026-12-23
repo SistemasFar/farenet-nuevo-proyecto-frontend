@@ -308,10 +308,10 @@ describe('FAREGAS — MEJORAS WIZARD NUEVO CERTIFICADO', () => {
 
       const lista = estructurarErroresPaso(erroresEntrada);
       expect(lista).toHaveLength(2);
-      expect(lista[0].etiqueta).toContain('Titular 1');
-      expect(lista[0].seccion).toBe('Titulares');
-      expect(lista[1].etiqueta).toContain('Titular 2');
-      expect(lista[1].seccion).toBe('Titulares');
+      expect(lista[0].etiqueta).toContain('Propietario');
+      expect(lista[0].seccion).toBe('Propietario');
+      expect(lista[1].etiqueta).toContain('Dueño 2');
+      expect(lista[1].seccion).toBe('Copropietarios');
     });
 
     it('14. Correo electrónico nunca figura como faltante si está vacío', () => {

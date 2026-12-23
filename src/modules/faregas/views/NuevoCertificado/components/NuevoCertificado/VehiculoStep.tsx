@@ -516,6 +516,7 @@ export function VehiculoStep({
           {!ocultarFacturacion && <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-seccion-conformidad="facturacion">
             <DatosFacturacion
               titulares={titulares}
+              setTitulares={setTitulares}
               formFacturacion={formFacturacion}
               setFormFacturacion={setFormFacturacion}
               erroresCampo={erroresCampo}
@@ -574,6 +575,7 @@ export function VehiculoStep({
             >
               <DatosFacturacion
                 titulares={titulares}
+                setTitulares={setTitulares}
                 formFacturacion={formFacturacion}
                 setFormFacturacion={setFormFacturacion}
               erroresCampo={erroresCampo}
