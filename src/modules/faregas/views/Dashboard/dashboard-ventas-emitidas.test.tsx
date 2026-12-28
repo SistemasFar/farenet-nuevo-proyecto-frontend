@@ -117,7 +117,7 @@ it('exporta al Resumen Dashboard los importes y filtros de la misma respuesta', 
   expect(hojas[2].columns.map(c => c.key)).toEqual(['usuario', 'neto', 'comprobantes', 'certificados', 'duplicados', 'productos']);
 });
 
-it('el consolidado extenso usa el importe del servidor y conserva la operación sin comprobante para consulta', () => {
+it('el consolidado extenso usa el importe del servidor y omite la operación sin comprobante emitido', () => {
   const reporte: ReporteFinancieroResponse = {
     metadatos: { ...datos.metadatos, plantas: ['98'], razonSocialEmisor: '', rucEmisor: '' },
     operaciones: [{ id: 9, planta_key: '98', estado: 'PAGADO', importe_total: 180 }],
@@ -131,7 +131,7 @@ it('el consolidado extenso usa el importe del servidor y conserva la operación 
     }
   };
   const hoja = construirHojaConsolidado(reporte);
-  expect(hoja.rows.find(r => r.operacion === 'OP-9')?.importeConsiderado).toBe(0);
+  expect(hoja.rows.some(r => r.operacion === 'OP-9')).toBe(false);
   expect(hoja.rows.find(r => r.operacion === 'F-3')).toMatchObject({ fecha: '2026-12-10', comprobante: 'FQA-3', importeConsiderado: 810 });
   expect(hoja.rows.find(r => r.sede === 'TOTAL VENTAS EMITIDAS')?.importeConsiderado).toBe(810);
 });

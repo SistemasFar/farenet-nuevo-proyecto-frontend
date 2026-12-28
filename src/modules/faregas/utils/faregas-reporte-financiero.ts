@@ -209,7 +209,14 @@ const estadoFiscal = (doc: Row) => {
   return String(doc.estado || 'Pendiente de confirmación');
 };
 
-export function construirFilasReporteFinancieroBase(data: ReporteFinancieroResponse): Array<Record<string, ExcelCellValue>> {
+/**
+ * Una fila por venta con comprobante emitido. Las ventas anuladas o con nota de crédito total sólo se incluyen con
+ * `incluirRevertidas`, para las hojas que las informan; nunca forman parte de los ingresos vigentes.
+ */
+export function construirFilasReporteFinancieroBase(
+  data: ReporteFinancieroResponse,
+  { incluirRevertidas = false } = {}
+): Array<Record<string, ExcelCellValue>> {
   const operaciones = (data.operaciones || []).map((row) => ({ ...row, key: `OP-${row.id}`, idOperacion: `OP-${row.id}` }));
   const directasPorId = new Map<string, Row>();
   (data.ventasDirectas || []).forEach((row) => {
@@ -270,54 +277,18 @@ export function construirFilasReporteFinancieroBase(data: ReporteFinancieroRespo
     if (['ANULADO', 'ANULADA', 'CANCELADO', 'BORRADOR'].includes(estado(venta.estado))) continue;
     const todasLasLineas = lineasPorVenta.get(venta.key) || [];
     const docsOriginales = docsPorVenta.get(venta.key) || [];
-    const docsVigentes = docsOriginales.filter((doc) => !documentoFiscalInvalido(doc));
-    if (docsOriginales.length && !docsVigentes.length) continue;
+    const docsNoRevertidos = docsOriginales.filter((doc) => !documentoFiscalInvalido(doc));
+    const docsVigentes = docsNoRevertidos.length || !incluirRevertidas ? docsNoRevertidos : docsOriginales;
+    // Sin comprobante emitido sigue siendo un borrador para los reportes, aunque ya tenga un cobro confirmado.
+    if (!docsVigentes.length) continue;
 
     const ordenes = ordenesPorVenta.get(venta.key) || [];
     const pagos = ordenes.flatMap((orden) => pagosPorOrden.get(String(orden.id)) || []).filter(pagoConfirmado);
-    const importePagado = moneda(pagos.reduce((sum, pago) => sum + numero(pago.importe), 0));
 
-    // REGLA FUNDAMENTAL DE CONFIRMACIÓN COMERCIAL (Excluir borradores y no confirmadas)
-    const lineasConCert = todasLasLineas.filter((l) => Boolean(l.certificado_id || l.numero_certificado));
     const esDup = esDuplicado(todasLasLineas);
-
-    if (lineasConCert.length > 0 && !esDup) {
-      const estadosCert = lineasConCert.map((l) => estado(l.certificado_estado));
-      const todosBorradores = estadosCert.every((e) => e === 'BORRADOR' || !e);
-      if (todosBorradores) continue;
-
-      const todosAnulados = estadosCert.every((e) => e === 'ANULADO');
-      if (todosAnulados) continue;
-
-      const tieneComprobanteValido = docsVigentes.length > 0;
-      const tienePagoConfirmado = importePagado > 0;
-      const ventaConfirmada = ['PAGADO', 'FACTURADO'].includes(estado(venta.estado));
-      if (!tieneComprobanteValido && !tienePagoConfirmado && !ventaConfirmada) {
-        continue;
-      }
-    } else if (esDup) {
-      const tieneComprobanteValido = docsVigentes.length > 0;
-      const tienePagoConfirmado = importePagado > 0;
-      const confirmada = ['PAGADO', 'FACTURADO', 'EMITIDO', 'CONFIRMADO'].includes(estado(venta.estado))
-        || tieneComprobanteValido || tienePagoConfirmado;
-      if (!confirmada) continue;
-    } else if (venta.key.startsWith('VD-')) {
-      const tieneComprobanteValido = docsVigentes.length > 0;
-      const tienePagoConfirmado = importePagado > 0;
-      const confirmada = ['PAGADO', 'FACTURADO', 'EMITIDO', 'CONFIRMADO'].includes(estado(venta.estado))
-        || tieneComprobanteValido || tienePagoConfirmado;
-      if (!confirmada) continue;
-    } else {
-      const tieneComprobanteValido = docsVigentes.length > 0;
-      const tienePagoConfirmado = importePagado > 0;
-      const confirmada = ['PAGADO', 'FACTURADO', 'EMITIDO', 'CONFIRMADO'].includes(estado(venta.estado))
-        || tieneComprobanteValido || tienePagoConfirmado;
-      if (!confirmada) continue;
-    }
-
     const lineasVigentes = todasLasLineas.filter((linea) => {
       const est = estado(linea.certificado_estado);
-      return est !== 'ANULADO' && est !== 'BORRADOR';
+      return est !== 'BORRADOR' && (incluirRevertidas || est !== 'ANULADO');
     });
     if (todasLasLineas.length && !lineasVigentes.length) continue;
 
@@ -694,6 +665,9 @@ export function esFilaAnulados(row: Record<string, ExcelCellValue>): boolean {
     return true;
   }
 
+  // Una nota de crédito total también anula el certificado, pero se informa en su propia hoja.
+  if (esFilaNotasCredito(row)) return false;
+
   if (
     estCert.includes('ANULADO') ||
     estComp.includes('ANULADO') ||
@@ -736,7 +710,7 @@ export function construirHojaAnulados(
   nombre = 'Anulados'
 ): ExcelSheetDefinition {
   const sedes = (data.sedes || []).map((sede) => sede.planta_nombre || sede.planta_key).filter(Boolean);
-  const filasBase = construirFilasReporteFinancieroBase(data);
+  const filasBase = construirFilasReporteFinancieroBase(data, { incluirRevertidas: true });
   const filasAnulados = filasBase.filter(esFilaAnulados);
   return {
     name: nombre.slice(0, 31),
@@ -759,7 +733,7 @@ export function construirHojaNotasCredito(
   nombre = 'Notas de credito'
 ): ExcelSheetDefinition {
   const sedes = (data.sedes || []).map((sede) => sede.planta_nombre || sede.planta_key).filter(Boolean);
-  const filasBase = construirFilasReporteFinancieroBase(data);
+  const filasBase = construirFilasReporteFinancieroBase(data, { incluirRevertidas: true });
   const filasNC = filasBase.filter(esFilaNotasCredito).map((row) => ({
     ...row,
     fechaNotaCreditoC: fechaExcel(row.fechaEmisionNotaCredito),

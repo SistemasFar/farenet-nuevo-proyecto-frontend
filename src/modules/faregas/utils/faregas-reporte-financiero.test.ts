@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReporteFinancieroResponse } from '../services/faregas-dashboard.api';
 import { crearExcelVariasHojasBytes } from './exportar-excel';
-import { construirFilasReporteFinanciero, construirHojasReporteFinanciero, limpiarDocumentoCliente } from './faregas-reporte-financiero';
+import { construirFilasReporteFinanciero, construirHojaAnulados, construirHojaNotasCredito, construirHojasReporteFinanciero, limpiarDocumentoCliente } from './faregas-reporte-financiero';
 
 const fixture = (): ReporteFinancieroResponse => ({
   metadatos: { desde: '2026-10-08', hasta: '2026-11-06', fechaGeneracion: '2026-11-06T12:00:00Z', usuarioExportador: 'tester', plantas: ['98'], razonSocialEmisor: '', rucEmisor: '' },
@@ -211,6 +211,7 @@ describe('Reporte financiero consolidado', () => {
     const data = fixture();
     data.operaciones.push({ id: 7, planta_key: '98', fecha_creacion: '2026-10-16T15:00:00Z', estado: 'PAGADO', importe_total: 50 });
     data.lineas.push({ id: 71, operacion_id: 7, tipo_item: 'SERVICIO', duplicado_id: 9, duplicado_tipo_nombre: 'Certificado anual GLP', producto: 'DUPLICADO DE CERTIFICADO', cantidad: 1, precio_unitario: 50, importe_total: 50, numero_certificado: 'DG-41-000400', certificado_estado: 'DISPONIBLE' });
+    data.comprobantes.push({ id: 207, operacion_id: 7, tipo_comprobante: 'BOLETA', nro_comprobante: 'BBB1-00000263', estado: 'ACEPTADO', aceptada_sunat: true });
     expect(construirFilasReporteFinanciero(data).find((item) => item.operacion === 'OP-7')).toMatchObject({
       tipoOperacion: 'DUPLICADO DE CERTIFICADO', tipoCertificado: 'Certificado anual GLP', certificado: 'DG-41-000400'
     });
@@ -219,9 +220,36 @@ describe('Reporte financiero consolidado', () => {
   it('clasifica una venta directa de producto físico sin crear certificados', () => {
     const data = fixture();
     data.ventasDirectas.push({ id: 8, planta_key: '98', planta_nombre: 'SURCO', creado_en: '2026-10-17T15:00:00Z', estado: 'PAGADO', importe_total: 180, cliente_nombre: 'CLIENTE', detalle_id: 81, tipo_item: 'PRODUCTO', codigo_producto: 'CHIP-PORTA', producto: 'CHIP + PORTA CHIP', cantidad: 1, precio_unitario: 180, importe_detalle: 180, numero_chip: 'CHIP13' });
+    data.comprobantes.push({ id: 208, venta_id: 8, tipo_comprobante: 'BOLETA', nro_comprobante: 'BBB1-00000264', estado: 'ACEPTADO', aceptada_sunat: true });
     expect(construirFilasReporteFinanciero(data).find((item) => item.operacion === 'VD-8')).toMatchObject({
       tipoOperacion: 'VENTA DE PRODUCTOS', servicio: 'CHIP + PORTA CHIP', productoAdicional: 'CHIP + PORTA CHIP', chip: 'CHIP13', importeNeto: 180, saldoPendiente: 180
     });
+  });
+
+  it('un borrador cobrado no aparece hasta que se emite su comprobante', () => {
+    const data = fixture();
+    const emitido = data.comprobantes.shift()!;
+    expect(construirFilasReporteFinanciero(data).some((item) => item.operacion === 'OP-1')).toBe(false);
+    data.comprobantes.unshift(emitido);
+    expect(construirFilasReporteFinanciero(data).find((item) => item.operacion === 'OP-1')).toMatchObject({ descuento: 10 });
+  });
+
+  it('la venta anulada y la que tiene nota de crédito total salen de los ingresos y se informan en su hoja', () => {
+    const data = fixture();
+    // Al confirmarse, el sistema también anula el certificado.
+    data.lineas.filter((linea) => [3, 4].includes(linea.operacion_id)).forEach((linea) => { linea.certificado_estado = 'ANULADO'; });
+    Object.assign(data.comprobantes.find((doc) => doc.id === 203)!, { documento_anulacion: 'BAJA-1', estado_solicitud_anulacion: 'ACEPTADO',
+      aceptada_anulacion_sunat: true, fecha_anulacion_confirmacion: '2026-10-20T15:00:00Z' });
+    Object.assign(data.comprobantes.find((doc) => doc.id === 204)!, { notas_credito: 'BBN1-1', cantidad_notas_credito: 1,
+      estado_nota_credito: 'ACEPTADO', importe_nota_credito: 100, tipo_afectacion_nota_credito: 'TOTAL' });
+    const ventas = construirFilasReporteFinanciero(data).map((fila) => fila.operacion);
+    expect(ventas).not.toContain('OP-3');
+    expect(ventas).not.toContain('OP-4');
+    const operaciones = (hoja: { rows: Array<Record<string, unknown>> }) => hoja.rows.map((fila) => [fila.operacion, fila.importeConsiderado]);
+    const anulados = operaciones(construirHojaAnulados(data));
+    expect(anulados).toContainEqual(['OP-3', 0]);
+    expect(anulados.map(([operacion]) => operacion)).not.toContain('OP-4');
+    expect(operaciones(construirHojaNotasCredito(data))).toContainEqual(['OP-4', 0]);
   });
 
   it('elimina los IDs internos y la columna anterior de medio de pago', () => {
