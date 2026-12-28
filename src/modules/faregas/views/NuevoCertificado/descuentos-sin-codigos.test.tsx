@@ -3,10 +3,14 @@ import { act } from 'react';
 import type { ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SelectorDescuento } from './components/NuevoCertificado/SelectorDescuento';
 import { CajaStep } from './components/NuevoCertificado/CajaStep';
+import Swal from 'sweetalert2';
+import * as descuentosApi from '../../services/faregas-descuentos.api';
 import { PagoStep } from './components/NuevoCertificado/PagoStep';
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('FAREGAS — Implementación de Descuentos sin Códigos', () => {
 
@@ -288,6 +292,35 @@ describe('FAREGAS — Implementación de Descuentos sin Códigos', () => {
     await act(async () => {
       root.unmount();
     });
+    container.remove();
+  });
+
+  it('8. Al volver de CRÉDITO, guarda el paso Pago antes de aplicar el descuento', async () => {
+    const orden: string[] = [];
+    vi.spyOn(Swal, 'fire').mockResolvedValue({ isConfirmed: true } as never);
+    const disponible = { id: 15, codigo: 'MITAD', nombre: 'MITAD', autorizaGratuidad: false };
+    vi.spyOn(descuentosApi, 'listarDescuentosDisponibles').mockResolvedValue([disponible] as never);
+    vi.spyOn(descuentosApi, 'obtenerDescuentoBorrador').mockResolvedValue(null as never);
+    vi.spyOn(descuentosApi, 'aplicarDescuentoDirecto').mockImplementation(async () => {
+      orden.push('descuento');
+      return { descuentoId: 15, nombre: 'MITAD', tarifaOriginal: 80, importeDescuento: 40, importeFinal: 40 } as never;
+    });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<SelectorDescuento certificadoId={123} sincronizarPago={async () => { orden.push('pago'); }} />);
+    });
+    await act(async () => {
+      container.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1].click();
+    });
+    const select = container.querySelector('select')!;
+    await act(async () => {
+      select.value = '15';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(orden).toEqual(['pago', 'descuento']);
+    await act(async () => root.unmount());
     container.remove();
   });
 

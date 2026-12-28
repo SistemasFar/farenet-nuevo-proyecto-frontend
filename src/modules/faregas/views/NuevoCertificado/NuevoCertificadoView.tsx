@@ -2875,6 +2875,15 @@ function NuevoCertificadoWizard() {
     });
   };
 
+  // El guardado automático espera 1,2 s. Si se vuelve de CRÉDITO y se elige un descuento antes, el servidor lo rechazaría.
+  const sincronizarPagoAntesDeDescuento = async () => {
+    await autosaveQueueRef.current.catch(() => undefined);
+    if (!certificadoId || precioTotal <= 0 || formFacturacion.condicionPagoFac !== 'CONTADO'
+      || !autosaveControlRef.current.tieneCambiosPendientes('PAGO', snapshotPagoAutosave)) return;
+    await guardarPasoPagos(certificadoId);
+    autosaveControlRef.current.confirmar('PAGO', snapshotPagoAutosave);
+  };
+
   const eliminarPago = async (index: number) => {
     if (!pagosAgregados[index] || pagosAgregados[index].id || isSavingStep || reversionEnCurso.current) return;
     const nuevosPagos = [...pagosAgregados];
@@ -3524,6 +3533,7 @@ function NuevoCertificadoWizard() {
               descuentoActual={descuentoAplicado}
               onDescuentoChange={onDescuentoChange}
               confirmarCambioACortesia={confirmarCambioACortesia}
+              sincronizarPago={sincronizarPagoAntesDeDescuento}
               onCondicionPagoChange={async (condicionPago) => {
                 if (isSavingStep) return;
                 if (formFacturacion.tipoDocFac === 'BOLETA' && condicionPago === 'CREDITO') return;
@@ -3532,7 +3542,7 @@ function NuevoCertificadoWizard() {
                   await Swal.fire({
                     icon: 'warning',
                     title: 'No se puede cambiar a crédito',
-                    text: 'Esta operación ya tiene pagos confirmados en caja. Se conservarán intactos; no se convertirán en cuotas. Mantenga CONTADO o regularice los cobros por el proceso autorizado.',
+                    text: 'Esta operación ya tiene pagos confirmados en caja. Se conservarán intactos; no se convertirán en cuotas. Mantenga CONTADO o, si el cobro se registró por error, use primero «Corregir cobro confirmado» en Pagos Registrados.',
                     confirmButtonText: 'Entendido',
                   });
                   return;

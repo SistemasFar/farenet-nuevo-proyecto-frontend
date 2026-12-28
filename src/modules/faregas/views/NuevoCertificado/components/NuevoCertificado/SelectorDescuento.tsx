@@ -17,6 +17,8 @@ interface SelectorDescuentoProps {
   onDescuentoChange?: (descuento: ConsultaDescuentoResult | null) => void;
   tienePagosRegistrados?: boolean;
   confirmarCambioACortesia?: () => Promise<boolean>;
+  /** Guarda antes lo pendiente del paso Pago: al volver de CRÉDITO, el servidor todavía tendría la orden a crédito. */
+  sincronizarPago?: () => Promise<void>;
   disabled?: boolean;
 }
 
@@ -28,6 +30,7 @@ export function SelectorDescuento({
   onDescuentoChange,
   tienePagosRegistrados = false,
   confirmarCambioACortesia,
+  sincronizarPago,
   disabled = false,
 }: SelectorDescuentoProps) {
   const [descuentosDisponibles, setDescuentosDisponibles] = useState<DescuentoDisponible[]>([]);
@@ -166,6 +169,7 @@ export function SelectorDescuento({
         (d) => d.autorizaGratuidad || d.id === 17 || String(d.codigo || '').toUpperCase() === 'CORTESIA_FAREGAS'
       );
       const cortesiaId = descGratuito ? descGratuito.id : 17;
+      await sincronizarPago?.();
       const resultado: ConsultaDescuentoResult = await aplicarDescuentoDirecto(certificadoId, cortesiaId);
       setDescuentoAplicado(resultado);
       onChangeRef.current?.(resultado);
@@ -199,6 +203,7 @@ export function SelectorDescuento({
     setModoDescuento('con');
     setAplicando(true);
     try {
+      await sincronizarPago?.();
       const resultado = await aplicarDescuentoDirecto(certificadoId, descuentoId);
       setDescuentoAplicado(resultado);
       onChangeRef.current?.(resultado);

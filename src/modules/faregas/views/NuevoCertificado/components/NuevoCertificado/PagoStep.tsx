@@ -46,6 +46,7 @@ interface PagoStepProps {
   descuentoActual?: ConsultaDescuentoResult | null;
   onDescuentoChange?: (descuento: ConsultaDescuentoResult | null) => void;
   confirmarCambioACortesia?: () => Promise<boolean>;
+  sincronizarPago?: () => Promise<void>;
 }
 
 export function PagoStep({
@@ -82,6 +83,7 @@ export function PagoStep({
   descuentoActual = null,
   onDescuentoChange = () => undefined,
   confirmarCambioACortesia,
+  sincronizarPago,
 }: PagoStepProps) {
 
   const [avisoPagoConfirmado, setAvisoPagoConfirmado] = useState<string>('');
@@ -226,7 +228,7 @@ export function PagoStep({
                       <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
                       <span>Hay cobros de caja previos</span>
                     </div>
-                    <p>Se conservan los pagos por S/ {pagado.toFixed(2)}. El crédito puro no admite cobros iniciales; cambie a CONTADO o regularice esos pagos por el proceso autorizado antes de continuar.</p>
+                    <p>Se conservan los pagos por S/ {pagado.toFixed(2)}. El crédito puro no admite cobros iniciales; cambie a CONTADO y, si el cobro se registró por error, use «Corregir cobro confirmado».</p>
                   </div>
                 ) : pendiente <= 0 ? (
                   <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-900 shadow-sm">
@@ -266,6 +268,7 @@ export function PagoStep({
               onDescuentoChange={onDescuentoChange}
               tienePagosRegistrados={pagosAgregados.length > 0}
               confirmarCambioACortesia={confirmarCambioACortesia}
+              sincronizarPago={sincronizarPago}
             />
           </div>}
           {condicionPago === 'CREDITO' && descuentoVisual > 0 && (
