@@ -50,8 +50,8 @@ export const faregasClientesApi = {
   autocompletarPersona: (tipoDocumento: string, nroDocumento: string) => 
     fetchWithToken(`/clientes/autocompletar/${tipoDocumento}/${nroDocumento}`),
 
-  consultarDocumento: (tipoDocumento: string, numeroDocumento: string) => {
-    const params = new URLSearchParams({ tipoDocumento, numeroDocumento });
+  consultarDocumento: (tipoDocumento: string, numeroDocumento: string, soloConsulta = false) => {
+    const params = new URLSearchParams({ tipoDocumento, numeroDocumento, ...(soloConsulta ? { registrar: '0' } : {}) });
     return fetchWithToken(`/clientes/consultar-documento?${params.toString()}`);
   },
     

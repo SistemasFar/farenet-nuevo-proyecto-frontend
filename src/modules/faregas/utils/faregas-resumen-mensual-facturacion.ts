@@ -1,14 +1,13 @@
 import type { ResumenMensualFacturacionResponse } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelSheetDefinition } from './exportar-excel';
 import { nombreArchivo } from './nombre-archivo';
+import { fechaLima } from './fecha-fiscal-dia';
 
 type Doc = Record<string, any>;
 const clase = (doc: Doc) => String(doc.tipo_comprobante || 'SIN TIPO').trim();
 const fechaCelda = (value: unknown) => {
   if (!value) return '';
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
-  const text = String(value);
-  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : text;
+  return fechaLima(value) || String(value);
 };
 const estado = (doc: Doc) => {
   const tecnico = String(doc.estado_tecnico || '').toUpperCase();

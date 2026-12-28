@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ComprobanteDetalleItem, PaginadoResponse } from '../../../services/faregas-dashboard.api';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { mostrarFechaLima } from '../../../utils/fecha-fiscal-dia';
 
 interface DashboardFacturacionProps {
   data: PaginadoResponse<ComprobanteDetalleItem> | null;
@@ -76,7 +77,7 @@ export const DashboardFacturacion: React.FC<DashboardFacturacionProps> = ({
                       <div className="mt-1 text-xs text-slate-500">
                         <div>{f.cuotasCantidad} cuota{f.cuotasCantidad === 1 ? '' : 's'} · S/ {f.cuotasImporteProgramado.toFixed(2)}</div>
                         {f.proximoVencimiento && (
-                          <div>Próx. venc.: {new Date(f.proximoVencimiento).toLocaleDateString('es-PE')}</div>
+                          <div>Próx. venc.: {mostrarFechaLima(f.proximoVencimiento)}</div>
                         )}
                       </div>
                     )}
@@ -98,7 +99,7 @@ export const DashboardFacturacion: React.FC<DashboardFacturacionProps> = ({
                   <td className="py-2.5 px-3 text-right text-slate-600">S/ {f.baseImponible.toFixed(2)}</td>
                   <td className="py-2.5 px-3 text-right text-slate-600">S/ {f.igv.toFixed(2)}</td>
                   <td className="py-2.5 px-3 text-right font-bold text-slate-800">S/ {f.importeTotal.toFixed(2)}</td>
-                  <td className="py-2.5 px-3 text-slate-500">{new Date(f.fechaCreacion).toLocaleDateString('es-PE')}</td>
+                  <td className="py-2.5 px-3 text-slate-500">{mostrarFechaLima(f.fechaCreacion)}</td>
                 </tr>
               ))
             )}

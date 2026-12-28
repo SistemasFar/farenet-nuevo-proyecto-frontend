@@ -15,6 +15,7 @@ import { NotaCreditoModal } from './NotaCreditoModal';
 import { SolicitudNotaCreditoModal } from './SolicitudNotaCreditoModal';
 import { estadoCertificadoPanel, estadoComprobantePanel } from '../../utils/documentos-electronicos';
 import { fechaFiscalEsAnteriorALima, fechaFiscalEsHoyLima, milisegundosHastaMedianocheLima, obtenerFechaHoyLima, parsearFechaFiscal } from '../../utils/fecha-fiscal-dia';
+import { nombreUsuario } from '../../utils/nombres-usuario';
 import { resolverFechaEvaluacionNotaCreditoPanel, usaFechaSimuladaNotaCreditoDG41000444 } from './nota-credito-simulacion';
 import { IconButton } from '../../components/ui/IconButton';
 import { Copy, FileSearch, Plus, Search } from 'lucide-react';
@@ -106,6 +107,9 @@ export interface BorradorPanel {
   anulacionId?: number | null;
   estadoAnulacion?: string | null;
   descripcionAnulacion?: string | null;
+  fechaAnulacion?: string | null;
+  motivoAnulacion?: string | null;
+  usuarioAnulacion?: string | null;
   solicitudOperacionId?: number | null;
   solicitudOperacionEstado?: string | null;
   solicitudOperacionTipo?: string | null;
@@ -182,13 +186,22 @@ const formatearFechaHoraLima = (valor?: string | null): string => {
 
 /** Fecha arriba y hora debajo: la emisión si está emitido, o la creación del registro. */
 function FechaPanel({ item }: { item: BorradorPanel }) {
-  const emitido = item.estado === 'EMITIDO';
+  const emitido = item.estado === 'EMITIDO' || (item.estado === 'ANULADO' && Boolean(item.fechaHoraEmision || item.fechaEmision));
   if (emitido && !item.fechaHoraEmision && item.fechaEmision) {
     return <>{item.fechaEmision}<span className="block">Hora sin registro</span></>;
   }
   const [fecha, hora] = formatearFechaHoraLima(emitido ? item.fechaHoraEmision : item.fechaCreacion).split(', ');
   return <>{fecha}<span className="block">{hora?.slice(0, 5)}</span></>;
 }
+
+/** Quién anuló el certificado, cuándo y por qué, al pasar por su estado. */
+export const detalleAnulacionPanel = (item: Pick<BorradorPanel, 'estado' | 'fechaAnulacion' | 'usuarioAnulacion' | 'motivoAnulacion'>) => (
+  item.estado === 'ANULADO' ? [
+    item.fechaAnulacion && `Anulado el ${formatearFechaHoraLima(item.fechaAnulacion)}`,
+    item.usuarioAnulacion && `Por ${nombreUsuario(item.usuarioAnulacion)}`,
+    item.motivoAnulacion && `Motivo: ${item.motivoAnulacion}`,
+  ].filter(Boolean).join(' · ') || undefined : undefined
+);
 
 const SinAccion = () => <span aria-hidden="true" className="fg-sin-accion">–</span>;
 
@@ -906,7 +919,7 @@ export function InicioView() {
                         )}
                         <EtiquetasEsquela item={ins} onAbrir={abrirCertificadoRelacionado} />
                       </td>
-                      <td title={ins.estado === 'EMITIDO' ? 'Fecha y hora de emisión del certificado' : 'Fecha de creación del registro'}>
+                      <td title={ins.estado === 'EMITIDO' || ins.estado === 'ANULADO' ? 'Fecha y hora de emisión del certificado' : 'Fecha de creación del registro'}>
                         <FechaPanel item={ins} />
                       </td>
                       <td className="whitespace-nowrap">
@@ -935,7 +948,7 @@ export function InicioView() {
                       <td className="whitespace-nowrap">
                         <BadgeEstado value={estadoComprobantePanel(ins)} base="info" />
                       </td>
-                      <td className="whitespace-nowrap">
+                      <td className="whitespace-nowrap" title={detalleAnulacionPanel(ins)}>
                         <BadgeEstado value={estadoCertificadoPanel(ins)} base="aviso" />
                       </td>
                       <td onClick={(event) => event.stopPropagation()}>
@@ -1046,7 +1059,7 @@ export function InicioView() {
                       <EtiquetasEsquela item={ins} onAbrir={abrirCertificadoRelacionado} />
                       {!tieneCertificadoDefinitivo(ins) && ins.numeroCertificado && <div className="text-xs text-slate-600">{ins.numeroCertificado}</div>}
                       <div className="text-xs text-slate-500">
-                        {ins.estado === 'EMITIDO'
+                        {ins.estado === 'EMITIDO' || (ins.estado === 'ANULADO' && ins.fechaHoraEmision)
                           ? (ins.fechaHoraEmision ? formatearFechaHoraLima(ins.fechaHoraEmision) : (ins.fechaEmision || '-'))
                           : formatearFecha(ins.fechaCreacion)}
                       </div>

@@ -19,6 +19,7 @@ import {
   construirVinculacionesOperativas,
   obtenerVinculacionProducto
 } from '../../../utils/faregas-productos-vinculacion';
+import { calcularPreciosCatalogo, textoIgvCatalogo } from '../../../utils/faregas-precio-catalogo';
 import { Paginacion } from '../../components/Paginacion';
 import { IconButton } from '../../../components/ui/IconButton';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -36,6 +37,8 @@ const productoVacio = (): Partial<ProductoFacturacion> => ({
   imagen_url: null,
   requiere_chip: false, producto_chip_id: null, precio_chip: null
 });
+
+const importe = (valor?: number | null) => valor == null ? '' : valor.toFixed(2);
 
 const TASAS_SPOT_SERVICIOS: Record<string, number> = { '020': 12, '022': 12, '025': 10, '037': 12 };
 const TASAS_SPOT_PRODUCTOS: Record<string, number> = {
@@ -367,6 +370,12 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
     }
   };
 
+  // Con otra afectación cambia el importe sin IGV; un producto sin precio de venta se deja como está.
+  const cambiarAfectacion = (afectacion: string | null) => setActual({
+    ...actual, tipo_afectacion_igv: afectacion,
+    ...(actual.precio_referencia == null || (afectacion || '').length < 2 ? {} : calcularPreciosCatalogo(actual.precio_referencia, afectacion))
+  });
+
   const vinculacionActual = actual.id
     ? obtenerVinculacionProducto(vinculaciones, actual.id)
     : undefined;
@@ -430,7 +439,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
                   <td className="min-w-64 px-3 py-3"><div className="font-mono font-bold text-gray-700">{producto.codigo_sku}</div><div className="mt-1 font-medium text-gray-800">{producto.descripcion}</div><div className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${producto.categoria_id ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`}>{producto.categoria_nombre || 'SIN TIPO DE CERTIFICADO'}</div><div className="mt-1 text-xs text-slate-500">Tipo: {producto.tipo_producto || 'Producto'}</div></td>
                   <td className="min-w-52 px-3 py-3 text-xs">{sedesVinculadas.length ? <div className="font-semibold text-slate-800" title={sedesVinculadas.join(', ')}>{sedesVinculadas.join(', ')}</div> : <StatusBadge tono="aviso">Sin vincular</StatusBadge>}<div className="mt-1 text-slate-500"></div></td>
                   <td className="min-w-52 px-3 py-3 text-xs"><div>Unidad: <b>{producto.unidad || '-'}</b> · IGV: <b>{producto.tipo_afectacion_igv || '-'}</b></div><div className="mt-1 text-slate-500">SUNAT: {producto.codigo_clasificacion_sunat || '-'}</div><div className="mt-1 text-slate-500">ISC: {producto.codigo_afectacion_isc || '-'} · {producto.porcentaje_isc == null ? '-' : `${producto.porcentaje_isc}%`}</div><div className="mt-1 text-slate-500">SPOT: {producto.sujeto_detraccion == null ? 'Pendiente' : producto.sujeto_detraccion ? `${producto.detraccion_codigo || 'Código faltante'} · ${producto.detraccion_porcentaje ?? 'Tasa faltante'}%` : 'No sujeto'}</div><div className="mt-1 text-slate-500">Cuenta: {producto.cuenta_por_cobrar || '-'}</div></td>
-                  <td className="min-w-52 px-3 py-3 text-xs"><div>P. unitario: <b>{producto.precio_unitario == null ? '-' : `S/ ${producto.precio_unitario.toFixed(2)}`}</b></div><div className="mt-1">P. venta: <b>{producto.precio_referencia == null ? '-' : `S/ ${producto.precio_referencia.toFixed(2)}`}</b></div><div className="mt-1">V. referencial: <b>{producto.valor_referencial_unitario == null ? '-' : `S/ ${producto.valor_referencial_unitario.toFixed(2)}`}</b></div><div className="mt-1 text-slate-500">Barras: {producto.codigo_barras || '-'}</div></td>
+                  <td className="min-w-52 px-3 py-3 text-xs"><div>Sin IGV: <b>{producto.precio_unitario == null ? '-' : `S/ ${producto.precio_unitario.toFixed(2)}`}</b></div><div className="mt-1">P. venta: <b>{producto.precio_referencia == null ? '-' : `S/ ${producto.precio_referencia.toFixed(2)}`}</b></div><div className="mt-1">V. referencial: <b>{producto.valor_referencial_unitario == null ? '-' : `S/ ${producto.valor_referencial_unitario.toFixed(2)}`}</b></div><div className="mt-1 text-slate-500">Barras: {producto.codigo_barras || '-'}</div></td>
                   <td className="min-w-40 px-3 py-3 text-xs"><div><StatusBadge tono={producto.activo ? 'exito' : 'error'}>{producto.activo ? 'ACTIVO' : 'INACTIVO'}</StatusBadge></div><div className="mt-2 text-slate-600">Venta: {producto.es_para_venta ? 'Sí' : 'No'} · Compra: {producto.es_para_compra ? 'Sí' : 'No'}</div><div className="mt-1 text-slate-600">POS: {producto.disponible_pos ? 'Sí' : 'No'} · ICBPER: {producto.tiene_icbper ? 'Sí' : 'No'}</div></td>
                   <td className="min-w-60 px-3 py-3 text-xs">{usosOperativos.length ? <div className="font-semibold text-slate-800">{usosOperativos.join(', ')}</div> : <StatusBadge tono="aviso">Sin vincular</StatusBadge>}</td>
                   <td className="px-3 py-3 text-center">{producto.imagen_url ? <img src={producto.imagen_url} alt={producto.descripcion} loading="lazy" decoding="async" className="mx-auto h-12 w-12 rounded border border-slate-200 object-cover" /> : <span className="text-xs text-slate-600">Sin imagen</span>}</td>
@@ -467,7 +476,7 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
             <div><label className="mb-1 block text-sm font-semibold">Unidad</label><input value={actual.unidad || ''} maxLength={20} onChange={(e) => setActual({ ...actual, unidad: e.target.value.toUpperCase() || null })} placeholder="NIU" className="w-full rounded-lg border p-2" /></div>
             <div><label className="mb-1 block text-sm font-semibold">Cuenta por cobrar</label><input value={actual.cuenta_por_cobrar || ''} onChange={(e) => setActual({ ...actual, cuenta_por_cobrar: e.target.value || null })} className="w-full rounded-lg border p-2" /></div>
             <div><label className="mb-1 block text-sm font-semibold">Código clasificación SUNAT</label><input value={actual.codigo_clasificacion_sunat || ''} maxLength={30} onChange={(e) => setActual({ ...actual, codigo_clasificacion_sunat: e.target.value || null })} className="w-full rounded-lg border p-2" /></div>
-            <div><label className="mb-1 block text-sm font-semibold">Tipo de afectación IGV</label><input value={actual.tipo_afectacion_igv || ''} inputMode="numeric" maxLength={2} pattern="[0-9]{2}" onChange={(e) => setActual({ ...actual, tipo_afectacion_igv: e.target.value || null })} placeholder="10" className="w-full rounded-lg border p-2" /></div>
+            <div><label className="mb-1 block text-sm font-semibold">Tipo de afectación IGV</label><input value={actual.tipo_afectacion_igv || ''} inputMode="numeric" maxLength={2} pattern="[0-9]{2}" onChange={(e) => cambiarAfectacion(e.target.value || null)} placeholder="10" className="w-full rounded-lg border p-2" /></div>
             <div><label className="mb-1 block text-sm font-semibold">Código afectación ISC</label><input value={actual.codigo_afectacion_isc || ''} maxLength={20} onChange={(e) => setActual({ ...actual, codigo_afectacion_isc: e.target.value || null })} className="w-full rounded-lg border p-2" /></div>
             <div><label className="mb-1 block text-sm font-semibold">% ISC</label><input type="number" min="0" step="0.0001" value={actual.porcentaje_isc ?? ''} onChange={(e) => setActual({ ...actual, porcentaje_isc: nullableNumber(e.target.value) })} className="w-full rounded-lg border p-2" /></div>
           </div>
@@ -516,9 +525,9 @@ export default function TabProductos({ canViewRelations = false, canViewTarifas 
         <section className="rounded-xl border border-slate-200 p-4">
           <h4 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-azul">Precios</h4>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div><label className="mb-1 block text-sm font-semibold">Precio unitario</label><input type="number" min="0" step="0.0001" value={actual.precio_unitario ?? ''} onChange={(e) => setActual({ ...actual, precio_unitario: nullableNumber(e.target.value) })} className="w-full rounded-lg border p-2" /></div>
-            <div><label className="mb-1 block text-sm font-semibold">Precio de venta unitario</label><input type="number" min="0" step="0.0001" value={actual.precio_referencia ?? ''} onChange={(e) => setActual({ ...actual, precio_referencia: nullableNumber(e.target.value) })} className="w-full rounded-lg border p-2" /><p className="mt-1 text-xs text-slate-500">Campo existente: precio_referencia. No cambia la tarifa por sede.</p></div>
-            <div><label className="mb-1 block text-sm font-semibold">Valor referencial unitario</label><input type="number" min="0" step="0.0001" value={actual.valor_referencial_unitario ?? ''} onChange={(e) => setActual({ ...actual, valor_referencial_unitario: nullableNumber(e.target.value) })} className="w-full rounded-lg border p-2" /></div>
+            <label className="text-sm font-semibold">Precio de venta unitario (con IGV)<input type="number" min="0" step="0.01" value={actual.precio_referencia ?? ''} onChange={(e) => setActual({ ...actual, ...calcularPreciosCatalogo(nullableNumber(e.target.value), actual.tipo_afectacion_igv) })} className="mt-1 w-full rounded-lg border p-2 font-normal" /><span className="mt-1 block text-xs font-normal text-slate-500">Escriba solo este precio; los demás se calculan. No cambia la tarifa por sede.</span></label>
+            <label className="text-sm font-semibold">Precio unitario (sin IGV)<input readOnly value={importe(actual.precio_unitario)} className="mt-1 w-full rounded-lg border bg-slate-100 p-2 font-normal" /><span className="mt-1 block text-xs font-normal text-slate-500">{textoIgvCatalogo(actual)}</span></label>
+            <label className="text-sm font-semibold">Valor referencial unitario<input readOnly value={importe(actual.valor_referencial_unitario)} className="mt-1 w-full rounded-lg border bg-slate-100 p-2 font-normal" /></label>
           </div>
         </section>
 

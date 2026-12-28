@@ -1,3 +1,4 @@
+import { obtenerFechaHoyLima } from '../../../../utils/fecha-fiscal-dia';
 import React, { useEffect, useState } from 'react';
 import { CreditCard, PlusCircle, Trash2, AlertCircle, ShieldAlert } from 'lucide-react';
 import type { MaestrosPagoResponse } from '@/types/maestros';
@@ -386,7 +387,7 @@ export function PagoStep({
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-500 mb-1">Fecha depósito</label>
-                    <input type="date" name="fechaDeposito" max={new Date().toISOString().slice(0, 10)} value={formPago.fechaDeposito || ''} onChange={handleInput} className="w-full p-3 border-2 border-slate-200 rounded-xl font-bold focus:border-fg-medio focus:ring-0" />
+                    <input type="date" name="fechaDeposito" max={obtenerFechaHoyLima()} value={formPago.fechaDeposito || ''} onChange={handleInput} className="w-full p-3 border-2 border-slate-200 rounded-xl font-bold focus:border-fg-medio focus:ring-0" />
                   </div>
                   {!cuentaFaregas && (
                     <p className="md:col-span-2 xl:col-span-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">

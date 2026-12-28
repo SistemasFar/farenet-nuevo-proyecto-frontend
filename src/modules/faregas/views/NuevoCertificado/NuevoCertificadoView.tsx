@@ -1,3 +1,4 @@
+import { AvisoCertificadoAnulado } from '../../components/AvisoCertificadoAnulado';
 import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -549,6 +550,7 @@ function NuevoCertificadoWizard() {
   const [titulares, setTitulares] = useState<TitularState[]>([]);
   const [catalogoVerificaciones, setCatalogoVerificaciones] = useState<any>({});
   const [isEmitido, setIsEmitido] = useState(false);
+  const [datosAnulacion, setDatosAnulacion] = useState<{ fecha?: string | null; motivo?: string | null; usuario?: string | null }>({});
   const [reemplazos, setReemplazos] = useState<ReemplazoCertificado[]>([]);
   const [vehiculoOrigen, setVehiculoOrigen] = useState<'FARENET' | 'FAREGAS' | 'MIXTO' | 'BORRADOR' | 'MANUAL'>('MANUAL');
   const [advertenciaRecuperacion, setAdvertenciaRecuperacion] = useState('');
@@ -947,6 +949,7 @@ function NuevoCertificadoWizard() {
           setCertificadoEstado(res.data.estado || 'BORRADOR');
           setNumeroCertificadoOficial(res.data.numeroCertificado || res.data.numero_certificado || null);
           setIsEmitido(res.data.estado === 'EMITIDO');
+          setDatosAnulacion({ fecha: res.data.fechaAnulacion, motivo: res.data.motivoAnulacion, usuario: res.data.usuarioAnulacion });
           setReemplazos(res.data.reemplazos || []);
           if (res.data.tipo?.clave) {
             const categoriaRecuperada = normalizarCategoriaRecuperada(
@@ -3321,6 +3324,9 @@ function NuevoCertificadoWizard() {
               </div>
             </div>
           )}
+          {!modoRectificacion && soloLectura && certificadoEstado === 'ANULADO' && (
+            <AvisoCertificadoAnulado numero={numeroCertificadoOficial} {...datosAnulacion} />
+          )}
           {!modoRectificacion && pasoActual.id === 'datos_iniciales' && !certificadoId && (
             <SelectorTipoOperacion
               valor={tipoOperacion}
@@ -3725,7 +3731,7 @@ function NuevoCertificadoWizard() {
               }}
             />
           )}
-          {!modoRectificacion && pasoActual.id === 'previsualizacion' && soloLectura && certificadoEstado !== 'EMITIDO' && (
+          {!modoRectificacion && pasoActual.id === 'previsualizacion' && soloLectura && !['EMITIDO', 'ANULADO'].includes(certificadoEstado) && (
             <p className="rounded-lg border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700">Este registro no tiene un certificado emitido para previsualizar.</p>
           )}
           {pasoActual.id === 'previsualizacion' && datosTecnicosIncompletos && (
@@ -3801,7 +3807,7 @@ function NuevoCertificadoWizard() {
             />
           </div>
         )}
-        {pasoActual.id === 'facturacion' && soloLectura && certificadoEstado !== 'EMITIDO' && (
+        {pasoActual.id === 'facturacion' && soloLectura && !['EMITIDO', 'ANULADO'].includes(certificadoEstado) && (
           <p className="rounded-lg border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700">Este registro no llegó a emitirse.</p>
         )}
         {pasoActual.id === 'facturacion' && datosTecnicosIncompletos && (
@@ -3815,7 +3821,7 @@ function NuevoCertificadoWizard() {
             </button>
           </div>
         )}
-        {pasoActual.id === 'facturacion' && !datosTecnicosIncompletos && (!soloLectura || certificadoEstado === 'EMITIDO') && (
+        {pasoActual.id === 'facturacion' && !datosTecnicosIncompletos && (!soloLectura || ['EMITIDO', 'ANULADO'].includes(certificadoEstado)) && (
           <FacturacionEmisionStep
             certificadoId={certificadoId}
             certificadoEstado={certificadoEstado}

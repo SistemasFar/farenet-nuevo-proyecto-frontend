@@ -9,6 +9,7 @@ import {
   construirHojasReporteFinanciero
 } from './faregas-reporte-financiero';
 import { nombreUsuario } from './nombres-usuario';
+import { fechaLima } from './fecha-fiscal-dia';
 
 // FUSIÓN SIN PÉRDIDA: este módulo es el único generador de descarga.
 // Re-exporta el consolidado para que la vista llame una sola función.
@@ -24,11 +25,7 @@ const numero = (value: unknown) => Number(value || 0);
 const decimal = (value: unknown) => Number(numero(value).toFixed(2));
 const fechaLocal = (value: unknown) => {
   if (!value) return '';
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
-  const text = String(value);
-  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
-  const parsed = new Date(text);
-  return Number.isNaN(parsed.getTime()) ? text : parsed.toLocaleString('es-PE', { timeZone: 'America/Lima' });
+  return fechaLima(value) || String(value);
 };
 const columnas = (...items: Array<[string, string, number?, ExcelColumn['format']?]>): ExcelColumn[] => items.map(([key, header, width, format]) => ({ key, header, width, format }));
 const esVerdaderoLocal = (v: unknown) => v === true || v === 't' || v === 1 || v === '1';

@@ -6,6 +6,7 @@ import {
   type ServicioConfiguracionFaregas
 } from '../../../services/faregas-config.api';
 import type { ProductoFacturacion } from '../../../services/faregas-productos.api';
+import { precioVentaCatalogo } from '../../../utils/faregas-precio-catalogo';
 import {
   faregasTarifasAdminApi,
   type TarifaSede
@@ -100,7 +101,7 @@ export function ServicioModal({
       const productoSede = productoTarifa || productoPredeterminado;
       inicial[sede.key] = {
         seleccionada: Boolean(tarifa?.activo),
-        precio: tarifa ? String(tarifa.precio) : String(productoSede?.precio_unitario ?? ''),
+        precio: tarifa ? String(tarifa.precio) : String(precioVentaCatalogo(productoSede) ?? ''),
         productoId: productoSede ? String(productoSede.id) : '',
         productoBusqueda: productoSede?.codigo_sku || '',
         tarifaId: tarifa?.tarifa_id,
@@ -123,9 +124,7 @@ export function ServicioModal({
     actualizarSede(key, {
       productoBusqueda: value.toUpperCase(),
       productoId: producto ? String(producto.id) : '',
-      precio: producto?.precio_unitario != null
-        ? String(producto.precio_unitario)
-        : ''
+      precio: String(precioVentaCatalogo(producto) ?? '')
     });
   };
 
@@ -167,9 +166,9 @@ export function ServicioModal({
       const problemaProducto = problemaProductoFiscal(sede.productoId, sede.productoBusqueda);
       if (problemaProducto) throw new Error(`La sede ${nombreSede}: ${problemaProducto}`);
       const producto = productos.find((item) => String(item.id) === String(sede.productoId));
-      const precio = Number(producto?.precio_unitario);
+      const precio = Number(precioVentaCatalogo(producto));
       if (!Number.isFinite(precio) || precio <= 0) {
-        throw new Error(`El producto fiscal de la sede ${nombreSede} debe tener un precio unitario mayor que cero.`);
+        throw new Error(`El producto fiscal de la sede ${nombreSede} debe tener un precio de venta mayor que cero.`);
       }
     }
   };
@@ -207,7 +206,7 @@ export function ServicioModal({
         if (!estado) continue;
         if (estado.seleccionada) {
           const producto = productos.find((item) => String(item.id) === String(estado.productoId));
-          const datos = { precio: Number(producto?.precio_unitario), producto_facturacion_id: Number(estado.productoId), activo: true };
+          const datos = { precio: Number(precioVentaCatalogo(producto)), producto_facturacion_id: Number(estado.productoId), activo: true };
           if (estado.tarifaId) await faregasTarifasAdminApi.editar(estado.tarifaId, datos);
           else await faregasTarifasAdminApi.crear({ planta_key: sede.key, servicio_id: servicioId, ...datos });
         } else if (estado.tarifaId && estado.activaOriginalmente) {
@@ -335,7 +334,7 @@ export function ServicioModal({
                             ...(event.target.checked && productoFijo ? {
                               productoId: String(productoFijo.id),
                               productoBusqueda: productoFijo.codigo_sku,
-                              precio: String(productoFijo.precio_unitario ?? '')
+                              precio: String(precioVentaCatalogo(productoFijo) ?? '')
                             } : {})
                           })}
                           className="h-4 w-4"
@@ -361,7 +360,7 @@ export function ServicioModal({
                           </div>
                           {productoSeleccionado && (
                             <p className="text-xs text-slate-600">
-                              <b>{productoSeleccionado.descripcion}</b> · {productoSeleccionado.categoria_nombre || 'Sin categoría'} · Precio unitario: <b>S/ {Number(productoSeleccionado.precio_unitario || 0).toFixed(2)}</b>
+                              <b>{productoSeleccionado.descripcion}</b> · {productoSeleccionado.categoria_nombre || 'Sin categoría'} · Precio de venta: <b>S/ {Number(precioVentaCatalogo(productoSeleccionado) || 0).toFixed(2)}</b>
                             </p>
                           )}
                           {problemaProducto && (

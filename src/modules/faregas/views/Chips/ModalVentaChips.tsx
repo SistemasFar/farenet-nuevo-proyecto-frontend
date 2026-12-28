@@ -1,9 +1,9 @@
+import { obtenerFechaHoyLima } from '../../utils/fecha-fiscal-dia';
 import { useState, useEffect, useRef } from 'react';
-import { Search } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { faregasChipsApi } from '../../services/faregas-chips.api';
 import type { ProductoInventariable, ValidacionVentaDirectaResponse, VentaDirectaFacturacion, VentaDirectaResponse } from '../../services/faregas-chips.api';
-import { faregasClientesApi } from '../../services/faregas-clientes.api';
+import { BotonConsultaDocumento, type DatosDocumento } from '../../components/BotonConsultaDocumento';
 import { ChipScannerInput } from './ChipScannerInput';
 import { parseChipScan } from './chips-ingreso-masivo';
 import { abrirDocumentoElectronico } from '../../services/faregas-comprobante-visor.service';
@@ -80,11 +80,10 @@ export function ModalVentaChips({
   const [direccion, setDireccion] = useState('');
   const [email, setEmail] = useState('');
   const [telefono, setTelefono] = useState('');
-  const [buscandoCliente, setBuscandoCliente] = useState(false);
 
   const [condicionPago, setCondicionPago] = useState<'CONTADO' | 'CREDITO'>('CONTADO');
-  const fechaHoy = new Date().toISOString().slice(0, 10);
-  const fechaMas30 = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const fechaHoy = obtenerFechaHoyLima();
+  const fechaMas30 = obtenerFechaHoyLima(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
   const [fechaInicioCredito, setFechaInicioCredito] = useState(fechaHoy);
   const [fechaVencimiento, setFechaVencimiento] = useState(fechaMas30);
   const [cuotas, setCuotas] = useState<Array<{ numeroCuota: number; fechaPago: string; importe: string }>>([]);
@@ -252,53 +251,14 @@ export function ModalVentaChips({
     setErrorPago('');
   };
 
-  /**
-   * Reutiliza el endpoint genérico de maestro de clientes que ya usa Nuevo
-   * Certificado (GET /clientes/autocompletar/:tipoDocumento/:nroDocumento).
-   * No hay endpoint propio de chips: ese endpoint ya resuelve en orden
-   * fg_cliente -> histórico de fg_facturacion -> persona de FARENET.
-   */
-  const buscarCliente = async () => {
-    const documento = nroDocumento.replace(/\D/g, '');
-    if (errorDocumentoFiscal(tipoComprobante, tipoDocumentoCliente, documento)) {
-      setError('Corrija el número de documento antes de buscar el cliente.');
-      return;
-    }
-
-    setBuscandoCliente(true);
-    try {
-      const response = await faregasClientesApi.autocompletarPersona(tipoDocumentoCliente, documento);
-      const persona = response?.data;
-      if (!persona) throw new Error('SIN_COINCIDENCIAS');
-
-      // Un dato vacío que viene del maestro no borra lo que el operador ya
-      // escribió: sólo se rellena lo que falta.
-      setNombreRazonSocial(prev => persona.nombreRazonSocial || persona.nombrerazonsocial || prev);
-      setDireccion(prev => persona.direccion || prev);
-      setEmail(prev => normalizarEmail(persona.correo || persona.email || '') || prev);
-      const telefonoCliente = sanitizarTelefonoMovilPeru(persona.telefono || '');
-      setTelefono(prev => telefonoMovilPeruValido(telefonoCliente) && telefonoCliente ? telefonoCliente : prev);
-      setError('');
-
-      await Swal.fire({
-        icon: 'success',
-        title: 'Cliente encontrado',
-        text: persona.origen === 'FAREGAS'
-          ? 'Datos recuperados de Faregas.'
-          : 'Datos recuperados de Farenet.',
-        timer: 1800,
-        showConfirmButton: false
-      });
-    } catch {
-      // No se bloquea el formulario: el cliente se puede escribir a mano.
-      await Swal.fire(
-        'No se encontró un cliente registrado',
-        'Puede completar los datos manualmente.',
-        'info'
-      );
-    } finally {
-      setBuscandoCliente(false);
-    }
+  const aplicarCliente = (datos: DatosDocumento) => {
+    // Un dato que la consulta no trae no borra lo que el operador ya escribió.
+    setNombreRazonSocial(prev => datos.nombreRazonSocial || prev);
+    setDireccion(prev => datos.direccion || prev);
+    setEmail(prev => normalizarEmail(datos.correo) || prev);
+    const telefonoCliente = sanitizarTelefonoMovilPeru(datos.telefono);
+    setTelefono(prev => telefonoMovilPeruValido(telefonoCliente) && telefonoCliente ? telefonoCliente : prev);
+    setError('');
   };
 
   const handleScanChange = (valor: string) => {
@@ -611,16 +571,7 @@ export function ModalVentaChips({
                   disabled={ventaRegistrada}
                   className="min-w-0 flex-1 rounded-lg border border-slate-300 p-2 focus:border-blue-500 focus:outline-none disabled:bg-slate-100"
                 />
-                <button
-                  type="button"
-                  onClick={() => void buscarCliente()}
-                  disabled={buscandoCliente || ventaRegistrada}
-                  aria-busy={buscandoCliente}
-                  title="Buscar cliente en el maestro"
-                  className="flex shrink-0 items-center justify-center rounded-lg bg-slate-200 px-3 transition-colors hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Search className={`h-5 w-5 text-slate-600 ${buscandoCliente ? 'animate-pulse' : ''}`} />
-                </button>
+                <BotonConsultaDocumento tipoDocumento={tipoDocumentoCliente} numero={nroDocumento.replace(/\D/g, '')} actual={{ nombreRazonSocial, direccion }} disabled={ventaRegistrada} onDatos={aplicarCliente} />
               </div>
             </label>
             {errorFiscalDocumento && <p className="text-sm font-bold text-red-600">{errorFiscalDocumento}</p>}

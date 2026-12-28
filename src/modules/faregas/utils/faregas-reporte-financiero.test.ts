@@ -252,6 +252,20 @@ describe('Reporte financiero consolidado', () => {
     expect(operaciones(construirHojaNotasCredito(data))).toContainEqual(['OP-4', 0]);
   });
 
+  it('la anulación sale con su día de Lima y separada de la emisión, también cerca de medianoche', () => {
+    const serial = (dia: string) => (Date.parse(`${dia}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86_400_000;
+    for (const [instante, dia] of [['2026-12-28T05:00:00Z', '2026-12-28'], ['2026-12-29T04:59:59Z', '2026-12-28'], ['2026-12-29T05:00:00Z', '2026-12-29']]) {
+      const data = fixture();
+      Object.assign(data.comprobantes.find((doc) => doc.id === 203)!, { documento_anulacion: 'BAJA-1', estado_solicitud_anulacion: 'ACEPTADO',
+        aceptada_anulacion_sunat: true, fecha_anulacion_confirmacion: instante });
+      const hoja = construirHojaAnulados(data);
+      expect(hoja.columns.map((columna) => columna.header)).toEqual(expect.arrayContaining(['Fecha de anulación', 'Fecha de emisión del comprobante']));
+      const fila = hoja.rows.find((item) => item.operacion === 'OP-3')!;
+      expect(fila.fechaAnulacionC).toBe(serial(dia));
+      expect(fila.fecha).not.toBe(fila.fechaAnulacionC);
+    }
+  });
+
   it('elimina los IDs internos y la columna anterior de medio de pago', () => {
     const headers = construirHojasReporteFinanciero(fixture())[0].columns.map((column) => column.header);
     expect(headers).not.toContain('Número / ID de operación');

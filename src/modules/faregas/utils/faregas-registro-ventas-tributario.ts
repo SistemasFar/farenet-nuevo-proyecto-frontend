@@ -1,5 +1,6 @@
 import type { RegistroVentasTributarioResponse } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelCellValue, type ExcelColumn, type ExcelSheetDefinition } from './exportar-excel';
+import { fechaLima as fecha } from './fecha-fiscal-dia';
 
 type Doc = Record<string, any>;
 const n = (value: unknown): ExcelCellValue => value === null || value === undefined || value === '' ? '' : Number.isFinite(Number(value)) ? Number(value) : '';
@@ -14,12 +15,6 @@ function buscarCampoFiscal(input: unknown, nombres: string[]): unknown {
   for (const child of Object.values(record)) { const found = buscarCampoFiscal(child, nombres); if (found !== undefined) return found; }
   return undefined;
 }
-const fecha = (value: unknown) => {
-  if (!value) return '';
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
-  const text = String(value);
-  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : '';
-};
 const estadoRegistro = (doc: Doc) => {
   const entorno = String(doc.entorno_facturador || '').toUpperCase();
   const fechaAceptacion = doc.clase_documento === 'NOTA DE CRÉDITO' && doc.fecha_aceptacion ? `PERÍODO SEGÚN ACEPTACIÓN ${fecha(doc.fecha_aceptacion)}; FECHA EMISIÓN NO DISPONIBLE` : '';

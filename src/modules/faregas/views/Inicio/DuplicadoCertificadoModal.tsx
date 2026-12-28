@@ -11,6 +11,7 @@ import {
   type SolicitudDuplicado,
   type TipoDuplicado,
 } from '../../services/faregas-duplicados.api';
+import { BotonConsultaDocumento } from '../../components/BotonConsultaDocumento';
 import { IconButton } from '../../components/ui/IconButton';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 
@@ -926,6 +927,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
 
                       <div>
                         <label className="text-xs font-bold text-slate-600 block mb-1">Número de documento</label>
+                        <div className="flex gap-2">
                         <input
                           id="duplicado-documento"
                           value={documento}
@@ -935,8 +937,23 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                             setDocumento(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
                             limpiarError('documento');
                           }}
-                          className={inputClase('documento', 'font-semibold')}
+                          className={inputClase('documento', 'min-w-0 flex-1 font-semibold')}
                         />
+                          <BotonConsultaDocumento
+                            tipoDocumento={tipoDocumento}
+                            numero={documento}
+                            actual={{ nombreRazonSocial: nombre, direccion }}
+                            onDatos={(datos) => {
+                              setNombre(datos.nombreRazonSocial.slice(0, 100));
+                              if (datos.direccion) setDireccion(datos.direccion.slice(0, 100));
+                              if (!email.trim() && datos.correo) setEmail(datos.correo);
+                              if (!telefono.trim() && datos.telefono) setTelefono(datos.telefono);
+                              limpiarError('documento');
+                              limpiarError('nombre');
+                              limpiarError('direccion');
+                            }}
+                          />
+                        </div>
                         {erroresCampos.documento && (
                           <p className="mt-1 text-xs font-semibold text-red-600">{erroresCampos.documento}</p>
                         )}

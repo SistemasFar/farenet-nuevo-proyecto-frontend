@@ -2,6 +2,7 @@ import React from 'react';
 import type { CertificadoDetalleItem, PaginadoResponse } from '../../../services/faregas-dashboard.api';
 import { UserDisplayName } from '../../../components/ui/UserDisplayName';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { mostrarFechaLima } from '../../../utils/fecha-fiscal-dia';
 
 interface DashboardCertificadosProps {
   data: PaginadoResponse<CertificadoDetalleItem> | null;
@@ -121,7 +122,7 @@ export const DashboardCertificados: React.FC<DashboardCertificadosProps> = ({
                         }
                         return (
                           <div>
-                            <div>{new Date(c.fechaCreacion).toLocaleDateString('es-PE')}</div>
+                            <div>{mostrarFechaLima(c.fechaCreacion)}</div>
                             <div className="text-xs text-slate-400 font-mono">Hora sin registro</div>
                           </div>
                         );
@@ -130,7 +131,7 @@ export const DashboardCertificados: React.FC<DashboardCertificadosProps> = ({
                       // Para borradores o no emitidos: usar fechaCreacion
                       return (
                         <div>
-                          <div>{new Date(c.fechaCreacion).toLocaleDateString('es-PE')}</div>
+                          <div>{mostrarFechaLima(c.fechaCreacion)}</div>
                           <div className="text-xs text-slate-400 font-mono">Creación</div>
                         </div>
                       );

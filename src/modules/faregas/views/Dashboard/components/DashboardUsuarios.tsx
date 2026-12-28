@@ -59,7 +59,7 @@ export const DashboardUsuarios: React.FC<DashboardUsuariosProps> = ({ usuarios, 
                   </td>
                   <td className="py-2.5 px-3 text-right text-slate-600">S/ {u.ticketPromedio.toFixed(2)}</td>
                   <td className="py-2.5 px-3 text-slate-500">
-                    {u.ultimaOperacion ? new Date(u.ultimaOperacion).toLocaleString('es-PE') : '-'}
+                    {u.ultimaOperacion ? new Date(u.ultimaOperacion).toLocaleString('es-PE', { timeZone: 'America/Lima' }) : '-'}
                   </td>
                 </tr>
               ))

@@ -9,11 +9,14 @@ import {
   type ExcelSheetDefinition
 } from './exportar-excel';
 import { nombreUsuario } from './nombres-usuario';
+import { mostrarFechaLima } from './fecha-fiscal-dia';
 
 const moneda = (valor: number) => Number((valor || 0).toFixed(2));
 
 const fechaTexto = (valor: string | null | undefined) => {
   if (!valor) return '';
+  // Una fecha sin hora se muestra tal cual: convertirla a hora de Lima la regresaba al día anterior.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return mostrarFechaLima(valor);
   const fecha = new Date(valor);
   if (Number.isNaN(fecha.getTime())) return String(valor);
   return fecha.toLocaleString('es-PE', {

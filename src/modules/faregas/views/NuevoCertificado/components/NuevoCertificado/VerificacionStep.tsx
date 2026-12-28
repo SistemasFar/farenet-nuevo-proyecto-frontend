@@ -7,6 +7,7 @@ import { ejecutarEmisionCertificado, esComprobanteOperable, type ResultadoEmisio
 import Swal from 'sweetalert2';
 import type { FacturacionFaregas } from '../../../../types/faregas-api';
 import { descargarCertificadoFaregas, asegurarCentradoHtml } from '../../../../services/faregas-comprobante-visor.service';
+import { mostrarFechaLima } from '../../../../utils/fecha-fiscal-dia';
 
 const mensajePrevisualizacion = (error: unknown): string => {
   const mensaje = error instanceof Error ? error.message : '';
@@ -79,7 +80,7 @@ export function PreviewCertificadoCompacto({
           <Eye className="h-4 w-4 text-amber-300" />
           <div>
             <h3 className="text-xs font-black">{emitted ? 'Documento definitivo' : 'Previsualización del certificado'}</h3>
-            <p className="text-[10px] text-blue-100">{emitted ? 'Certificado emitido y listo para imprimir.' : 'El número definitivo se asigna únicamente al emitir.'}</p>
+            <p className="text-[10px] text-blue-100">{emitted ? (error ? 'Este documento no está disponible para imprimir.' : 'Certificado emitido y listo para imprimir.') : 'El número definitivo se asigna únicamente al emitir.'}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -92,7 +93,7 @@ export function PreviewCertificadoCompacto({
         </div>
       </div>
       {loading && <div className="flex min-h-[260px] items-center justify-center gap-2 bg-slate-100 text-xs font-semibold text-slate-600"><Loader2 className="h-5 w-5 animate-spin text-fg-azul" /> Cargando documento...</div>}
-      {!loading && error && <div className="m-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">No se pudo cargar el documento: {error}</div>}
+      {!loading && error && <div className="m-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">{error.includes('no puede ser impreso') ? error : `No se pudo cargar el documento: ${error}`}</div>}
       {!loading && html && <div className="bg-slate-100 p-3"><iframe ref={frameRef} srcDoc={htmlCentrado} title={emitted ? 'Certificado FAREGAS emitido' : 'Previsualización del certificado FAREGAS'} className={`${altoPreview} w-full rounded-lg border border-slate-300 bg-white shadow-inner`} /></div>}
       {!loading && !html && !error && <div className="p-6 text-center text-xs font-semibold text-slate-600">No hay un documento disponible por ahora.</div>}
       {!emitted && !loading && html && <div className="border-t border-slate-200 bg-slate-50 px-4 py-2 text-[10px] font-bold text-amber-800">PREVISUALIZACIÓN · PENDIENTE DE EMISIÓN</div>}
@@ -350,7 +351,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
                 sólo lo propio del certificado. */}
             <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
               <div><div className="text-[9px] font-bold text-green-700">Número</div><div className="mt-0.5 font-black text-fg-azul">{resultadoVisible?.numero_certificado || 'CERTIFICADO EMITIDO'}</div></div>
-              <div><div className="text-[9px] font-bold text-green-700">Fecha</div><div className="mt-0.5 font-semibold text-slate-700">{resultadoVisible?.fecha_emision ? new Date(resultadoVisible.fecha_emision).toLocaleDateString() : '—'}</div></div>
+              <div><div className="text-[9px] font-bold text-green-700">Fecha</div><div className="mt-0.5 font-semibold text-slate-700">{resultadoVisible?.fecha_emision ? mostrarFechaLima(resultadoVisible.fecha_emision) : '—'}</div></div>
             </div>
           </div>
         )}
@@ -433,7 +434,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
                 </div>
                 <div>
                   <div className="text-xs font-bold text-slate-400 tracking-wider mb-1">Fecha Emisión</div>
-                  <div className="text-sm font-bold text-slate-700">{resultadoVisible?.fecha_emision ? new Date(resultadoVisible.fecha_emision).toLocaleDateString() : '—'}</div>
+                  <div className="text-sm font-bold text-slate-700">{resultadoVisible?.fecha_emision ? mostrarFechaLima(resultadoVisible.fecha_emision) : '—'}</div>
                 </div>
               </div>
             </div>
@@ -444,7 +445,7 @@ export const VerificacionStep = forwardRef<VerificacionStepHandle, VerificacionS
           <div className="flex flex-col gap-3 bg-fg-azul px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="font-black">Certificado de inspección emitido</h3>
-              <p className="text-xs text-blue-100">Documento final listo para imprimir.</p>
+              <p className="text-xs text-blue-100">{certificadoError || 'Documento final listo para imprimir.'}</p>
             </div>
             <div className="flex gap-2">
               {!soloLectura && (

@@ -130,7 +130,7 @@ export function FacturacionEmisionStep({
   const [estadoRegularizacion, setEstadoRegularizacion] = useState<string | null>(null);
   const [resultadoEmision, setResultadoEmision] = useState<ResultadoEmisionCertificado | null>(null);
 
-  const certificadoEmitido = certificadoEstado === 'EMITIDO' || Boolean(resultadoEmision);
+  const certificadoEmitido = ['EMITIDO', 'ANULADO'].includes(certificadoEstado || '') || Boolean(resultadoEmision);
   const [vencimiento, setVencimiento] = useState<{ id: number; tiempo: number } | null>(null);
   const [vencePorTiempo, setVencePorTiempo] = useState(false);
   const plazo = vencimiento?.id === certificadoId ? vencimiento?.tiempo : undefined;
@@ -504,7 +504,8 @@ export function FacturacionEmisionStep({
           conexión"), así que la boleta se consulta con VER COMPROBANTE y su
           tipo, número y estado siguen en la cabecera de esta pantalla.
         */}
-        <VerificacionStep
+        {/* Anulado: se consultan sus comprobantes, pero el documento del certificado no se carga ni se imprime. */}
+        {certificadoEstado !== 'ANULADO' && <VerificacionStep
           ref={verificacionStepRef}
           certificadoId={certificadoId}
           certificadoEstado={certificadoEstado}
@@ -524,7 +525,7 @@ export function FacturacionEmisionStep({
           mostrarAcciones={false}
           mostrarEncabezado={false}
           altoPreview={ALTO_DOCUMENTO}
-        />
+        />}
       </fieldset>
 
       {(estadoRegularizacion === 'PENDIENTE' || estadoRegularizacion === 'REVISION') && (

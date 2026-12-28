@@ -211,6 +211,19 @@ export function DatosFacturacion({
             ? { ...titular, nombreRazonSocial: nombreConsultado.toUpperCase() }
             : titular));
         }
+        // Con «Facturar al dueño principal» el nombre no cambia; en los demás casos no se pisa lo escrito sin preguntar.
+        const escrito = String(formFacturacion.razonSocialFac || '').trim();
+        if (!facturarAlTitular && escrito && nombreConsultado && !esMismoNombre(escrito, nombreConsultado)) {
+          const respuesta = await Swal.fire({
+            icon: 'question',
+            title: '¿Reemplazar los datos escritos?',
+            text: `El documento figura a nombre de ${nombreConsultado}.`,
+            showCancelButton: true,
+            confirmButtonText: 'Reemplazar',
+            cancelButtonText: 'Mantener lo escrito',
+          });
+          if (!respuesta.isConfirmed) return;
+        }
         const nombreDistinto = facturarAlTitular && Boolean(nombreDueno && nombreConsultado) && !esMismoNombre(nombreDueno, nombreConsultado);
 
         onCorregirCampo?.('nroDocFac');

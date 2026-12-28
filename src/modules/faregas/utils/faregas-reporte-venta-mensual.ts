@@ -1,17 +1,11 @@
 import type { FiltrosDashboard, ReporteFinancieroResponse } from '../services/faregas-dashboard.api';
 import type { DashboardExportacionResponse } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelColumn, type ExcelSheetDefinition } from './exportar-excel';
+import { fechaExcel } from './fecha-fiscal-dia';
 
 type Row = Record<string, any>;
 const n = (value: unknown) => Number(value || 0);
 const money = (value: unknown) => Number(n(value).toFixed(2));
-const dateCell = (value: unknown) => {
-  if (!value) return '';
-  const date = new Date(String(value));
-  if (Number.isNaN(date.getTime())) return '';
-  const limaDate = date.toLocaleDateString('sv-SE', { timeZone: 'America/Lima' });
-  return new Date(`${limaDate}T00:00:00Z`).getTime() / 86400000 + 25569;
-};
 const cols = (...items: Array<[string, string, number?, ExcelColumn['format']?]>): ExcelColumn[] =>
   items.map(([key, header, width, format]) => ({ key, header, width, format }));
 const saleKey = (row: Row) => row.operacion_id ? `OP-${row.operacion_id}` : row.venta_id ? `VD-${row.venta_id}` : '';
@@ -87,7 +81,7 @@ export function construirHojaReporteVentaMensual(data: ReporteFinancieroResponse
       const identity = docs.map((doc) => [doc.tipo_documento_cliente, doc.nro_documento].filter(Boolean).join(' ')).find(Boolean)
         || [sale.tipo_documento_cliente_snapshot, sale.documento_cliente_snapshot].filter(Boolean).join(' ');
       rows.push({
-        sede: sale.planta_nombre || sale.planta_key || '', fecha: dateCell(docs[0]?.fecha_documento || sale.fecha_creacion), placa: certificate?.placa || '', servicio: service,
+        sede: sale.planta_nombre || sale.planta_key || '', fecha: fechaExcel(docs[0]?.fecha_documento || sale.fecha_creacion), placa: certificate?.placa || '', servicio: service,
         certificado: certificate?.tipoCertificado || (line?.certificado_id ? `ID ${line.certificado_id}` : ''),
         certificadoFinalF: certificate?.numeroCertificado || '', certificadoFinalG: '',
         cantidad: line?.cantidad ?? 1, estado: state, observacion: [sale.direct ? 'Venta directa de producto' : '', index === 0 ? discountNote : ''].filter(Boolean).join('; '),

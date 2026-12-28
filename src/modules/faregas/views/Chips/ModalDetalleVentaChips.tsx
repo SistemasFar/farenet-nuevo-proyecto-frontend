@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 import { faregasChipsApi, type DetalleVentaChip } from '../../services/faregas-chips.api';
 import { abrirDocumentoElectronico } from '../../services/faregas-comprobante-visor.service';
 import { esComprobanteReintentable } from './facturacionReintento';
+import { mostrarFechaLima } from '../../utils/fecha-fiscal-dia';
 
 const money = (value: number | null | undefined) => `S/ ${Number(value || 0).toFixed(2)}`;
 
@@ -190,7 +191,7 @@ export function ModalDetalleVentaChips({
                           {detalle.facturacion.cuotas.map((c) => (
                             <div key={c.numeroCuota} className="grid grid-cols-4 border-b border-slate-100 px-3 py-2 text-xs font-bold text-slate-700 last:border-0">
                               <span>N° {String(c.numeroCuota).padStart(3, '0')}</span>
-                              <span>{c.fechaPago ? new Date(c.fechaPago).toLocaleDateString('es-PE') : '—'}</span>
+                              <span>{c.fechaPago ? mostrarFechaLima(c.fechaPago) : '—'}</span>
                               <span className="text-amber-700">{c.estado || 'PENDIENTE'}</span>
                               <span className="text-right font-mono">{money(Number(c.importe))}</span>
                             </div>

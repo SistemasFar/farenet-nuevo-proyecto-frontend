@@ -1,3 +1,5 @@
+import { obtenerFechaHoyLima } from '../../utils/fecha-fiscal-dia';
+import { BotonConsultaDocumento } from '../../components/BotonConsultaDocumento';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Loader2, Plus, X } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -12,8 +14,8 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 type Maestro = { id?: number; key?: string; codigo?: string; nombre: string; categoria?: string };
 type Ejecutivo = { id: number; username?: string; nombre: string };
 type Detalle = { descuento: DescuentoAdmin; reglas: ReglaDescuento[] };
-const hoy = () => new Date().toISOString().slice(0, 10);
-const proximoMes = () => { const f = new Date(); f.setMonth(f.getMonth() + 1); return f.toISOString().slice(0, 10); };
+const hoy = () => obtenerFechaHoyLima();
+const proximoMes = () => { const f = new Date(); f.setMonth(f.getMonth() + 1); return obtenerFechaHoyLima(f); };
 const nuevoForm = (): DescuentoFormData => ({ nombre: '', tipo: 'CAMPANA', empresaAliadaRuc: '', empresaAliadaNombre: '', ejecutivo: '', fechaInicio: hoy(), fechaFin: proximoMes() });
 const formDesdeDescuento = (descuento: DescuentoAdmin): DescuentoFormData => ({
   nombre: descuento.nombre,
@@ -553,7 +555,7 @@ function DatosGeneralesCampos({
     <Campo titulo="Fin de vigencia"><input type="date" value={form.fechaFin} onChange={event => onChange({ ...form, fechaFin: event.target.value })} className="input" /></Campo>
     {(form.tipo === 'ALIANZA' || form.tipo === 'CONVENIO') && <>
       <Campo titulo="Empresa aliada"><input value={form.empresaAliadaNombre} onChange={event => onChange({ ...form, empresaAliadaNombre: event.target.value })} className="input" /></Campo>
-      <Campo titulo="RUC aliado"><input value={form.empresaAliadaRuc} maxLength={11} onChange={event => onChange({ ...form, empresaAliadaRuc: event.target.value.replace(/\D/g, '') })} className="input" /></Campo>
+      <Campo titulo="RUC aliado"><span className="flex gap-2"><input value={form.empresaAliadaRuc} maxLength={11} onChange={event => onChange({ ...form, empresaAliadaRuc: event.target.value.replace(/\D/g, '') })} className="input" /><BotonConsultaDocumento soloConsulta tipoDocumento="RUC" numero={form.empresaAliadaRuc || ''} actual={{ nombreRazonSocial: form.empresaAliadaNombre }} onDatos={datos => onChange({ ...form, empresaAliadaNombre: datos.nombreRazonSocial })} /></span></Campo>
     </>}
     {form.tipo === 'ALIANZA' && <Campo titulo="Ejecutivo"><input list="faregas-ejecutivos" placeholder="Nombre del colaborador" value={form.ejecutivo || ''} onChange={event => onChange({ ...form, ejecutivo: event.target.value })} className="input" /><datalist id="faregas-ejecutivos">{ejecutivos.map(item => <option key={item.id} value={item.nombre}>{item.username || ''}</option>)}</datalist></Campo>}
   </div>;

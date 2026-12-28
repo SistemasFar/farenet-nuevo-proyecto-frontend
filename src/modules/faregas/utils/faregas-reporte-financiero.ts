@@ -1,6 +1,7 @@
 import type { ReporteFinancieroResponse } from '../services/faregas-dashboard.api';
 import { exportarExcelVariasHojas, type ExcelCellValue, type ExcelColumn, type ExcelSheetDefinition } from './exportar-excel';
 import { nombreUsuario } from './nombres-usuario';
+import { fechaExcel, fechaLima } from './fecha-fiscal-dia';
 
 type Row = Record<string, any>;
 const numero = (value: unknown) => Number(value || 0);
@@ -20,26 +21,7 @@ export function limpiarDocumentoCliente(tipo: unknown, valor: unknown): string {
   return String(tipo ?? '').trim().replace(/^\s*(?:DNI|RUC|CE|C\.E\.|PASAPORTE)\s*[:.-]?\s*/i, '').trim();
 }
 
-const fechaLima = (value: unknown): string => {
-  if (!value) return '';
-  const raw = String(value);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return '';
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit'
-  }).formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value || '';
-  return `${part('year')}-${part('month')}-${part('day')}`;
-};
-
-/** Serial Excel 1900 para que la celda sea una fecha real y filtrable. */
-export function fechaExcel(value: unknown): number | '' {
-  const date = fechaLima(value);
-  if (!date) return '';
-  const [year, month, day] = date.split('-').map(Number);
-  return Math.floor((Date.UTC(year, month - 1, day) - Date.UTC(1899, 11, 30)) / 86_400_000);
-}
+export { fechaExcel };
 
 export function horaEmisionCertificado(
   linea: Row,
@@ -461,6 +443,7 @@ export function construirFilasReporteFinancieroBase(
         return 'SIN SOLICITUD';
       })(),
       fechaConfirmacionAnulacion: (() => { const v = docsVigentes.map((d) => (d as any).fecha_anulacion_confirmacion).find(Boolean); return v ? fechaLima(v) : ''; })(),
+      fechaAnulacionEfectiva: instanteAnulacion(docsVigentes),
       motivoAnulacion: textoUnico(docsVigentes.map((doc) => (doc as any).motivo_anulacion).filter(Boolean)),
       autorizadorAnulacion: textoUnico(docsVigentes.map((doc) => nombreUsuario((doc as any).usuario_autorizador_anulacion, '')).filter(Boolean)) || 'SIN REGISTRO',
       tieneNotaCredito: textoUnico(docsVigentes.map((doc) => (doc as any).notas_credito).filter(Boolean)) ? 'SÍ' : (docsVigentes.some((doc) => Number((doc as any).cantidad_notas_credito || 0) > 0) ? 'SÍ' : 'NO'),
@@ -705,13 +688,27 @@ export function esFilaNotasCredito(row: Record<string, ExcelCellValue>): boolean
   return true;
 }
 
+/**
+ * Momento en que la anulación surtió efecto: el del certificado o, si la operación no tiene certificado anulado, el de la
+ * confirmación de la baja. Mientras la baja está en trámite y el certificado sigue vigente, queda vacío.
+ */
+function instanteAnulacion(docs: Row[]): string {
+  const certificado = docs.map((doc) => estado(doc.certificado_estado) === 'ANULADO' && doc.fecha_anulacion_certificado).find(Boolean);
+  const baja = docs.map((doc) => esVerdadero(doc.aceptada_anulacion_sunat) && doc.fecha_anulacion_confirmacion).find(Boolean);
+  return String(certificado || baja || '');
+}
+
 export function construirHojaAnulados(
   data: ReporteFinancieroResponse,
   nombre = 'Anulados'
 ): ExcelSheetDefinition {
   const sedes = (data.sedes || []).map((sede) => sede.planta_nombre || sede.planta_key).filter(Boolean);
   const filasBase = construirFilasReporteFinancieroBase(data, { incluirRevertidas: true });
-  const filasAnulados = filasBase.filter(esFilaAnulados);
+  const filasAnulados = filasBase.filter(esFilaAnulados).map((row) => ({
+    ...row,
+    fechaAnulacionC: fechaExcel(row.fechaAnulacionEfectiva),
+    horaAnulacionC: row.fechaAnulacionEfectiva ? formatearHoraLima(row.fechaAnulacionEfectiva) : ''
+  }));
   return {
     name: nombre.slice(0, 31),
     title: 'OPERACIONES CON ANULACIÓN O BAJA FISCAL',
@@ -779,7 +776,12 @@ export function obtenerColumnasNotasCredito(): ExcelColumn[] {
 
 /** La hoja de anulaciones expone al decisor administrativo del flujo de autorización. */
 export function obtenerColumnasAnulados(): ExcelColumn[] {
-  const columnasAnulados = [...obtenerColumnasReporteFinanciero()];
+  // La emisión del comprobante y la anulación son fechas distintas: cada una lleva su columna.
+  const columnasAnulados = obtenerColumnasReporteFinanciero().map((columna) => (
+    columna.key === 'fecha' ? { ...columna, header: 'Fecha de emisión del comprobante' } : columna));
+  columnasAnulados.splice(1, 0,
+    { key: 'fechaAnulacionC', header: 'Fecha de anulación', width: 20, format: 'date' },
+    { key: 'horaAnulacionC', header: 'Hora de anulación', width: 18, format: 'text' });
   const indiceEstado = columnasAnulados.findIndex((columna) => columna.key === 'estadoSolicitudAnulacion');
   columnasAnulados.splice(indiceEstado + 1, 0, {
     key: 'autorizadorAnulacion',

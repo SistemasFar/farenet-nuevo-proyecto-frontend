@@ -14,6 +14,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { Tabs } from '../../components/ui/Tabs';
 import { Users } from 'lucide-react';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { BotonConsultaDocumento } from '../../components/BotonConsultaDocumento';
+import { perfilesAsignables, puedeAdministrarCuenta, puedeCambiarPerfil, puedeEditarPerfil, puedeEliminarPerfil } from './jerarquiaPerfiles';
 
 interface PermisoPerfil {
   clave: string;
@@ -463,7 +465,7 @@ ${separador}
         username: '',
         password: '',
         confirmPassword: '',
-        perfil_id: perfiles.length > 0 ? perfiles[0].clave : '',
+        perfil_id: perfilesAsignables(usuarioSesion, perfiles)[0]?.clave || '',
         sedes: [],
         estado: true,
         tipoDocumentoKey: '',
@@ -1015,8 +1017,12 @@ ${separador}
                         )}
                       </td>
                       <td className="px-4 py-3 flex gap-2">
-                        <IconButton accion="editar" onClick={() => handleOpenUsuario(u)} title="Editar" />
-                        {u.username !== currentUsername && (
+                        {puedeAdministrarCuenta(usuarioSesion, u) ? (
+                          <IconButton accion="editar" onClick={() => handleOpenUsuario(u)} title="Editar" />
+                        ) : (
+                          <IconButton accion="editar" disabled title="Solo SISTEMAS puede administrar esta cuenta" />
+                        )}
+                        {u.username !== currentUsername && puedeAdministrarCuenta(usuarioSesion, u) && (
                           <IconButton accion="eliminar" onClick={() => handleDeleteUsuario(u.username)} title="Eliminar" />
                         )}
                       </td>
@@ -1036,7 +1042,7 @@ ${separador}
                       </td>
                       <td className="px-4 py-3 font-medium text-gray-700">{p.num_usuarios}</td>
                       <td className="px-4 py-3 flex gap-2">
-                        <IconButton accion="editar" onClick={() => {
+                        <IconButton accion="editar" disabled={!puedeEditarPerfil(usuarioSesion, p.clave)} onClick={() => {
                           setModalMode('editar');
                           permisosInicialesPerfil.current = filtrarPermisosVigentes(p.permisos || []);
                           setFormData({
@@ -1047,8 +1053,8 @@ ${separador}
                             permisos: permisosInicialesPerfil.current
                           });
                           setShowModal(true);
-                        }} title="Editar" />
-                        {p.clave !== 'SISTEMAS' && (
+                        }} title={puedeEditarPerfil(usuarioSesion, p.clave) ? 'Editar' : 'Solo SISTEMAS puede modificar este perfil'} />
+                        {puedeEliminarPerfil(usuarioSesion, p.clave) && (
                           <IconButton accion="eliminar" onClick={() => abrirBajaPerfil(p.clave)} title="Eliminar" />
                         )}
                       </td>
@@ -1418,7 +1424,7 @@ ${separador}
               <label htmlFor="perfil-reemplazo" className="text-sm font-semibold">Perfil de reemplazo</label>
               <select id="perfil-reemplazo" value={reemplazoPerfil} onChange={e => setReemplazoPerfil(e.target.value)} disabled={procesandoBaja} className="mt-1 w-full rounded border p-2">
                 <option value="">Selecciona un perfil</option>
-                {perfiles.filter(p => p.clave !== bajaPerfil.clave).map(p => <option key={p.clave} value={p.clave}>{p.nombre} ({p.clave})</option>)}
+                {perfilesAsignables(usuarioSesion, perfiles).filter(p => p.clave !== bajaPerfil.clave).map(p => <option key={p.clave} value={p.clave}>{p.nombre} ({p.clave})</option>)}
               </select>
               <p className="mt-2 text-sm text-gray-600">Los usuarios recibirán los permisos del perfil elegido y deberán iniciar sesión nuevamente. El reemplazo debe permitir sus sedes actuales.</p>
             </>}
@@ -1572,6 +1578,7 @@ ${separador}
                           </div>
                           <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1">Nro Documento <span className="text-red-500">*</span></label>
+                            <div className="flex items-start gap-2">
                             <input type="text" ref={registrarRef('nroDocumento')} className={claseInput('nroDocumento')}
                               inputMode={atributosDocumento(formData.tipoDocumentoKey).inputMode}
                               maxLength={atributosDocumento(formData.tipoDocumentoKey).maxLength}
@@ -1586,6 +1593,20 @@ ${separador}
                                 if (valor) registrarError('nroDocumento', validarDocumento(formData.tipoDocumentoKey, valor), false);
                               }}
                               onBlur={e => registrarError('nroDocumento', validarDocumento(formData.tipoDocumentoKey, e.target.value))} />
+                              <BotonConsultaDocumento
+                                soloConsulta
+                                className="h-[38px]"
+                                tipoDocumento={formData.tipoDocumentoKey}
+                                numero={formData.nroDocumento}
+                                actual={{ nombreRazonSocial: esRuc(formData.tipoDocumentoKey) ? formData.nombreRazonSocial : `${formData.apellidos} ${formData.nombres}`, direccion: formData.direccion }}
+                                onDatos={(datos) => {
+                                  // Sin nombres y apellidos por separado no se adivina dónde cortar.
+                                  setFormData((previo: typeof formData) => esRuc(previo.tipoDocumentoKey)
+                                    ? { ...previo, nombreRazonSocial: datos.nombreRazonSocial, direccion: datos.direccion || previo.direccion }
+                                    : { ...previo, nombres: datos.nombres || previo.nombres, apellidos: datos.apellidos || previo.apellidos, direccion: datos.direccion || previo.direccion });
+                                }}
+                              />
+                            </div>
                             {mensajeCampo('nroDocumento')}
                           </div>
                         </div>
@@ -1826,9 +1847,13 @@ ${separador}
                         <div className="mb-4">
                           <label className="block text-xs font-bold text-slate-600 mb-1">Perfil <span className="text-red-500">*</span></label>
                           <select className="w-full border border-slate-300 rounded p-2 text-sm focus:border-fg-azul focus:outline-none bg-white" required
-                            value={formData.perfil_id} onChange={e => handlePerfilUsuarioChange(e.target.value)}>
-                            {perfiles.map(p => <option key={p.clave} value={p.clave}>{p.nombre}</option>)}
+                            value={formData.perfil_id} onChange={e => handlePerfilUsuarioChange(e.target.value)}
+                            disabled={modalMode === 'editar' && !puedeCambiarPerfil(usuarioSesion, { username: selectedUsername || undefined })}>
+                            {perfilesAsignables(usuarioSesion, perfiles).map(p => <option key={p.clave} value={p.clave}>{p.nombre}</option>)}
                           </select>
+                          {modalMode === 'editar' && !puedeCambiarPerfil(usuarioSesion, { username: selectedUsername || undefined }) && (
+                            <p className="mt-1 text-xs text-slate-500">No puede cambiar el perfil de su propia cuenta. Solicítelo a un usuario con perfil SISTEMAS.</p>
+                          )}
                         </div>
                         <div>
                           {perfilTieneAccesoGlobalSedes(perfiles, formData.perfil_id) ? (

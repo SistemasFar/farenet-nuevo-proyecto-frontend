@@ -1,5 +1,6 @@
 import React from 'react';
 import type { DescuentoDetalleItem, PaginadoResponse } from '../../../services/faregas-dashboard.api';
+import { mostrarFechaLima } from '../../../utils/fecha-fiscal-dia';
 
 interface DashboardDescuentosProps {
   data: PaginadoResponse<DescuentoDetalleItem> | null;
@@ -57,7 +58,7 @@ export const DashboardDescuentos: React.FC<DashboardDescuentosProps> = ({ data, 
                   <td className="py-2.5 px-3 text-right text-slate-500">S/ {d.importeOriginal.toFixed(2)}</td>
                   <td className="py-2.5 px-3 text-right font-bold text-rose-600">- S/ {d.importeDescuento.toFixed(2)}</td>
                   <td className="py-2.5 px-3 text-right font-bold text-slate-800">S/ {d.importeFinal.toFixed(2)}</td>
-                  <td className="py-2.5 px-3 text-slate-500">{new Date(d.fechaAplicacion).toLocaleDateString('es-PE')}</td>
+                  <td className="py-2.5 px-3 text-slate-500">{mostrarFechaLima(d.fechaAplicacion)}</td>
                 </tr>
               ))
             )}

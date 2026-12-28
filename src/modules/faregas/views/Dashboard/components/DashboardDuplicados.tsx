@@ -71,6 +71,7 @@ export const DashboardDuplicados: React.FC<DashboardDuplicadosProps> = ({
                     <div>
                       {d.fechaEmisionDuplicado
                         ? new Date(d.fechaEmisionDuplicado).toLocaleDateString('es-PE', {
+                            timeZone: 'America/Lima',
                             year: 'numeric',
                             month: '2-digit',
                             day: '2-digit'
@@ -80,6 +81,7 @@ export const DashboardDuplicados: React.FC<DashboardDuplicadosProps> = ({
                     {d.fechaEmisionDuplicado && (
                       <div className="text-xs text-slate-400">
                         {new Date(d.fechaEmisionDuplicado).toLocaleTimeString('es-PE', {
+                          timeZone: 'America/Lima',
                           hour: '2-digit',
                           minute: '2-digit'
                         })}
