@@ -275,7 +275,7 @@ function ClienteComprobanteCompacto({
         </div>
         {!bloqueado && (
           <button type="button" onClick={onEditar} className="flex flex-shrink-0 items-center gap-1 rounded-md border border-fg-azul bg-white px-2 py-1.5 text-[10px] font-black text-fg-azul hover:bg-blue-50">
-            <SquarePen className="h-3.5 w-3.5" /> Editar en titulares
+            <SquarePen className="h-3.5 w-3.5" /> Editar datos de facturación
           </button>
         )}
       </div>
@@ -350,7 +350,7 @@ interface FacturacionStepProps {
   /**
    * En la variante compacta, el cliente ya se muestra en la cabecera resumen de
    * la pantalla de emisión. Ocultarlo evita mostrarlo dos veces. El botón
-   * Editar en titulares se traslada a la cabecera, así que no se pierde.
+   * Editar datos de facturación se traslada a la cabecera, así que no se pierde.
    */
   mostrarCliente?: boolean;
   ocultarDetalleProveedor?: boolean;
@@ -706,7 +706,7 @@ export const FacturacionStep = forwardRef<FacturacionStepHandle, FacturacionStep
               </div>
               {!bloqueado && (
                 <button type="button" onClick={onEditarDatosCliente} className="flex items-center gap-2 rounded-lg border border-fg-azul bg-white px-3 py-2 text-xs font-black text-fg-azul hover:bg-blue-50">
-                  <SquarePen className="h-4 w-4" /> Editar en titulares
+                  <SquarePen className="h-4 w-4" /> Editar datos de facturación
                 </button>
               )}
             </div>

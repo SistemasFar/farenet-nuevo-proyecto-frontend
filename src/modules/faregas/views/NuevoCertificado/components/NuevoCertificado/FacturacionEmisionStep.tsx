@@ -471,7 +471,7 @@ export function FacturacionEmisionStep({
               disabled={isEmitting}
               className="inline-flex items-center gap-1 rounded-md border border-fg-azul bg-white px-2 py-1 text-[10px] font-black text-fg-azul transition hover:bg-blue-50 disabled:opacity-50"
             >
-              <SquarePen className="h-3.5 w-3.5" /> Editar en titulares
+              <SquarePen className="h-3.5 w-3.5" /> Editar datos de facturación
             </button>
           </div>
         )}

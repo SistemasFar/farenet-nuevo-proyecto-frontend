@@ -395,15 +395,12 @@ export const validarDatosInicialesCampos = (caja: Record<string, any>): ErroresC
 };
 
 /**
- * Titulares: al menos uno, y cada uno con documento y nombre.
- *
- * El documento del dueño principal es obligatorio sólo donde la pantalla permite escribirlo (`exigirDocumentoPrincipal`). La
- * certificación por esquela y la rectificación muestran esos datos en solo lectura y aceptan propietarios históricos sin documento.
+ * Titulares: al menos uno. Del dueño principal sólo se exige el nombre, igual que en el servidor: su DNI o RUC no se muestra
+ * y se pide únicamente en los datos de facturación. Los copropietarios históricos conservan documento y nombre.
  */
 export const validarTitulares = (
   titulares: Array<Record<string, any>>,
-  tipo: TipoCertificadoFaregas,
-  { exigirDocumentoPrincipal = false }: { exigirDocumentoPrincipal?: boolean } = {}
+  tipo: TipoCertificadoFaregas
 ): ErroresCampo => {
   const errores: ErroresCampo = {};
   if (tipo !== 'GLP_ANUAL' && tipo !== 'CONFORMIDAD') return errores;
@@ -412,13 +409,12 @@ export const validarTitulares = (
   }
   titulares.forEach((titular, indice) => {
     const quien = indice === 0 ? 'propietario' : `dueño ${indice + 1}`;
-    const tieneNumero = !vacio(titular.nroDocumento);
-    const exigeDocumento = indice > 0 || exigirDocumentoPrincipal;
+    const exigeDocumento = indice > 0;
     const reglas: ReglaCampo[] = [
-      // Sin número, el principal muestra DNI por defecto: falta un dato, no dos.
-      ...(exigeDocumento && (indice > 0 || tieneNumero)
-        ? [{ campo: 'tipoDocumento', etiqueta: `el tipo de documento del ${quien}` }] : []),
-      ...(exigeDocumento ? [{ campo: 'nroDocumento', etiqueta: `el número de DNI o RUC del ${quien}` }] : []),
+      ...(exigeDocumento ? [
+        { campo: 'tipoDocumento', etiqueta: `el tipo de documento del ${quien}` },
+        { campo: 'nroDocumento', etiqueta: `el número de DNI o RUC del ${quien}` },
+      ] : []),
       { campo: 'nombreRazonSocial', etiqueta: `el nombre del ${quien}` },
     ];
     for (const regla of reglas) {
@@ -1058,15 +1054,6 @@ export const CAMPOS_VISIBLES_CONFORMIDAD = [
   'conformidad.usoOriginalVehiculo',
 ] as const;
 
-/** Campos de cada fila de titular. */
-export const CAMPOS_VISIBLES_TITULAR = [
-  'tipoDocumento', 'nroDocumento', 'nombreRazonSocial',
-] as const;
-
-const CAMPO_TITULAR_POR_FACTURACION = {
-  tipoDocumentoFac: 'tipoDocumento', nroDocFac: 'nroDocumento', razonSocialFac: 'nombreRazonSocial',
-} as const;
-
 /** Datos de facturación, que se capturan en el mismo paso. */
 export const CAMPOS_VISIBLES_FACTURACION = [
   'tipoDocFac', 'tipoDocumentoFac', 'nroDocFac', 'razonSocialFac', 'telefonoFac',
@@ -1157,7 +1144,7 @@ type ContextoFormularioVehiculo = {
   facturacion: Record<string, any>;
   /** Certificación por esquela: se respalda en el comprobante original, sin datos de facturación nuevos. */
   omitirFacturacion?: boolean;
-  /** Rectificación: el propietario se muestra en solo lectura, así que no se exige un documento que no se puede escribir. */
+  /** Rectificación: el propietario se muestra en solo lectura, así que un error de facturación no se traslada a su tarjeta. */
   propietarioSoloLectura?: boolean;
 };
 
@@ -1309,24 +1296,18 @@ export const validarFormularioVehiculoVisible = ({
   }
 
   // Además de impedir vacíos, conserva las reglas de documento, RUC y correo.
-  Object.assign(errores, validarTitulares(titulares, tipoCertificado, {
-    exigirDocumentoPrincipal: !omitirFacturacion && !propietarioSoloLectura,
-  }));
+  Object.assign(errores, validarTitulares(titulares, tipoCertificado));
 
   if (!omitirFacturacion) {
     const erroresFacturacion: ErroresCampo = {};
     marcarVacias(erroresFacturacion, facturacion, CAMPOS_VISIBLES_FACTURACION);
     Object.assign(erroresFacturacion, validarDatosFacturacionCampos(facturacion));
-    // Al facturar al dueño, documento y nombre son de solo lectura en facturación: el error se marca donde se corrige.
+    // Al facturar al dueño, el nombre es de solo lectura en facturación: el error se marca donde se corrige.
     const facturaAlDueno = facturacion.usarTitularPrincipalFac === true && !propietarioSoloLectura
       && titulares.length > 0 && (tipoCertificado === 'GLP_ANUAL' || tipoCertificado === 'CONFORMIDAD');
-    if (facturaAlDueno) {
-      for (const [campoFacturacion, campoTitular] of Object.entries(CAMPO_TITULAR_POR_FACTURACION)) {
-        const mensaje = erroresFacturacion[campoFacturacion];
-        if (!mensaje) continue;
-        delete erroresFacturacion[campoFacturacion];
-        if (!CAMPOS_VISIBLES_TITULAR.some((campo) => errores[`titular.0.${campo}`])) marcar(errores, `titular.0.${campoTitular}`, mensaje);
-      }
+    if (facturaAlDueno && erroresFacturacion.razonSocialFac) {
+      if (!errores['titular.0.nombreRazonSocial']) marcar(errores, 'titular.0.nombreRazonSocial', erroresFacturacion.razonSocialFac);
+      delete erroresFacturacion.razonSocialFac;
     }
     Object.assign(errores, erroresFacturacion);
   }

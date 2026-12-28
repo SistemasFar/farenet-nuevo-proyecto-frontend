@@ -1022,7 +1022,7 @@ describe('MEJORA GENERAL — DATOS PARA FACTURACIÓN EN TODOS LOS CERTIFICADOS F
       await act(async () => root.unmount());
     });
 
-    it('En GLP ANUAL o CONFORMIDAD con titular DNI, seleccionar FACTURA desvincula el titular principal y permite ingresar RUC', async () => {
+    it('En GLP ANUAL o CONFORMIDAD con titular DNI, seleccionar FACTURA mantiene al dueño y permite ingresar su RUC', async () => {
       const contenedor = document.createElement('div');
       document.body.appendChild(contenedor);
       contenedores.push(contenedor);
@@ -1055,10 +1055,11 @@ describe('MEJORA GENERAL — DATOS PARA FACTURACIÓN EN TODOS LOS CERTIFICADOS F
         }
       });
 
-      // Debe desvincular titular (porque titular tiene DNI y no puede recibir FACTURA)
+      // El documento se escribe aquí: sigue facturando al dueño y sólo pide el RUC
       expect(estadoActual.tipoDocFac).toBe('FACTURA');
       expect(estadoActual.tipoDocumentoFac).toBe('RUC');
-      expect(estadoActual.usarTitularPrincipalFac).toBe(false);
+      expect(estadoActual.usarTitularPrincipalFac).toBe(true);
+      expect(estadoActual.razonSocialFac).toBe('GRACE IBARRA DUEÑA');
       expect(estadoActual.nroDocFac).toBe(''); // Limpió DNI
 
       await act(async () => root.unmount());

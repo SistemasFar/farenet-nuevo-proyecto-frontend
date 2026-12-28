@@ -52,7 +52,7 @@ export type PasoBorradorFaregas = 'DATOS_INICIALES' | 'PAGO' | 'VEHICULO' | 'FAC
 
 export interface ActualizarBorradorFaregasRequest {
   /** fg_certificado.cliente_id es bigint; el id llega como número. */
-  clienteId?: string | number;
+  clienteId?: string | number | null;
   observaciones?: string;
   tarifaCodigo?: string;
 }

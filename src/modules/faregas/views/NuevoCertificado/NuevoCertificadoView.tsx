@@ -19,7 +19,7 @@ import { TallerStep } from './components/NuevoCertificado/TallerStep';
 import { CertificateChipSection } from './components/NuevoCertificado/CertificateChipSection';
 import type { FormularioFormatoDinamicoFaregas, ResumenComercialFaregas } from '../../types/faregas-api';
 import type { TitularState } from './components/NuevoCertificado/TitularesList';
-import { completarDocumentoPrincipal, documentoTitularValido, obtenerTitularPrincipal } from './titular-principal';
+import { documentoTitularValido, obtenerTitularPrincipal } from './titular-principal';
 import { FacturacionEmisionStep } from './components/NuevoCertificado/FacturacionEmisionStep';
 import { PrevisualizacionCertificadoStep } from './components/NuevoCertificado/PrevisualizacionCertificadoStep';
 import { AvisoReemplazos } from '../components/AvisoReemplazos';
@@ -708,34 +708,10 @@ function NuevoCertificadoWizard() {
   useEffect(() => {
     if (!formFacturacion.usarTitularPrincipalFac || !titularPrincipal) return;
 
-    const tipoDocumentoFac = String(titularPrincipal.tipoDocumento || '').trim().toUpperCase();
-
-    // El documento, nombre, dirección y comprobante compatible deben reflejarse
-    // en el mismo clic. La consulta remota sólo completa contacto.
-    setFormFacturacion((prev) => {
-      const tipoDocFac = resolverTipoComprobantePorDocumento(tipoDocumentoFac, prev.tipoDocFac);
-      const sincronizada = {
-        ...prev,
-        tipoDocFac,
-        tipoDocumentoFac: tipoDocumentoFac || prev.tipoDocumentoFac,
-        // En rectificación el comprobante es el emitido: un dueño histórico sin documento no lo borra.
-        nroDocFac: titularPrincipal.nroDocumento || (modoRectificacion ? prev.nroDocFac : ''),
-        razonSocialFac: titularPrincipal.nombreRazonSocial,
-        direccionFac: titularPrincipal.direccion || prev.direccionFac,
-        condicionPagoFac: tipoDocFac === 'BOLETA' ? 'CONTADO' as const : prev.condicionPagoFac,
-        fechaVencimientoFac: tipoDocFac === 'BOLETA' ? '' : prev.fechaVencimientoFac,
-        cuotasFac: tipoDocFac === 'BOLETA' ? [] : prev.cuotasFac,
-      };
-      const sinCambios = prev.tipoDocFac === sincronizada.tipoDocFac
-        && prev.tipoDocumentoFac === sincronizada.tipoDocumentoFac
-        && prev.nroDocFac === sincronizada.nroDocFac
-        && prev.razonSocialFac === sincronizada.razonSocialFac
-        && prev.direccionFac === sincronizada.direccionFac
-        && prev.condicionPagoFac === sincronizada.condicionPagoFac
-        && prev.fechaVencimientoFac === sincronizada.fechaVencimientoFac
-        && prev.cuotasFac === sincronizada.cuotasFac;
-      return sinCambios ? prev : sincronizada;
-    });
+    // Del dueño sólo se toma el nombre. El DNI o RUC, la dirección y el comprobante se escriben en facturación y no se pisan.
+    setFormFacturacion((prev) => prev.razonSocialFac === titularPrincipal.nombreRazonSocial
+      ? prev
+      : { ...prev, razonSocialFac: titularPrincipal.nombreRazonSocial });
 
     let activo = true;
     const sincronizarContacto = async () => {
@@ -750,7 +726,8 @@ function NuevoCertificadoWizard() {
         const emailFac = persona.correo || persona.email || '';
         const telefonoFac = persona.telefono || '';
         if (!emailFac && !telefonoFac) return;
-        setFormFacturacion((prev) => ({
+        // El contacto histórico sólo sirve si se factura con ese mismo documento.
+        setFormFacturacion((prev) => prev.nroDocFac !== titularPrincipal.nroDocumento ? prev : ({
           ...prev,
           emailFac: emailFac || prev.emailFac,
           telefonoFac: telefonoFac || prev.telefonoFac,
@@ -765,7 +742,7 @@ function NuevoCertificadoWizard() {
     return () => {
       activo = false;
     };
-  }, [formFacturacion.usarTitularPrincipalFac, titularPrincipal, formCaja.tipoCertificado, modoRectificacion]);
+  }, [formFacturacion.usarTitularPrincipalFac, titularPrincipal, formCaja.tipoCertificado]);
 
   const construirPayloadFacturacion = (cuotas = formFacturacion.cuotasFac) => {
     const tipoComprobante = formFacturacion.tipoDocFac || '';
@@ -1059,17 +1036,6 @@ function NuevoCertificadoWizard() {
             const facturacionRes = esEsquelaCargada ? { data: null as any } : await faregasCertificadosApi.obtenerFacturacion(certificadoId);
             const fac = facturacionRes.data?.facturacion;
             if (fac) {
-              // Entre el 18/12/2026 y esta corrección el documento del dueño sólo se pedía en facturación. Si se facturó al
-              // propio dueño, se recupera de ahí y queda pendiente de guardar en el propietario.
-              if (fac.facturarAlDuenoPrincipal === true && !modoRectificacion && (res.data.estado || 'BORRADOR') === 'BORRADOR') {
-                const completados = completarDocumentoPrincipal(titularesCargados, {
-                  tipoDocumento: fac.tipoDocumentoCliente, nroDocumento: fac.nroDocumento,
-                });
-                if (completados !== titularesCargados) {
-                  setTitulares(completados);
-                  seccionesSinRegistroRef.current.add('TITULARES');
-                }
-              }
               setFormFacturacion(prev => {
                 const tipoDocumentoFac = fac.tipoDocumentoCliente || (String(fac.nroDocumento || '').length === 11 ? 'RUC' : 'DNI');
                 const tipoDocFac = resolverTipoComprobantePorDocumento(tipoDocumentoFac, fac.tipoComprobante);
@@ -1657,16 +1623,16 @@ function NuevoCertificadoWizard() {
     const guardados: TitularState[] = [];
 
     for (const titular of [...titularesCompletos].sort((a, b) => a.orden - b.orden)) {
-      const clienteId = await asegurarClienteFaregas(titular);
-      // Un documento a medio escribir no se envía: el servidor lo rechazaría y se perdería también el nombre.
-      const documentoEnCurso = Boolean(titular.nroDocumento) && !documentoTitularValido(titular.tipoDocumento, titular.nroDocumento);
+      // El documento del principal no se ve ni se pide: uno histórico válido se conserva, y uno incompleto se retira para
+      // que el servidor no rechace un dato que el usuario no puede corregir. El cliente fiscal se registra al facturar.
+      const esPrincipal = titular.orden === ordenPrincipal;
+      const documentoValido = documentoTitularValido(titular.tipoDocumento, titular.nroDocumento);
+      const clienteId = esPrincipal ? titular.clienteId : await asegurarClienteFaregas(titular);
       const data = {
         clienteId,
         orden: titular.orden,
-        ...(documentoEnCurso ? {} : {
-          tipoDocumento: titular.nroDocumento ? titular.tipoDocumento || null : null,
-          nroDocumento: titular.nroDocumento || null,
-        }),
+        tipoDocumento: documentoValido ? titular.tipoDocumento : null,
+        nroDocumento: documentoValido ? titular.nroDocumento : null,
         nombreRazonSocial: titular.nombreRazonSocial.trim(),
         direccion: titular.direccion || null,
       };
@@ -1704,9 +1670,10 @@ function NuevoCertificadoWizard() {
     // comerciales del certificado heredan la relación desde
     // faregas-pagos.service.js, que ya copia este valor.
     const principal = [...guardados].sort((a, b) => a.orden - b.orden)[0];
-    if (principal?.clienteId) {
+    if (principal) {
+      // Sin cliente (dueño sólo con nombre) se envía null, para no dejar enlazado al dueño anterior.
       await faregasCertificadosApi.actualizarBorrador(idBorrador, {
-        clienteId: principal.clienteId
+        clienteId: principal.clienteId ?? null
       });
     }
     autosaveControlRef.current.sembrar('TITULARES', crearSnapshotAutosave(guardados));

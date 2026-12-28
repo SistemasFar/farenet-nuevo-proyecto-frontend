@@ -6,7 +6,7 @@ import type { FormFacturacionState } from '../../NuevoCertificadoView';
 import { MensajeError, claseConError, type ErroresCampo } from '../../faregas-wizard-errores';
 import { faregasClientesApi } from '../../../../services/faregas-clientes.api';
 import { resolverTipoComprobantePorDocumento } from '../../faregas-wizard.validation';
-import { completarDocumentoPrincipal, esMismoNombre, obtenerTitularPrincipal } from '../../titular-principal';
+import { documentoTitularValido, esMismoNombre, obtenerTitularPrincipal } from '../../titular-principal';
 
 /** Clase original de los campos de titular; el error sólo cambia el color. */
 const CLASE_CAMPO = 'w-full h-[42px] px-3 border-2 border-slate-200 rounded-lg text-slate-800 font-semibold focus:border-fg-medio focus:ring-0 capitalize transition-colors';
@@ -87,19 +87,19 @@ export function TitularesList({
       return;
     }
 
-    // Si en facturación ya se escribió a la misma persona, su documento completa al dueño y no se vuelve a pedir.
-    // Con otro nombre es un tercero: su documento no se copia.
-    const documentoFacturado = { tipoDocumento: formFacturacion.tipoDocumentoFac || (formFacturacion.tipoDocFac === 'FACTURA' ? 'RUC' : 'DNI'), nroDocumento: formFacturacion.nroDocFac };
-    const titularesCompletos = esMismoNombre(titularPrincipal.nombreRazonSocial, formFacturacion.razonSocialFac)
-      ? completarDocumentoPrincipal(titulares, documentoFacturado)
-      : titulares;
-    if (titularesCompletos !== titulares) {
-      setTitulares((prev) => completarDocumentoPrincipal(prev, documentoFacturado));
-      limpiarTitular(0, 'tipoDocumento');
-      limpiarTitular(0, 'nroDocumento');
-    }
-    const principal = obtenerTitularPrincipal(titularesCompletos)!;
-    const tipoDocumentoFac = String(principal.tipoDocumento || 'DNI').trim().toUpperCase();
+    // El DNI o RUC se pide sólo en facturación. Se conserva el que ya esté escrito si es de la misma persona o todavía no
+    // tiene nombre; si era de un tercero se descarta. Un dueño histórico con documento válido lo propone, y se puede cambiar.
+    // Con el dueño aún sin nombre, la persona ya escrita en facturación es el dueño.
+    const nombreDueno = titularPrincipal.nombreRazonSocial.trim() ? titularPrincipal.nombreRazonSocial : formFacturacion.razonSocialFac;
+    if (nombreDueno !== titularPrincipal.nombreRazonSocial) handleChange(titularPrincipal._uuid, 'nombreRazonSocial', nombreDueno);
+    const documentoPropio = !formFacturacion.razonSocialFac.trim() || esMismoNombre(nombreDueno, formFacturacion.razonSocialFac);
+    const conservarFacturado = documentoPropio && Boolean(formFacturacion.nroDocFac);
+    const proponerHistorico = !conservarFacturado
+      && documentoTitularValido(titularPrincipal.tipoDocumento, titularPrincipal.nroDocumento);
+    const tipoDocumentoFac = (proponerHistorico && titularPrincipal.tipoDocumento)
+      || formFacturacion.tipoDocumentoFac || (formFacturacion.tipoDocFac === 'FACTURA' ? 'RUC' : 'DNI');
+    const nroDocFac = proponerHistorico ? titularPrincipal.nroDocumento : conservarFacturado ? formFacturacion.nroDocFac : '';
+    limpiarTitular(0, 'nombreRazonSocial');
     ['tipoDocFac', 'tipoDocumentoFac', 'nroDocFac', 'razonSocialFac', 'direccionFac']
       .forEach((campo) => onCorregirCampo?.(campo));
     setFormFacturacion((prev) => {
@@ -109,9 +109,9 @@ export function TitularesList({
         usarTitularPrincipalFac: true,
         tipoDocFac,
         tipoDocumentoFac,
-        nroDocFac: principal.nroDocumento,
-        razonSocialFac: principal.nombreRazonSocial,
-        direccionFac: principal.direccion,
+        nroDocFac,
+        razonSocialFac: nombreDueno,
+        direccionFac: (documentoPropio && prev.direccionFac) || titularPrincipal.direccion,
         condicionPagoFac: tipoDocFac === 'BOLETA' ? 'CONTADO' : prev.condicionPagoFac,
         fechaVencimientoFac: tipoDocFac === 'BOLETA' ? '' : prev.fechaVencimientoFac,
         cuotasFac: tipoDocFac === 'BOLETA' ? [] : prev.cuotasFac,
@@ -138,6 +138,9 @@ export function TitularesList({
       } else if (field === 'tipoDocumento') {
         // Reset doc number if type changes
         return { ...t, [field]: finalValue, nroDocumento: '', clienteId: null };
+      } else if (field === 'nombreRazonSocial' && uuid === titularPrincipal?._uuid) {
+        // Su documento no se ve: con otro nombre, el DNI o RUC histórico podría ser de otra persona.
+        return { ...t, nombreRazonSocial: finalValue, tipoDocumento: '', nroDocumento: '', clienteId: null };
       }
       
       return { ...t, [field]: finalValue };
@@ -328,7 +331,8 @@ export function TitularesList({
           )}
           
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {(t._uuid !== titularPrincipal?._uuid || !ocultarOpcionFacturar) && <>
+            {/* Del dueño principal sólo se pide el nombre; su DNI o RUC se escribe en Datos para facturación. */}
+            {t._uuid !== titularPrincipal?._uuid && <>
             <div className="md:col-span-1">
               <label className="block text-xs font-bold text-slate-500 mb-1">Tipo de documento {obligatorio}</label>
               <select
