@@ -151,6 +151,8 @@ function DetalleSolicitud({
   const esAutorizacionNota = solicitud.tipoOperacion === 'EMITIR_NOTA_CREDITO';
   const esBajaVenta = solicitud.tipoOperacion === 'ANULAR_COMPROBANTE'
     && solicitud.certificadoId == null && solicitud.datosPropuestos?.origen === 'VENTA_INVENTARIO';
+  const esInvalidacion = solicitud.tipoOperacion === 'ANULAR_CERTIFICADO'
+    && solicitud.datosPropuestos?.origen === 'REGULARIZACION_NOTA_CREDITO';
   const bloqueoEsquela = detalle?.bloqueoImporte?.codigo === 'CERTIFICADO_REEMPLAZADO_POR_ESQUELA';
   const bloqueoImporte = bloqueoEsquela || (solicitud.tipoOperacion === 'ANULAR_AMBOS' && (
     solicitud.anulacionImporteCero === true
@@ -276,6 +278,32 @@ function DetalleSolicitud({
       });
     } catch (error) {
       await Swal.fire('No se pudo procesar', error instanceof Error ? error.message : 'Intente nuevamente.', 'error');
+    } finally { setProcesando(false); }
+  };
+
+  const ejecutarInvalidacion = async () => {
+    const confirmacion = await Swal.fire({
+      icon: 'warning',
+      title: '¿Anular el certificado?',
+      text: `El certificado ${solicitud.numeroCertificado || ''} dejará de poder verse, imprimirse y descargarse. No se envía nada a NubeFact y el registro se conserva.`,
+      input: 'textarea',
+      inputLabel: 'Justificación (opcional)',
+      showCancelButton: true,
+      confirmButtonText: 'Anular certificado',
+      cancelButtonText: 'Volver',
+      confirmButtonColor: '#b91c1c',
+    });
+    if (!confirmacion.isConfirmed) return;
+    setProcesando(true);
+    try {
+      const { data } = await faregasSolicitudesOperacionApi.ejecutarInvalidacionCertificado(solicitud.id, {
+        version: solicitud.version, justificacion: String(confirmacion.value || '').trim() || undefined,
+      });
+      onActualizada(data);
+      await refrescar();
+      await Swal.fire('Certificado anulado', 'La invalidación quedó registrada en el historial.', 'success');
+    } catch (error) {
+      await Swal.fire('No se pudo anular', error instanceof Error ? error.message : 'Intente nuevamente.', 'error');
     } finally { setProcesando(false); }
   };
 
@@ -590,15 +618,15 @@ function DetalleSolicitud({
           <div className="fg-modal-pie">
             <button type="button" onClick={onCerrar} className="rounded-lg border px-4 py-2 text-sm font-semibold">Cerrar</button>
             {enlaceComprobante && !esEsquela && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', estadoFiscalActual!.facturacionId, 'pdf')} className="flex items-center gap-1 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"><FileText size={16} /> Ver comprobante</button>}
-            {!esRectificacion && solicitud.certificadoId && ['EN_EJECUCION', 'REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) && <button type="button" disabled={sincronizando} onClick={() => void sincronizarEstadoFiscal()} className="flex items-center gap-1 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">{sincronizando ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar estado fiscal</button>}
-            {puedeEjecutar && <button type="button" disabled={procesando} onClick={() => void (esRectificacion ? ejecutarRectificacion() : ejecutarAnulacion())} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : esRectificacion ? 'bg-fg-azul' : 'bg-red-700'}`}>{esAutoejecucion ? <ShieldAlert size={16} /> : esRectificacion ? <FilePenLine size={16} /> : <PlayCircle size={16} />} {esAutoejecucion ? 'Autoejecutar (excepcional)' : esRectificacion ? 'Ejecutar rectificación' : ['REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) ? 'Reintentar ejecución' : esBajaVenta ? 'Enviar baja del comprobante' : 'Ejecutar anulación total'}</button>}
-            {(esBajaVenta || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && <button type="button" disabled={procesando} onClick={() => void decidir('cancelar')} className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700">Cancelar mi solicitud</button>}
-            {(esBajaVenta || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeRechazar && <button type="button" disabled={procesando} onClick={() => void decidir('rechazar')} className="flex items-center gap-1 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white"><XCircle size={16} /> Rechazar</button>}
+            {!esRectificacion && !esInvalidacion && solicitud.certificadoId && ['EN_EJECUCION', 'REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) && <button type="button" disabled={sincronizando} onClick={() => void sincronizarEstadoFiscal()} className="flex items-center gap-1 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">{sincronizando ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar estado fiscal</button>}
+            {puedeEjecutar && <button type="button" disabled={procesando} onClick={() => void (esRectificacion ? ejecutarRectificacion() : esInvalidacion ? ejecutarInvalidacion() : ejecutarAnulacion())} className={`flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${esAutoejecucion ? 'bg-amber-700' : esRectificacion ? 'bg-fg-azul' : 'bg-red-700'}`}>{esAutoejecucion ? <ShieldAlert size={16} /> : esRectificacion ? <FilePenLine size={16} /> : <PlayCircle size={16} />} {esAutoejecucion ? 'Autoejecutar (excepcional)' : esRectificacion ? 'Ejecutar rectificación' : ['REQUIERE_INTERVENCION', 'ERROR'].includes(solicitud.estado) ? 'Reintentar ejecución' : esBajaVenta ? 'Enviar baja del comprobante' : esInvalidacion ? 'Anular certificado' : 'Ejecutar anulación total'}</button>}
+            {(esBajaVenta || esInvalidacion || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && <button type="button" disabled={procesando} onClick={() => void decidir('cancelar')} className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700">Cancelar mi solicitud</button>}
+            {(esBajaVenta || esInvalidacion || ['ANULAR_AMBOS', 'EMITIR_NOTA_CREDITO', 'RECTIFICAR_CERTIFICADO'].includes(solicitud.tipoOperacion)) && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeRechazar && <button type="button" disabled={procesando} onClick={() => void decidir('rechazar')} className="flex items-center gap-1 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white"><XCircle size={16} /> Rechazar</button>}
             {solicitud.tipoOperacion === 'ANULAR_AMBOS' && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarYEjecutar && <button type="button" id="btn-aprobar-y-ejecutar-anulacion-total" disabled={procesando} onClick={() => void aprobarYEjecutarAnulacion()} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{procesando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Aprobar y ejecutar anulación total</button>}
-            {(esRectificacion || esBajaVenta) && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarSolicitud && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Aprobar solicitud</button>}
+            {(esRectificacion || esBajaVenta || esInvalidacion) && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarSolicitud && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Aprobar solicitud</button>}
             {solicitud.tipoOperacion === 'EMITIR_NOTA_CREDITO' && solicitud.estado === 'PENDIENTE_APROBACION' && !esPropia && puedeAprobarSolicitud && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Aprobar autorización</button>}
             {solicitud.tipoOperacion === 'ANULAR_AMBOS' && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && puedeAprobarYEjecutar && <button type="button" id="btn-autoaprobar-y-ejecutar-anulacion-total" disabled={procesando} onClick={() => void aprobarYEjecutarAnulacion()} className="flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{procesando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Autoaprobar y ejecutar anulación total</button>}
-            {(esRectificacion || esBajaVenta) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && puedeAprobarSolicitud && puedeAutoaprobar && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Autoaprobar excepcionalmente</button>}
+            {(esRectificacion || esBajaVenta || esInvalidacion) && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && puedeAprobarSolicitud && puedeAutoaprobar && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Autoaprobar excepcionalmente</button>}
             {solicitud.tipoOperacion === 'EMITIR_NOTA_CREDITO' && solicitud.estado === 'PENDIENTE_APROBACION' && esPropia && puedeAprobarSolicitud && puedeAutoaprobar && <button type="button" disabled={procesando} onClick={() => void decidir('aprobar')} className="flex items-center gap-1 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white"><CheckCircle2 size={16} /> Autoaprobar autorización</button>}
           </div>
           {solicitud.estado === 'PENDIENTE_APROBACION' && motivoBloqueoAprobacion && (

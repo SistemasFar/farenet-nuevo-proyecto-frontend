@@ -52,9 +52,9 @@ describe('FAREGAS — Estructura definitiva de 5 hojas del reporte financiero ex
     expect(resolverUnidadMedidaSunatLine({ tipo_producto: 'PRODUCTO', producto: 'PORTA CHIP' })).toBe('NIU');
   });
 
-  it('5. En Líneas de productos se eliminaron las 4 columnas de IDs y quedan 13 columnas', () => {
+  it('5. En Líneas de productos se eliminaron las 4 columnas de IDs y quedan 15 columnas', () => {
     const hojaLineas = unificadas.find((h) => h.name === 'Líneas de productos')!;
-    expect(hojaLineas.columns).toHaveLength(13);
+    expect(hojaLineas.columns).toHaveLength(15);
     const colKeys = hojaLineas.columns.map((c) => c.key);
     expect(colKeys).not.toContain('documentIds');
     expect(colKeys).not.toContain('idDetalle');

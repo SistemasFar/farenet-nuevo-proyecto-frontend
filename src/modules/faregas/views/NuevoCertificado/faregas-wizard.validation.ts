@@ -10,7 +10,7 @@ export const obtenerFechaHoyPeru = (): string => {
 import type { TipoCertificadoFaregas } from '../../types/faregas';
 import { camposVehiculoEditables } from './faregas-certificado-campos';
 import type { CampoFormatoDinamicoFaregas } from '../../types/faregas-api';
-import { combustiblesGnvSonEquivalentes, combustiblesSonEquivalentes, pesosGnvSonIguales } from './gnv-conversion';
+import { combustiblesGnvSonEquivalentes, combustiblesSonEquivalentes, combustibleTieneGnv, pesosGnvSonIguales } from './gnv-conversion';
 import { validarDocumento } from '../Usuarios/usuariosValidacion';
 
 type DatosAsistente = {
@@ -1224,7 +1224,7 @@ export const validarFormularioVehiculoVisible = ({
     if (esInicial) {
       marcarVacias(errores, { gnv }, CAMPOS_VISIBLES_GNV_INICIAL);
       const combustiblePost = gnv.combustiblePosterior || 'BI - COMBUSTIBLE GNV';
-      if (combustiblesGnvSonEquivalentes(vehiculo.combustible, combustiblePost)) {
+      if (combustibleTieneGnv(vehiculo.combustible) || combustiblesGnvSonEquivalentes(vehiculo.combustible, combustiblePost)) {
         marcar(
           errores,
           'combustible',

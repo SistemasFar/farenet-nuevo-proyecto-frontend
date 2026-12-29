@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { faregasCertificadosApi } from '../../services/faregas-certificados.api';
+import { faregasSolicitudesOperacionApi } from '../../services/faregas-solicitudes-operacion.api';
 
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import type { MainLayoutContext } from '../Dashboard/MainLayout';
@@ -122,6 +123,9 @@ export interface BorradorPanel {
   notaCreditoPdfDisponible?: boolean | null;
   /** Alcance de la última nota de crédito. */
   tipoNotaCredito?: 'TOTAL' | 'PARCIAL' | 'CORRECCION' | null;
+  /** La última consulta a NubeFact respondió que ese documento no existe allí. */
+  notaCreditoNoEncontrada?: boolean | null;
+  comprobanteNoEncontrado?: boolean | null;
   /** Nota de crédito total autorizada: el certificado original ya no se entrega. */
   notaCreditoTotalId?: number | null;
   nroNotaCreditoTotal?: string | null;
@@ -298,8 +302,30 @@ export const etiquetaNotaCreditoPanel = (item: BorradorPanel): string => {
   const demo = Boolean(item.notaCreditoTotalId && item.notaCreditoTotalDemo && item.notaCreditoTotalId === item.notaCreditoId);
   const etiqueta = demo ? 'Nota de Crédito Autorizada (DEMO)' : etiquetaEstadoNotaCredito(item.estadoNotaCredito);
   const alcance = item.tipoNotaCredito && { TOTAL: 'total', PARCIAL: 'parcial', CORRECCION: 'corrección de datos' }[item.tipoNotaCredito];
-  return alcance ? `${etiqueta} · ${alcance}` : etiqueta;
+  return [etiqueta, alcance, item.notaCreditoNoEncontrada && 'no encontrada en NubeFact'].filter(Boolean).join(' · ');
 };
+
+/** Diferencia entre lo registrado en FAREGAS y lo que respondió NubeFact. Avisa; no cambia ningún estado fiscal. */
+export const advertenciaNubefactPanel = (item: BorradorPanel): string | null => {
+  const faltantes = [
+    item.comprobanteNoEncontrado && `el comprobante ${item.nroComprobante || ''}`.trim(),
+    item.notaCreditoNoEncontrada && `la nota de crédito ${item.nroNotaCredito || ''}`.trim(),
+  ].filter(Boolean);
+  if (!faltantes.length) return null;
+  return `NubeFact ya no encuentra ${faltantes.join(' ni ')}. FAREGAS conserva el registro; eliminarlo en NubeFact no es una anulación fiscal.`;
+};
+
+/** Certificado vigente cuya nota de crédito total no lo dejó sin efecto: solo se invalida con una solicitud aprobada. */
+export const puedeSolicitarInvalidacion = (item: BorradorPanel, permisos: string[]): boolean => (
+  puedeCrearSolicitudAnulacion(permisos)
+  && certificadoEmitidoVisible(item)
+  && !item.reemplazadoPorEsquela
+  && !item.notaCreditoTotalId
+  && item.tipoNotaCredito === 'TOTAL'
+  && (item.notaCreditoNoEncontrada === true || String(item.estadoNotaCredito || '').trim().toUpperCase() === 'RECHAZADO')
+  && !esSolicitudActivaAnulacion(item.solicitudOperacionEstado)
+  && !certificadoAnulacionBloqueadaPorImporte(item)
+);
 
 export const claseEstadoNotaCredito = (estado?: string | null): string => {
   const estadoUpper = String(estado || '').trim().toUpperCase();
@@ -690,7 +716,7 @@ export function InicioView() {
       void Swal.fire({
         icon: 'info',
         title: 'Certificado no disponible',
-        text: mensajeNotaCreditoTotal(ins.numeroCertificado, { numero: ins.nroNotaCreditoTotal, demo: Boolean(ins.notaCreditoTotalDemo) }),
+        text: mensajeNotaCreditoTotal(ins.numeroCertificado, { numero: ins.nroNotaCreditoTotal }),
         confirmButtonText: 'Entendido',
         confirmButtonColor: '#07358F',
       });
@@ -717,6 +743,36 @@ export function InicioView() {
     }
     setCertificadoSolicitudId(ins.id);
     setSolicitudSolicitadaId(null);
+  };
+
+  const solicitarInvalidacion = async (ins: BorradorPanel) => {
+    const respuesta = await Swal.fire({
+      icon: 'warning',
+      title: 'Solicitar invalidación del certificado',
+      text: `${ins.numeroCertificado} sigue vigente porque ${ins.notaCreditoNoEncontrada ? 'NubeFact no encuentra su nota de crédito' : 'su nota de crédito fue rechazada'}. Al aprobarse y ejecutarse por otro usuario, el certificado quedará anulado. No cambia el comprobante ni la nota.`,
+      input: 'textarea',
+      inputLabel: 'Motivo',
+      inputAttributes: { maxlength: '500' },
+      inputValidator: (valor: string) => (String(valor || '').trim() ? undefined : 'Ingrese el motivo.'),
+      showCancelButton: true,
+      confirmButtonText: 'Enviar solicitud',
+      cancelButtonText: 'Volver',
+      confirmButtonColor: '#07358F',
+    });
+    if (!respuesta.isConfirmed) return;
+    try {
+      setAccionEnProceso(ins.id);
+      await faregasSolicitudesOperacionApi.crear({
+        certificadoId: ins.id, tipoOperacion: 'ANULAR_CERTIFICADO', motivo: String(respuesta.value).trim(),
+        idempotenciaClave: crypto.randomUUID(),
+      });
+      await cargarInspecciones(page, pageSize);
+      await Swal.fire('Solicitud enviada', 'Otro usuario autorizado debe aprobarla y ejecutarla en Solicitudes.', 'success');
+    } catch (err) {
+      await Swal.fire('No se pudo enviar', err instanceof Error ? err.message : 'Intente nuevamente.', 'error');
+    } finally {
+      setAccionEnProceso(null);
+    }
   };
 
   const abrirSolicitudExistente = (ins: BorradorPanel) => {
@@ -1000,6 +1056,9 @@ export function InicioView() {
                           ) : !solicitudCompletada && puedeSolicitar ? (
                             <IconButton accion="anular" onClick={() => solicitarAnulacionTotal(ins)}
                               title="Solicitar anulación total — requiere autorización de un usuario con permiso para aprobar" />
+                          ) : puedeSolicitarInvalidacion(ins, permisos) ? (
+                            <IconButton accion="anular" disabled={accionEnProceso === ins.id} onClick={() => void solicitarInvalidacion(ins)}
+                              title="Solicitar invalidación del certificado — requiere autorización de otro usuario" />
                           ) : motivoSinAnulacion ? <IconButton accion="anular" disabled title={motivoSinAnulacion} /> : <SinAccion />}
                           {puedeVerNotaCredito && ins.notaCreditoId ? (
                             <IconButton accion="verNotaCredito" disabled={accionEnProceso === ins.id}
@@ -1020,6 +1079,7 @@ export function InicioView() {
                         </div>
                         {solicitudActiva && !solicitudCompletada && <p className="fg-accion-nota">{etiquetaSolicitudOperacionPanel(ins)}</p>}
                         {notaCreditoExiste(ins) && <p className="fg-accion-nota">{etiquetaNotaCreditoPanel(ins)}</p>}
+                        {advertenciaNubefactPanel(ins) && <p className="fg-accion-nota" role="note">{advertenciaNubefactPanel(ins)}</p>}
                       </td>
                     </tr>
                   );
@@ -1108,6 +1168,16 @@ export function InicioView() {
                     </div>
                   )}
                   
+                  {advertenciaNubefactPanel(ins) && (
+                    <div role="note" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{advertenciaNubefactPanel(ins)}</div>
+                  )}
+                  {puedeSolicitarInvalidacion(ins, permisos) && (
+                    <div onClick={(event) => event.stopPropagation()}>
+                      <IconButton accion="anular" title="Solicitar invalidación" disabled={accionEnProceso === ins.id}
+                        onClick={() => void solicitarInvalidacion(ins)}>Solicitar invalidación</IconButton>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div>
                       <span className="block text-[10px] font-semibold text-slate-500">Placa</span>

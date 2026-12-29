@@ -16,6 +16,9 @@ export const combustiblesSonEquivalentes = (antes: unknown, despues: unknown): b
 
 export const combustiblesGnvSonEquivalentes = combustiblesSonEquivalentes;
 
+/** Un vehículo que ya figura con GNV no puede ser el punto de partida de su conversión inicial. */
+export const combustibleTieneGnv = (valor: unknown): boolean => normalizarTexto(valor).includes('GNV');
+
 /** Compara pesos escritos con punto o coma, tolerando sólo redondeo decimal. */
 export const pesosGnvSonIguales = (antes: unknown, despues: unknown): boolean => {
   const pesoAntes = Number(String(antes ?? '').trim().replace(',', '.'));

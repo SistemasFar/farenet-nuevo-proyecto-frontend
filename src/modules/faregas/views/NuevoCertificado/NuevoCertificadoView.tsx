@@ -53,7 +53,8 @@ import { descargarPdfFaregas, descargarPdfNubefact } from '../../services/farega
 import { normalizarCombustibleGnvAnual } from './faregas-certificado-campos';
 import { ControlAutosave, crearSnapshotAutosave } from './autosave-control';
 import { AvisoCupoCorrelativo } from './components/NuevoCertificado/AvisoCupoCorrelativo';
-import { esGlpInicial, normalizarCategoriaRecuperada, normalizarCombustibleRecuperado } from './normalizar-recuperacion-vehiculo';
+import { ADVERTENCIA_PESO_POSTERIOR, conversionInicial, normalizarCategoriaRecuperada, normalizarCombustibleRecuperado, type ConversionInicial } from './normalizar-recuperacion-vehiculo';
+import { pesosGnvSonIguales } from './gnv-conversion';
 import { nombreUsuario } from '../../utils/nombres-usuario';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Alert } from '../../components/ui/Alert';
@@ -180,7 +181,7 @@ export { calcularVigenciaHasta };
 const enteroValue = (value: unknown, maximoDigitos: number) =>
   normalizarEnteroCertificado(textValue(value), maximoDigitos);
 
-const mapVehiculoBorrador = (vehiculo: any, limpiarCombustibleIncompatible = false): Partial<FormVehiculoState> => ({
+const mapVehiculoBorrador = (vehiculo: any, conversion: ConversionInicial = null): Partial<FormVehiculoState> => ({
   placaNueva: normalizarPlacaWizard(vehiculo.placa),
   clase: textValue(vehiculo.clase),
   marca: textValue(vehiculo.marca),
@@ -191,7 +192,7 @@ const mapVehiculoBorrador = (vehiculo: any, limpiarCombustibleIncompatible = fal
   vin: textValue(vehiculo.vin),
   serieChasis: textValue(vehiculo.serie_chasis ?? vehiculo.serieChasis),
   numeroMotor: textValue(vehiculo.numero_motor ?? vehiculo.numeroMotor),
-  combustible: normalizarCombustibleRecuperado(vehiculo.combustible, limpiarCombustibleIncompatible).valor,
+  combustible: normalizarCombustibleRecuperado(vehiculo.combustible, conversion).valor,
   color: textValue(vehiculo.color),
   carroceria: textValue(vehiculo.carroceria),
   marcaCarroceria: textValue(vehiculo.marca_carroceria ?? vehiculo.marcaCarroceria),
@@ -273,7 +274,7 @@ const construirEstadoVehiculoRecuperado = (
   placaSolicitada: string,
   categoriasDisponibles: Array<{ key: string; nombre: string }> = [],
 ): EstadoVehiculoPersistible => {
-  const limpiarCombustibleIncompatible = esGlpInicial(
+  const conversion = conversionInicial(
     actual.formCaja.tipoCertificado,
     actual.formCaja.modalidadCertificado,
   );
@@ -376,10 +377,15 @@ const construirEstadoVehiculoRecuperado = (
     };
   }
 
+  const formVehiculo = { ...actual.formVehiculo, ...mapVehiculoBorrador(data, conversion), placaNueva: placa };
+  if (conversion === 'GNV' && pesosGnvSonIguales(formVehiculo.pesoNeto, formGnv.pesoNetoPosterior)) {
+    formGnv = { ...formGnv, pesoNetoPosterior: '' };
+  }
+
   return {
     ...actual,
     formCaja: { ...actual.formCaja, placa, categoria },
-    formVehiculo: { ...actual.formVehiculo, ...mapVehiculoBorrador(data, limpiarCombustibleIncompatible), placaNueva: placa },
+    formVehiculo,
     titulares: titularesRecuperados,
     formGlp,
     formGnv,
@@ -913,18 +919,18 @@ function NuevoCertificadoWizard() {
 
   useEffect(() => {
     if (!advertenciaRecuperacion) return;
-    const requiereCombustiblePermitido = esGlpInicial(formCaja.tipoCertificado, formCaja.modalidadCertificado);
-    const combustibleValido = !requiereCombustiblePermitido
-      || ['GASOLINA', 'DIESEL'].includes(String(formVehiculo.combustible || '').trim().toUpperCase());
+    const conversion = conversionInicial(formCaja.tipoCertificado, formCaja.modalidadCertificado);
+    const combustibleValido = !conversion || Boolean(normalizarCombustibleRecuperado(formVehiculo.combustible, conversion).valor);
+    const pesoValido = !advertenciaRecuperacion.includes(ADVERTENCIA_PESO_POSTERIOR) || Boolean(formGnv.pesoNetoPosterior);
     const categoriaValida = Boolean(formCaja.categoria)
       && (maestros?.categorias || []).some((item) => String(item.key) === String(formCaja.categoria));
     const tieneAdvertenciaCombustible = advertenciaRecuperacion.includes('combustible original');
     const tieneAdvertenciaCategoria = advertenciaRecuperacion.includes('categoría recuperada');
-    if ((!tieneAdvertenciaCombustible || combustibleValido)
+    if (pesoValido && (!tieneAdvertenciaCombustible || combustibleValido)
       && (!tieneAdvertenciaCategoria || categoriaValida || !maestros?.categorias?.length)) {
       setAdvertenciaRecuperacion('');
     }
-  }, [advertenciaRecuperacion, formVehiculo.combustible, formCaja.categoria, formCaja.tipoCertificado, formCaja.modalidadCertificado, maestros?.categorias]);
+  }, [advertenciaRecuperacion, formVehiculo.combustible, formGnv.pesoNetoPosterior, formCaja.categoria, formCaja.tipoCertificado, formCaja.modalidadCertificado, maestros?.categorias]);
 
   useEffect(() => {
     const cargarBorrador = async () => {
@@ -947,6 +953,9 @@ function NuevoCertificadoWizard() {
           const esEsquelaCargada = !modoRectificacion && res.data.tipoOperacion === 'CERTIFICACION_ESQUELA';
           const modalidadHeredada = esEsquelaCargada ? res.data.esquela?.servicioOriginal?.modalidad : null;
           const modalidadServicio = modalidadHeredada || res.data.servicio?.modalidad;
+          // Un certificado ya emitido se muestra tal como se emitió; solo un borrador editable deja pendiente lo incompatible.
+          const conversionCargada = conversionInicial(res.data.tipo?.clave, modalidadServicio);
+          const conversion = conversionCargada === 'GNV' && (modoRectificacion || res.data.estado !== 'BORRADOR') ? null : conversionCargada;
           setTipoOperacion(esEsquelaCargada ? 'ESQUELA' : 'NORMAL');
           setEsquelaResumen(esEsquelaCargada ? (res.data.esquela || null) : null);
           borradorCerradoRef.current = Boolean(res.data.estado) && res.data.estado !== 'BORRADOR';
@@ -963,7 +972,7 @@ function NuevoCertificadoWizard() {
             );
             const combustibleRecuperado = normalizarCombustibleRecuperado(
               res.data.vehiculo?.combustible,
-              esGlpInicial(res.data.tipo?.clave, modalidadServicio),
+              conversion,
             );
             setAdvertenciaRecuperacion([categoriaRecuperada.advertencia, combustibleRecuperado.advertencia].filter(Boolean).join(' '));
             setFormCaja(prev => ({
@@ -1000,7 +1009,7 @@ function NuevoCertificadoWizard() {
           if (res.data.vehiculo) {
             const combustibleRecuperado = normalizarCombustibleRecuperado(
               res.data.vehiculo.combustible,
-              esGlpInicial(res.data.tipo?.clave, modalidadServicio),
+              conversion,
             );
             const categoriaRecuperada = normalizarCategoriaRecuperada(
               res.data.vehiculo.categoria_key ?? res.data.vehiculo.categoria,
@@ -1010,7 +1019,7 @@ function NuevoCertificadoWizard() {
               [categoriaRecuperada.advertencia, combustibleRecuperado.advertencia].filter(Boolean).join(' '),
             );
             setFormVehiculo(prev => {
-              const datos = mapVehiculoBorrador(res.data.vehiculo, esGlpInicial(res.data.tipo?.clave, modalidadServicio));
+              const datos = mapVehiculoBorrador(res.data.vehiculo, conversion);
               return {
                 ...prev,
                 ...datos,
@@ -1344,19 +1353,21 @@ function NuevoCertificadoWizard() {
       // la respuesta pertenece a la placa anterior y no debe pisar la nueva.
       if (placaActualRef.current !== placaSolicitada) return null;
       if (response?.data) {
-        const limpiarCombustibleIncompatible = esGlpInicial(
+        const conversion = conversionInicial(
           estadoVehiculoActual.formCaja.tipoCertificado,
           estadoVehiculoActual.formCaja.modalidadCertificado,
         );
         const combustibleRecuperado = normalizarCombustibleRecuperado(
           response.data.combustible,
-          limpiarCombustibleIncompatible,
+          conversion,
         );
         const categoriaRecuperada = normalizarCategoriaRecuperada(
           response.data.categoriaKey ?? response.data.categoria,
           maestros?.categorias || [],
         );
-        const advertenciasRecuperacion = [categoriaRecuperada.advertencia, combustibleRecuperado.advertencia]
+        const pesosIguales = conversion === 'GNV'
+          && pesosGnvSonIguales(response.data.pesoNeto ?? response.data.peso_neto, response.data.gnvFaregas?.peso_neto_posterior);
+        const advertenciasRecuperacion = [categoriaRecuperada.advertencia, combustibleRecuperado.advertencia, pesosIguales ? ADVERTENCIA_PESO_POSTERIOR : null]
           .filter(Boolean)
           .join(' ');
         setAdvertenciaRecuperacion(advertenciasRecuperacion);
@@ -1368,7 +1379,7 @@ function NuevoCertificadoWizard() {
         );
         const placaEncontrada = normalizarPlacaWizard(response.data.placa) || placaSolicitada;
         const categoriaEncontrada = categoriaRecuperada.valor;
-        setFormVehiculo(prev => ({ ...prev, ...mapVehiculoBorrador(response.data, limpiarCombustibleIncompatible), placaNueva: placaEncontrada }));
+        setFormVehiculo(prev => ({ ...prev, ...mapVehiculoBorrador(response.data, conversion), placaNueva: placaEncontrada }));
         setFormCaja((prev: any) => ({
           ...prev,
           placa: placaEncontrada,
@@ -1553,16 +1564,26 @@ function NuevoCertificadoWizard() {
       // La ruta cambia al crear el borrador y el wizard se remonta. Persistir
       // primero la recuperación evita que ese remonte deje sólo la placa y
       // pierda vehículo, titulares y componentes históricos.
+      let recuperacionGuardada = true;
       if (estadoRecuperado) {
-        await guardarPasoVehiculo(idBorrador, false, estadoRecuperado);
+        try {
+          await guardarPasoVehiculo(idBorrador, false, estadoRecuperado);
+        } catch (e: any) {
+          // Los datos recuperados siguen en pantalla y se completan a mano: un dato rechazado no invalida la consulta.
+          if (e?.status !== 400) throw e;
+          recuperacionGuardada = false;
+          const motivo = mensajeErrorConEstadoHttp(e, 'Revise los datos recuperados antes de continuar.');
+          setSaveError(motivo);
+          await Swal.fire('Datos por revisar', motivo, 'warning');
+        }
       }
       const tarifaResponse = await faregasCertificadosApi.obtenerPagos(idBorrador);
       aplicarResumenComercial(tarifaResponse.data);
       setCurrentStepIndex(indicePaso('DATOS_INICIALES'));
       setFurthestStepIndex((actual) => Math.max(actual, indicePaso('DATOS_INICIALES')));
       setIsConsultado(true);
-      setLastSavedAt(new Date());
-      if (borradorCreado) {
+      if (recuperacionGuardada) setLastSavedAt(new Date());
+      if (borradorCreado && recuperacionGuardada) {
         navigate(`/faregas/certificados/${idBorrador}/continuar`, { replace: true });
       }
     } catch (e: any) {

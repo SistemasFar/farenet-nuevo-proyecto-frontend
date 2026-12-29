@@ -2,7 +2,7 @@ import { ReceiptText } from 'lucide-react';
 import { mensajeNotaCreditoTotal, type NotaCreditoTotal } from '../utils/nota-credito-certificado';
 import { Button } from './ui/Button';
 
-/** Reemplaza por completo la consulta del certificado cuando su nota de crédito total ya fue autorizada. */
+/** Reemplaza por completo la consulta del certificado cuando su nota de crédito total ya lo dejó sin efecto. */
 export function AvisoNotaCredito({ numero, nota, onVerNota, onVolver }: {
   numero?: string | null; nota: NotaCreditoTotal; onVerNota: () => void; onVolver: () => void;
 }) {

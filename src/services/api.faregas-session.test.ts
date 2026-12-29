@@ -39,6 +39,7 @@ describe('authFaregasApi.refrescarSesionAsync', () => {
     })));
 
     await expect(authFaregasApi.refrescarSesionAsync('token-vencido'))
-      .rejects.toThrow('Sesión expirada o no autenticada. Vuelva a iniciar sesión.');
+      // FAREGAS muestra el motivo que informa su servidor (vencida, cerrada en otro equipo, etc.).
+      .rejects.toThrow('Sesión FAREGAS expirada.');
   });
 });

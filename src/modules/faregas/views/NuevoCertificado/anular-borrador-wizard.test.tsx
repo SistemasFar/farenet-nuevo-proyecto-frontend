@@ -72,7 +72,7 @@ describe('Anular borrador desde el formulario', () => {
   it('un certificado con nota de crédito total abierto por su dirección solo muestra el mensaje', async () => {
     mocks.borrador.mockResolvedValue(borrador({ estado: 'ANULADO', numeroCertificado: 'DG-41-000077', pasoActual: 'PREVISUALIZACION', notaCreditoTotal: { id: 5, numero: 'BC01-00000033', demo: false } }));
     const caja = await abrir();
-    expect(caja.querySelector('[role="alert"] p')?.textContent).toBe('El certificado DG-41-000077 tiene una nota de crédito autorizada N.º BC01-00000033.');
+    expect(caja.querySelector('[role="alert"] p')?.textContent).toBe('Certificado DG-41-000077 invalidado por nota de crédito BC01-00000033.');
     expect(caja.querySelector('.faregas-certificate-wizard')).toBeNull();
     expect(mocks.preview).not.toHaveBeenCalled();
   });

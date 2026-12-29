@@ -329,6 +329,9 @@ export const faregasSolicitudesOperacionApi = {
   }): Promise<{ data: SolicitudOperacion }> => faregasFetch(`/solicitudes-operacion/${id}/ejecutar-anulacion-venta`, {
     method: 'POST', body: JSON.stringify(payload),
   }),
+  ejecutarInvalidacionCertificado: async (id: number, payload: { version: number; justificacion?: string }): Promise<{ data: SolicitudOperacion }> => (
+    faregasFetch(`/solicitudes-operacion/${id}/ejecutar-invalidacion-certificado`, { method: 'POST', body: JSON.stringify(payload) })
+  ),
   ejecutarAnulacionTotal: async (
     id: number,
     payload: {

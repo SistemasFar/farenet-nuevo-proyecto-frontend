@@ -52,7 +52,7 @@ describe('FAREGAS — Modalidad CORTESÍA para todos los certificados', () => {
     expect(res.formaPago).toBe('CORTESÍA');
   });
 
-  it('6. construirHojasDocumentosEmitidosExtendido: Hoja Datos muestra TIPO=CORTESÍA, FORMA=CORTESÍA, MONTO=0', () => {
+  it('6. construirHojasDocumentosEmitidosExtendido: Hoja Datos muestra TIPO=CORTESÍA, FORMA=CORTESÍA, MONTO=S/ 0.00', () => {
     const dataMock: any = {
       cabeceras: [
         {
@@ -83,7 +83,7 @@ describe('FAREGAS — Modalidad CORTESÍA para todos los certificados', () => {
     const fila = hojaDatos!.rows[0];
     expect(fila.tipoPago).toBe('CORTESÍA');
     expect(fila.formaPago).toBe('CORTESÍA');
-    expect(fila.montoPago).toBe(0);
+    expect(fila.montoPago).toBe('S/ 0.00');
   });
 
   it('7. construirHojasReporteFinanciero: Hoja Consolidado_Datos muestra Tipo/Forma CORTESÍA, pagado=0, saldo=0 e importeConsiderado=0', () => {
@@ -170,7 +170,7 @@ describe('FAREGAS — Modalidad CORTESÍA para todos los certificados', () => {
     const filaOp = hojaConsolidado!.rows[0];
     expect(filaOp.tipoPago).toBe('CORTESÍA');
     expect(filaOp.formaPago).toBe('CORTESÍA');
-    expect(filaOp.importePagado).toBe(0);
+    expect(filaOp.importePagado).toBe('S/ 0.00');
     expect(filaOp.saldoPendiente).toBe(0);
     expect(filaOp.importeConsiderado).toBe(0);
     expect(filaOp.cortesiaDescuento).toBe('CORTESÍA');
