@@ -13,6 +13,7 @@ import { DuplicadoCertificadoModal } from './DuplicadoCertificadoModal';
 import { SolicitudOperacionModal } from './SolicitudOperacionModal';
 import { NotaCreditoModal } from './NotaCreditoModal';
 import { SolicitudNotaCreditoModal } from './SolicitudNotaCreditoModal';
+import { mensajeNotaCreditoTotal } from '../../utils/nota-credito-certificado';
 import { estadoCertificadoPanel, estadoComprobantePanel } from '../../utils/documentos-electronicos';
 import { fechaFiscalEsAnteriorALima, fechaFiscalEsHoyLima, milisegundosHastaMedianocheLima, obtenerFechaHoyLima, parsearFechaFiscal } from '../../utils/fecha-fiscal-dia';
 import { nombreUsuario } from '../../utils/nombres-usuario';
@@ -119,6 +120,12 @@ export interface BorradorPanel {
   estadoNotaCredito?: string | null;
   nroNotaCredito?: string | null;
   notaCreditoPdfDisponible?: boolean | null;
+  /** Alcance de la última nota de crédito. */
+  tipoNotaCredito?: 'TOTAL' | 'PARCIAL' | 'CORRECCION' | null;
+  /** Nota de crédito total autorizada: el certificado original ya no se entrega. */
+  notaCreditoTotalId?: number | null;
+  nroNotaCreditoTotal?: string | null;
+  notaCreditoTotalDemo?: boolean | null;
 }
 
 const normalizarTexto = (valor?: string | null): string => {
@@ -276,7 +283,9 @@ export const etiquetaEstadoNotaCredito = (estado?: string | null): string => {
   switch (String(estado || '').trim().toUpperCase()) {
     case 'PENDIENTE': return 'Nota de Crédito Pendiente';
     case 'PENDIENTE_SUNAT': return 'Nota de Crédito Pendiente SUNAT';
-    case 'ACEPTADA': return 'Nota de Crédito Aceptada';
+    case 'ACEPTADO':
+    case 'ACEPTADA': return 'Nota de Crédito Autorizada';
+    case 'RECHAZADO':
     case 'RECHAZADA': return 'Nota de Crédito Rechazada';
     case 'ERROR': return 'Nota de Crédito Error';
     case 'INCERTA': return 'Nota de Crédito Estado Incierto';
@@ -284,10 +293,18 @@ export const etiquetaEstadoNotaCredito = (estado?: string | null): string => {
   }
 };
 
+/** Estado y alcance de la última nota. En DEMO no hay aceptación de SUNAT: la nota total ya generada figura como autorizada (DEMO). */
+export const etiquetaNotaCreditoPanel = (item: BorradorPanel): string => {
+  const demo = Boolean(item.notaCreditoTotalId && item.notaCreditoTotalDemo && item.notaCreditoTotalId === item.notaCreditoId);
+  const etiqueta = demo ? 'Nota de Crédito Autorizada (DEMO)' : etiquetaEstadoNotaCredito(item.estadoNotaCredito);
+  const alcance = item.tipoNotaCredito && { TOTAL: 'total', PARCIAL: 'parcial', CORRECCION: 'corrección de datos' }[item.tipoNotaCredito];
+  return alcance ? `${etiqueta} · ${alcance}` : etiqueta;
+};
+
 export const claseEstadoNotaCredito = (estado?: string | null): string => {
   const estadoUpper = String(estado || '').trim().toUpperCase();
-  if (estadoUpper === 'ACEPTADA') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (estadoUpper === 'RECHAZADA' || estadoUpper === 'ERROR') return 'bg-red-50 text-red-700 border-red-200';
+  if (estadoUpper === 'ACEPTADA' || estadoUpper === 'ACEPTADO') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  if (estadoUpper === 'RECHAZADA' || estadoUpper === 'RECHAZADO' || estadoUpper === 'ERROR') return 'bg-red-50 text-red-700 border-red-200';
   if (estadoUpper === 'PENDIENTE' || estadoUpper === 'PENDIENTE_SUNAT' || estadoUpper === 'INCERTA') return 'bg-amber-50 text-amber-700 border-amber-200';
   return 'bg-slate-50 text-slate-700 border-slate-200';
 };
@@ -669,6 +686,16 @@ export function InicioView() {
   const abrirCertificadoRelacionado = (destino: number) => navigate(`/faregas/certificados/${destino}/continuar?vista=consulta`);
 
   const abrirRegistro = (ins: BorradorPanel) => {
+    if (ins.notaCreditoTotalId && ins.nroNotaCreditoTotal) {
+      void Swal.fire({
+        icon: 'info',
+        title: 'Certificado no disponible',
+        text: mensajeNotaCreditoTotal(ins.numeroCertificado, { numero: ins.nroNotaCreditoTotal, demo: Boolean(ins.notaCreditoTotalDemo) }),
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#07358F',
+      });
+      return;
+    }
     setHoyLima(obtenerFechaHoyLima());
     const editable = ins.estado === 'BORRADOR' && !esAnulacionPendiente(ins) && !esAnulacionAceptada(ins);
     navigate(`/faregas/certificados/${ins.id}/continuar${editable ? '' : '?vista=consulta'}`);
@@ -992,7 +1019,7 @@ export function InicioView() {
                             ? <IconButton accion="solicitarNotaCredito" disabled title={motivoAccionFiscal} /> : <SinAccion />}
                         </div>
                         {solicitudActiva && !solicitudCompletada && <p className="fg-accion-nota">{etiquetaSolicitudOperacionPanel(ins)}</p>}
-                        {notaCreditoExiste(ins) && <p className="fg-accion-nota">{etiquetaEstadoNotaCredito(ins.estadoNotaCredito)}</p>}
+                        {notaCreditoExiste(ins) && <p className="fg-accion-nota">{etiquetaNotaCreditoPanel(ins)}</p>}
                       </td>
                     </tr>
                   );
@@ -1066,7 +1093,7 @@ export function InicioView() {
                     </div>
                     <BadgeEstado value={estadoCertificadoPanel(ins)} />
                     {notaCreditoExiste(ins) && (
-                      <BadgeEstado value={ins.estadoNotaCredito} />
+                      <BadgeEstado value={etiquetaNotaCreditoPanel(ins)} />
                     )}
                   </div>
 
@@ -1077,7 +1104,7 @@ export function InicioView() {
                   )}
                   {notaCreditoBloquea && (
                     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">
-                      Nota de Crédito {etiquetaEstadoNotaCredito(ins.estadoNotaCredito)} · operaciones fiscales bloqueadas.
+                      {etiquetaNotaCreditoPanel(ins)} · operaciones fiscales bloqueadas.
                     </div>
                   )}
                   

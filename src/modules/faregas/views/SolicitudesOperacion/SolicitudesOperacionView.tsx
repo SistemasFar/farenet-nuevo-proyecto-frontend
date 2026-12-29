@@ -20,8 +20,6 @@ import {
 import { abrirDocumentoElectronico } from '../../services/faregas-comprobante-visor.service';
 import { faregasRectificacionesApi } from '../../services/faregas-rectificaciones.api';
 import { DocumentosAsociadosEsquela } from '../../components/DocumentosAsociadosEsquela';
-import { tienePermisoRectificacion } from '../../utils/faregas-permisos-rectificacion';
-import { BuscarCertificadoRectificarModal } from './BuscarCertificadoRectificarModal';
 import { UserDisplayName } from '../../components/ui/UserDisplayName';
 import { nombreUsuario } from '../../utils/nombres-usuario';
 import { Button } from '../../components/ui/Button';
@@ -623,8 +621,6 @@ export function SolicitudesOperacionView() {
     || permisos.includes('FAREGAS_SOLICITUD_RECHAZAR');
   const [solicitudes, setSolicitudes] = useState<SolicitudOperacion[]>([]);
   const [seleccionada, setSeleccionada] = useState<SolicitudOperacion | null>(null);
-  const [buscandoCertificado, setBuscandoCertificado] = useState(false);
-  const puedeIniciarRectificacion = tienePermisoRectificacion(permisos, 'SOLICITAR') || tienePermisoRectificacion(permisos, 'DIRECTA');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
@@ -686,7 +682,6 @@ export function SolicitudesOperacionView() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><Link to="/faregas" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-blue-800"><ArrowLeft size={16} /> Volver a Inicio</Link><FaregasTitle className="text-slate-900">Solicitudes administrativas</FaregasTitle><p className="text-sm text-slate-500">Aprobación y ejecución controlada de anulaciones y rectificaciones. Cada operación conserva su aislamiento técnico y fiscal.</p></div>
           <div className="flex flex-wrap items-center gap-2">
-            {puedeIniciarRectificacion && <Button variante="destacado" icono={FilePenLine} onClick={() => setBuscandoCertificado(true)}>Solicitar rectificación de certificado</Button>}
             <Button variante="secundario" icono={RefreshCw} onClick={() => void cargar()}>Actualizar</Button>
           </div>
         </div>
@@ -715,8 +710,6 @@ export function SolicitudesOperacionView() {
           <div className="flex items-center justify-between border-t px-4 py-3 text-sm text-slate-600"><span>{total} solicitudes</span><div className="flex items-center gap-2"><button disabled={page <= 1} onClick={() => void cargar(page - 1)} className="rounded border p-2 disabled:opacity-40"><ChevronLeft size={16} /></button><span>Página {page} de {totalPages}</span><button disabled={page >= totalPages} onClick={() => void cargar(page + 1)} className="rounded border p-2 disabled:opacity-40"><ChevronRight size={16} /></button></div></div>
         </div>
       </div>
-      {buscandoCertificado && <BuscarCertificadoRectificarModal onCerrar={() => setBuscandoCertificado(false)}
-        onElegir={(id) => navigate(`/faregas/certificados/${id}/rectificar?desde=solicitudes`)} />}
       {seleccionada && <DetalleSolicitud solicitud={seleccionada} permisos={permisos} onCerrar={cerrarDetalle} onActualizada={(actualizada) => { setSeleccionada((actual) => actual?.id === actualizada.id ? actualizada : actual); setSolicitudes((actuales) => actuales.map((item) => item.id === actualizada.id ? actualizada : item)); }} />}
     </div>
   );

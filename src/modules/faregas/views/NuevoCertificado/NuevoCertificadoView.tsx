@@ -1,4 +1,7 @@
 import { AvisoCertificadoAnulado } from '../../components/AvisoCertificadoAnulado';
+import { AvisoNotaCredito } from '../../components/AvisoNotaCredito';
+import type { NotaCreditoTotal } from '../../utils/nota-credito-certificado';
+import { abrirPdfNotaCreditoNubefact } from '../../services/faregas-comprobante-visor.service';
 import { FaregasTitle } from '@/modules/faregas/components/FaregasTypography';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -550,6 +553,7 @@ function NuevoCertificadoWizard() {
   const [titulares, setTitulares] = useState<TitularState[]>([]);
   const [catalogoVerificaciones, setCatalogoVerificaciones] = useState<any>({});
   const [isEmitido, setIsEmitido] = useState(false);
+  const [notaCreditoTotal, setNotaCreditoTotal] = useState<NotaCreditoTotal | null>(null);
   const [datosAnulacion, setDatosAnulacion] = useState<{ fecha?: string | null; motivo?: string | null; usuario?: string | null }>({});
   const [reemplazos, setReemplazos] = useState<ReemplazoCertificado[]>([]);
   const [vehiculoOrigen, setVehiculoOrigen] = useState<'FARENET' | 'FAREGAS' | 'MIXTO' | 'BORRADOR' | 'MANUAL'>('MANUAL');
@@ -950,6 +954,7 @@ function NuevoCertificadoWizard() {
           setNumeroCertificadoOficial(res.data.numeroCertificado || res.data.numero_certificado || null);
           setIsEmitido(res.data.estado === 'EMITIDO');
           setDatosAnulacion({ fecha: res.data.fechaAnulacion, motivo: res.data.motivoAnulacion, usuario: res.data.usuarioAnulacion });
+          setNotaCreditoTotal(res.data.notaCreditoTotal || null);
           setReemplazos(res.data.reemplazos || []);
           if (res.data.tipo?.clave) {
             const categoriaRecuperada = normalizarCategoriaRecuperada(
@@ -3057,13 +3062,13 @@ function NuevoCertificadoWizard() {
 
   const puedeAnularBorrador = Boolean(certificadoId)
     && certificadoEstado === 'BORRADOR'
-    && currentStepIndex < indicePaso('FACTURACION');
+    && (currentStepIndex < indicePaso('FACTURACION') || (!modoEsquela && !retrocesoBloqueadoPorEmision));
 
   const anularBorrador = async () => {
     if (!certificadoId || !puedeAnularBorrador) return;
     const confirmacion = await Swal.fire({
       icon: 'warning',
-      title: '¿Deseas anular este certificado?',
+      title: '¿Deseas anular este borrador?',
       text: 'Esta acción conservará el registro pero ya no podrá continuarse.',
       showCancelButton: true,
       confirmButtonText: 'Anular borrador',
@@ -3077,10 +3082,10 @@ function NuevoCertificadoWizard() {
       await autosaveQueueRef.current.catch(() => undefined);
       await faregasCertificadosApi.anularBorrador(certificadoId);
       cerrarBorrador('ANULADO');
-      await Swal.fire('Borrador anulado', 'El certificado se conservó con estado ANULADO.', 'success');
       navigate('/faregas/inicio');
+      void Swal.fire({ icon: 'success', title: `Borrador N.º ${certificadoId} anulado correctamente`, confirmButtonColor: '#07358F' });
     } catch (e: any) {
-      await Swal.fire('No se pudo anular', mensajeErrorConEstadoHttp(e, 'No se pudo anular el certificado.'), 'error');
+      await Swal.fire('No se pudo anular', mensajeErrorConEstadoHttp(e, 'No se pudo anular el borrador.'), 'error');
     } finally {
       setIsSavingStep(false);
     }
@@ -3122,6 +3127,17 @@ function NuevoCertificadoWizard() {
           </button>
         </div>
       </div>
+    );
+  }
+
+  if (notaCreditoTotal && certificadoId) {
+    return (
+      <AvisoNotaCredito
+        numero={numeroCertificadoOficial}
+        nota={notaCreditoTotal}
+        onVerNota={() => void abrirPdfNotaCreditoNubefact(certificadoId, notaCreditoTotal.id)}
+        onVolver={() => navigate('/faregas/inicio')}
+      />
     );
   }
 
