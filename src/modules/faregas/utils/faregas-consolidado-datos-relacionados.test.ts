@@ -9,7 +9,9 @@ import {
 const ENCABEZADOS = [
   'Ejecutivo (FT ,BV)', 'Marca Vehículo (BV ,FT)', 'Modelo Vehículo (FT ,BV)', 'Motor Vehículo (FT ,BV)',
   'Numero Certificado (BV ,NC ,ND ,FT)', 'Placa (FT ,BV)',
-  'Referencia de pago (ND ,BV ,FT ,NC)', 'Teléfono (ND ,FT ,BV ,NC)', 'Tipo Vehículo (BV ,FT)'
+  'Referencia de pago (ND ,BV ,FT ,NC)', 'Teléfono (ND ,FT ,BV ,NC)', 'Tipo Vehículo (BV ,FT)',
+  // Venta de hojas: siempre después de las nueve anteriores.
+  'Tipo de hoja', 'Taller vendedor', 'Correlativo inicial', 'Correlativo final'
 ];
 const vehiculo = { vehiculo_placa: 'ABC123', vehiculo_marca: 'TOYOTA', vehiculo_modelo: 'YARIS', vehiculo_motor: '2NZ000777', vehiculo_tipo: 'M1' };
 const doc = (id: number, operacion_id: number, tipo: string, importe: number, extra = {}) => ({

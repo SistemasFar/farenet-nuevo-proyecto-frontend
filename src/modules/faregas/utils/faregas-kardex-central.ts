@@ -4,7 +4,7 @@ import type { ExcelCellValue, ExcelColumn, ExcelSheetDefinition } from './export
 
 /** Kardex de certificados del Almacén central: una hoja por tipo, con las columnas del control en Excel que ya se usaba. */
 const COLUMNAS: ExcelColumn[] = [
-  { key: 'fechaIngreso', header: 'Fecha', width: 26, format: 'text' }, { key: 'ingreso', header: 'Ingreso', width: 12 },
+  { key: 'fechaIngreso', header: 'Fecha', width: 30, format: 'text' }, { key: 'ingreso', header: 'Ingreso', width: 12 },
   { key: 'fecha', header: 'Fecha', width: 13, format: 'text' }, { key: 'desde', header: 'Del número', width: 13 }, { key: 'hasta', header: 'Al número', width: 13 },
   { key: 'cantidad', header: 'Cantidad', width: 11 }, { key: 'tipo', header: 'Tipo', width: 20 }, { key: 'descripcion', header: 'Descripción', width: 26 },
   { key: 'observacion', header: 'Observación', width: 44 },
@@ -16,8 +16,10 @@ const sumar = (filas: Fila[], clave: string) => filas.reduce((total, fila) => to
 
 export const hojasKardexCentral = (series: SerieCentral[], movimientos: MovimientoCentral[]): ExcelSheetDefinition[] => series.map((serie) => {
   const propios = movimientos.filter((m) => m.serie === serie.serie && m.recurso === 'CORRELATIVO').sort((a, b) => a.id - b.id);
-  const ingresos: Fila[] = propios.filter((m) => m.tipo === 'RECEPCION' && !m.anulado)
-    .map((m) => ({ fechaIngreso: fecha(m.registradoEn), ingreso: m.entrada }));
+  // Un reinicio de ciclo retira lo que quedaba: resta de los ingresos con su propio nombre, no como rectificación.
+  const ingresos: Fila[] = propios.filter((m) => (m.tipo === 'RECEPCION' && !m.anulado) || m.tipo === 'REINICIO')
+    .map((m) => (m.tipo === 'REINICIO' ? { fechaIngreso: `Reinicio de ciclo ${fecha(m.registradoEn)}`, ingreso: m.entrada - m.salida }
+      : { fechaIngreso: fecha(m.registradoEn), ingreso: m.entrada }));
   const despachos: Fila[] = propios.filter((m) => m.tipo === 'DISTRIBUCION' || m.tipo === 'DEVOLUCION').map((m) => ({
     fecha: fecha(m.registradoEn), desde: m.numeroDesde, hasta: m.numeroHasta, cantidad: m.salida - m.entrada,
     tipo: m.tipo === 'DISTRIBUCION' ? 'Distribución a sede' : 'Devolución de sede', descripcion: m.destino,

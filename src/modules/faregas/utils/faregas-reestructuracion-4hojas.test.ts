@@ -3,22 +3,23 @@ import fixtureData from './__fixtures__/data_11nov.json';
 import { construirHojasUnificadas, resolverUnidadMedidaSunatLine } from './faregas-documentos-emitidos-extendido';
 import { crearExcelVariasHojasBytes } from './exportar-excel';
 
-describe('FAREGAS — Estructura definitiva de 5 hojas del reporte financiero extendido', () => {
+describe('FAREGAS — Estructura definitiva de 6 hojas del reporte financiero extendido', () => {
   const { extendido, consolidado } = fixtureData as any;
   const unificadas = construirHojasUnificadas(extendido, consolidado, '2026-11-11', '2026-11-11');
   const nombresHojas = unificadas.map((h) => h.name);
 
-  it('1. El archivo XLSX exportado contiene exactamente 5 hojas', () => {
-    expect(unificadas).toHaveLength(5);
+  it('1. El archivo XLSX exportado contiene exactamente 6 hojas', () => {
+    expect(unificadas).toHaveLength(6);
   });
 
-  it('2. Los nombres y orden de las 5 hojas son exactamente: Datos, Líneas de productos, Consolidado_Datos, Anulados, Notas de credito', () => {
+  it('2. Los nombres y orden de las 6 hojas son exactamente: Datos, Líneas de productos, Consolidado_Datos, Anulados, Notas de credito, Ventas de inventario', () => {
     expect(nombresHojas).toEqual([
       'Datos',
       'Líneas de productos',
       'Consolidado_Datos',
       'Anulados',
-      'Notas de credito'
+      'Notas de credito',
+      'Ventas de inventario'
     ]);
   });
 
@@ -52,9 +53,9 @@ describe('FAREGAS — Estructura definitiva de 5 hojas del reporte financiero ex
     expect(resolverUnidadMedidaSunatLine({ tipo_producto: 'PRODUCTO', producto: 'PORTA CHIP' })).toBe('NIU');
   });
 
-  it('5. En Líneas de productos se eliminaron las 4 columnas de IDs y quedan 15 columnas', () => {
+  it('5. En Líneas de productos se eliminaron las 4 columnas de IDs y quedan 15 columnas, más 4 de venta de hojas', () => {
     const hojaLineas = unificadas.find((h) => h.name === 'Líneas de productos')!;
-    expect(hojaLineas.columns).toHaveLength(15);
+    expect(hojaLineas.columns).toHaveLength(15 + 4);
     const colKeys = hojaLineas.columns.map((c) => c.key);
     expect(colKeys).not.toContain('documentIds');
     expect(colKeys).not.toContain('idDetalle');

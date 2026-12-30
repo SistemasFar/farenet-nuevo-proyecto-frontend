@@ -20,7 +20,7 @@ const azul = '#07358f';
 const naranja = '#b64a15';
 const verde = '#0f766e';
 const violeta = '#674795';
-const coloresTipo: Record<string, string> = { certificados: azul, duplicados: naranja, hojas: verde, productos: violeta };
+const coloresTipo: Record<string, string> = { certificados: azul, duplicados: naranja, hojas_gnv: verde, hojas_glp: '#0E9AA7', hojas_conformidad: '#D9A400', hojas: '#6B7A8F', productos: violeta };
 const explicacion = {
   neto: 'Importe vendido con comprobantes emitidos, después de descuentos y ajustes. No incluye borradores ni ventas sin comprobante.',
   comprobantes: 'Cantidad de facturas y boletas emitidas durante el período. Cada comprobante se cuenta una sola vez.',
@@ -242,7 +242,9 @@ function Detalle({ datos }: { datos: VentasEmitidasDashboard }) {
     </Seccion>
     <Seccion titulo="Detalle por tipo de venta" texto={explicacion.detalleTipos}>
       <Tabla columnas={['Tipo', 'Cantidad', 'Venta neta', 'Participación']}
-        filas={datos.tipos.map(tipo => ({ id: tipo.id, valores: [tipo.tipo, cantidad.format(tipo.cantidad), moneda.format(tipo.neto), porcentaje(tipo.participacion)] }))} />
+        filas={datos.tipos.map(tipo => ({ id: tipo.id, valores: [tipo.tipo, cantidad.format(tipo.cantidad), moneda.format(tipo.neto), porcentaje(tipo.participacion)] }))}
+        total={['Total general', '', moneda.format(t.neto), t.neto ? porcentaje(100) : porcentaje(0)]} />
+      {datos.inventario && <p className="mt-3 text-sm font-semibold text-slate-700">Total de ventas de inventario (chips y hojas): {cantidad.format(datos.inventario.cantidad)} unidades · {moneda.format(datos.inventario.neto)}</p>}
       {t.ajustes > 0 && <p className="mt-3 text-xs text-slate-600">NC y anulaciones ya descontadas de la venta neta · {moneda.format(t.ajustes)}</p>}
     </Seccion>
   </div>;

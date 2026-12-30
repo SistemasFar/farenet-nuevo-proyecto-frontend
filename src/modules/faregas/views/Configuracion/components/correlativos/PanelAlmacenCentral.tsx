@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import Swal from 'sweetalert2';
-import { FileSpreadsheet, Plus } from 'lucide-react';
-import { faregasCorrelativosSedeApi as api, LIMITE_EXPORTACION, type MovimientoCentral, type SerieCentral } from '../../../../services/faregas-correlativos-sede.api';
+import { FileSpreadsheet, Plus, RotateCcw } from 'lucide-react';
+import { faregasCorrelativosSedeApi as api, LIMITE_EXPORTACION, type MovimientoCentral, type ResultadoReinicio, type SerieCentral } from '../../../../services/faregas-correlativos-sede.api';
 import { Etiqueta, FiltroFechas, Modal, Paginador, Tabla } from './comun';
 import { ModalMovimientoCentral } from './ModalMovimientoCentral';
+import { ModalReinicio } from './ModalReinicio';
 import { CeldaRecurso, ModalOperacion } from './operaciones';
 import { botonPrimario, campo, CLAVES, deRecurso, fechaHora, mensajeError, nombreSerie, numerosDe, pedirMotivo, rango, RECURSOS, useConsulta, useFiltros, type PanelProps } from './utilidades';
 import { Button } from '../../../../components/ui/Button';
@@ -12,8 +13,9 @@ import { hojasKardexCentral } from '../../../../utils/faregas-kardex-central';
 import { IconButton } from '../../../../components/ui/IconButton';
 import { UserDisplayName } from '../../../../components/ui/UserDisplayName';
 import { FilterBar } from '../../../../components/ui/FilterBar';
+import { StatusBadge } from '../../../../components/ui/StatusBadge';
 
-const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Ingreso de proveedor', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de ingreso', DEVOLUCION: 'Devolución de una sede', RECTIFICACION: 'Rectificación de correlativos' };
+const MOVIMIENTOS: Record<MovimientoCentral['tipo'], string> = { RECEPCION: 'Ingreso de proveedor', DISTRIBUCION: 'Distribución a sede', ANULACION: 'Anulación de ingreso', DEVOLUCION: 'Devolución de una sede', RECTIFICACION: 'Rectificación de correlativos', REINICIO: 'Reinicio de ciclo' };
 const recorrido = (m: MovimientoCentral) => (m.tipo === 'RECEPCION' ? 'Proveedor → Almacén central' : m.tipo === 'DISTRIBUCION' ? `Almacén central → ${m.destino}`
   : m.tipo === 'DEVOLUCION' ? `${m.destino} → Almacén central` : 'Almacén central');
 
@@ -38,6 +40,32 @@ function ModalDistribucion({ serie, onCerrar }: { serie: SerieCentral; onCerrar:
   );
 }
 
+/** Ciclos de numeración por código DG y reinicios hechos. Los ciclos cerrados conservan sus certificados. */
+function CiclosNumeracion({ version }: { version: number }) {
+  const { datos, error, cargando } = useConsulta(api.ciclos, version);
+  return (
+    <section className="space-y-3" aria-label="Ciclos de numeración">
+      <h3 className="font-semibold">Ciclos de numeración</h3>
+      <Tabla columnas={['Tipo de correlativo', 'Ciclo', 'Estado', 'Certificados', 'Abierto', 'Cerrado', 'Motivo del cierre']} cargando={cargando} error={error} vacio="No hay ciclos registrados." filas={datos?.ciclos.length || 0}>
+        {datos?.ciclos.map((c) => {
+          // El reinicio que cerró este ciclo es el que abrió el siguiente.
+          const siguiente = datos.ciclos.find((x) => x.serie === c.serie && x.numero === c.numero + 1);
+          const cierre = siguiente && datos.reinicios.find((r) => r.id === siguiente.reinicioId);
+          return (
+            <tr key={`${c.serie}-${c.numero}`} className="border-b border-slate-100">
+              <td className="p-3 font-bold">{nombreSerie(c.serie)}</td><td className="p-3">{c.numero}</td>
+              <td className="p-3"><StatusBadge tono={c.estado === 'ACTIVO' ? 'exito' : 'neutro'}>{c.estado === 'ACTIVO' ? 'Vigente' : 'Cerrado'}</StatusBadge></td>
+              <td className="p-3">{c.certificados}</td><td className="whitespace-nowrap p-3 text-xs">{fechaHora(c.abiertoEn)}</td>
+              <td className="p-3 text-xs">{c.cerradoEn ? <>{fechaHora(c.cerradoEn)}<span className="block"><UserDisplayName usuario={c.cerradoPor || ''} /></span></> : '-'}</td>
+              <td className="max-w-64 p-3 text-xs">{cierre?.motivo || '-'}</td>
+            </tr>
+          );
+        })}
+      </Tabla>
+    </section>
+  );
+}
+
 /**
  * Almacén central de correlativos, hojas y stickers. No es una sede: lo que está aquí no sirve para emitir hasta que una sede
  * lo recibe. Aquí solo se registran los ingresos del proveedor; la distribución se hace desde Almacén / Recepción por sede.
@@ -45,6 +73,7 @@ function ModalDistribucion({ serie, onCerrar }: { serie: SerieCentral; onCerrar:
 export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps) {
   const { filtros, cambiar } = useFiltros();
   const [ingreso, setIngreso] = useState(false);
+  const [reinicio, setReinicio] = useState(false);
   const [descargando, setDescargando] = useState(false);
   const [detalle, setDetalle] = useState<SerieCentral | null>(null);
   const [operacion, setOperacion] = useState<MovimientoCentral[] | null>(null);
@@ -63,6 +92,12 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
     } catch (error) {
       await Swal.fire('No se pudo anular', mensajeError(error), 'error');
     }
+  };
+
+  const reiniciado = (r: ResultadoReinicio) => {
+    setReinicio(false);
+    refrescar();
+    void Swal.fire({ icon: 'success', title: r.series.length === 1 ? `Ciclo DG-${r.series[0]} reiniciado correctamente` : 'Ciclos reiniciados correctamente', confirmButtonColor: '#07358F' });
   };
 
   const descargarKardex = async () => {
@@ -91,6 +126,7 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
           <Button variante="excel" icono={FileSpreadsheet} onClick={() => { void descargarKardex(); }} disabled={descargando || !series.length}>
             {descargando ? 'Preparando…' : 'Descargar Kardex'}
           </Button>
+          {catalogo.ciclos?.reiniciar && <Button variante="destacado" icono={RotateCcw} onClick={() => setReinicio(true)}>Reiniciar correlativos</Button>}
           {permisos?.recibir && <button type="button" onClick={() => setIngreso(true)} className={botonPrimario}><Plus size={16} /> Registrar ingreso</button>}
         </div>
       </div>
@@ -159,6 +195,8 @@ export function PanelAlmacenCentral({ catalogo, version, refrescar }: PanelProps
         </Tabla>
         {historial.datos && <Paginador pagina={historial.datos.pagina} limite={historial.datos.limite} total={historial.datos.total} onChange={(pagina) => cambiar({ pagina })} />}
       </section>
+      {catalogo.ciclos?.instalado && <CiclosNumeracion version={version} />}
+      {reinicio && <ModalReinicio onCerrar={() => setReinicio(false)} onListo={reiniciado} />}
       {ingreso && <ModalMovimientoCentral accion="recibir" catalogo={catalogo} series={series} onCerrar={() => setIngreso(false)} onListo={() => { setIngreso(false); refrescar(); }} />}
       {detalle && <ModalDistribucion serie={detalle} onCerrar={() => setDetalle(null)} />}
       {operacion && <ModalOperacion titulo={`${MOVIMIENTOS[operacion[0].tipo]} ${nombreSerie(operacion[0].serie)}`} movimientos={operacion} onCerrar={() => setOperacion(null)} />}

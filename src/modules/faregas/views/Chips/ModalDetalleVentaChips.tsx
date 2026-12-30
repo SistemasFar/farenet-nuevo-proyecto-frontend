@@ -2,9 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, FileText, Loader2, RefreshCw, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { faregasChipsApi, type DetalleVentaChip } from '../../services/faregas-chips.api';
-import { abrirDocumentoElectronico } from '../../services/faregas-comprobante-visor.service';
+import { abrirDocumentoElectronico, abrirPdfComercialVenta } from '../../services/faregas-comprobante-visor.service';
 import { esComprobanteReintentable } from './facturacionReintento';
 import { mostrarFechaLima } from '../../utils/fecha-fiscal-dia';
+import { ESTADOS_VENTA_HOJAS, rangoHojas } from '../../utils/hojas-venta';
+import { faregasHojasApi } from '../../services/faregas-hojas.api';
+import { Alert } from '../../components/ui/Alert';
+import { confirmarConMotivo } from '../../components/ui/confirmar';
+import type { MainLayoutContext } from '../Dashboard/MainLayout';
+import { useOutletContext } from 'react-router-dom';
 
 const money = (value: number | null | undefined) => `S/ ${Number(value || 0).toFixed(2)}`;
 
@@ -17,9 +23,12 @@ const estadoClass = (estado: string | null | undefined) => {
 
 export function ModalDetalleVentaChips({
   operacionId,
-  onClose
+  onClose,
+  onCambio,
+  puedeVender = false
 }: {
   operacionId: number;
+  onCambio?: () => void;
   onClose: () => void;
   onAnular?: (operacionId: number, nroComprobante: string | null) => Promise<boolean>;
   puedeVender?: boolean;
@@ -30,6 +39,8 @@ export function ModalDetalleVentaChips({
   const [error, setError] = useState('');
   const [reintentandoFacturacion, setReintentandoFacturacion] = useState(false);
   const [errorReintento, setErrorReintento] = useState('');
+  const [resolviendo, setResolviendo] = useState(false);
+  const puedeAdministrarHojas = (useOutletContext<MainLayoutContext>()?.permisos || []).includes('FAREGAS_HOJAS_ADMINISTRAR');
 
   const cargar = useCallback(async () => {
     try {
@@ -45,6 +56,27 @@ export function ModalDetalleVentaChips({
   }, [operacionId]);
 
   useEffect(() => { void cargar(); }, [cargar]);
+
+  const resolverHojas = async (accion: 'cancelar' | 'DEVUELTAS' | 'NO_DEVUELTAS') => {
+    const cantidad = detalle?.hojas?.cantidad ?? 0;
+    const motivo = await confirmarConMotivo(accion === 'cancelar'
+      ? { titulo: 'Cancelar venta', texto: `La venta no tiene comprobante emitido. Se liberan las ${cantidad} hojas reservadas.`, boton: 'Cancelar venta', peligro: true }
+      : accion === 'DEVUELTAS'
+        ? { titulo: 'Hojas devueltas', texto: `Confirma que recibiste las ${cantidad} hojas en buen estado. Vuelven al stock disponible.`, boton: 'Devolver al stock' }
+        : { titulo: 'Hojas no devueltas', texto: `Las ${cantidad} hojas no vuelven al stock y sus números no podrán venderse otra vez.`, boton: 'Registrar', peligro: true });
+    if (!motivo) return;
+    setResolviendo(true);
+    try {
+      const { message } = accion === 'cancelar' ? await faregasHojasApi.cancelarVenta(operacionId, motivo) : await faregasHojasApi.resolverDevolucion(operacionId, accion, motivo);
+      await cargar();
+      onCambio?.();
+      await Swal.fire({ icon: 'success', title: message, confirmButtonColor: '#07358F' });
+    } catch (e: unknown) {
+      await Swal.fire('No se pudo registrar', e instanceof Error ? e.message : 'Vuelve a intentarlo.', 'error');
+    } finally {
+      setResolviendo(false);
+    }
+  };
 
   /**
    * Reintenta la emisión del comprobante ya reservado de esta venta.
@@ -122,12 +154,34 @@ export function ModalDetalleVentaChips({
 
               <section>
                 <h3 className="border-b border-slate-200 pb-2 text-sm font-bold text-slate-700">2. Productos vendidos</h3>
+                {detalle.hojas && (
+                  <div className="mt-3 space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-sm">
+                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      <div><dt className="text-xs text-slate-500">Producto</dt><dd className="font-bold">{detalle.hojas.nombre}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Correlativos</dt><dd className="font-mono font-bold text-fg-azul">{rangoHojas(detalle.hojas.desde, detalle.hojas.hasta)}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Cantidad</dt><dd className="font-bold">{detalle.hojas.cantidad}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Taller vendedor</dt><dd className="font-bold">{detalle.hojas.taller.nombre}{detalle.hojas.taller.ruc && <span className="block text-xs font-normal">RUC {detalle.hojas.taller.ruc}</span>}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Punto de venta</dt><dd className="font-bold">{detalle.hojas.puntoVenta.nombre}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Situación de las hojas</dt><dd className="font-bold">{ESTADOS_VENTA_HOJAS[detalle.hojas.estado]}</dd></div>
+                    </dl>
+                    {detalle.hojas.estado === 'PENDIENTE_DEVOLUCION' && <>
+                      <Alert tipo="aviso">El comprobante se anuló. Las hojas no volvieron al stock: falta verificar si el cliente las devolvió.</Alert>
+                      {puedeAdministrarHojas && <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={resolviendo} onClick={() => void resolverHojas('DEVUELTAS')} className="rounded-lg bg-fg-azul px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Hojas devueltas</button>
+                        <button type="button" disabled={resolviendo} onClick={() => void resolverHojas('NO_DEVUELTAS')} className="rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">No devueltas</button>
+                      </div>}
+                    </>}
+                    {detalle.hojas.estado === 'RESERVADA' && puedeVender && !detalle.facturacion?.enlacePdf && (
+                      <button type="button" disabled={resolviendo} onClick={() => void resolverHojas('cancelar')} className="rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Cancelar venta y liberar hojas</button>
+                    )}
+                  </div>
+                )}
                 <div className="mt-3 space-y-3">
                   {detalle.detalles.map((item) => (
                     <div key={item.id} className="rounded-xl border border-slate-200 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="font-mono text-sm font-black text-fg-azul">{item.chip?.numero || 'CHIP NO DISPONIBLE'}</p>
+                          <p className="font-mono text-sm font-black text-fg-azul">{item.chip?.numero || (detalle.hojas ? detalle.hojas.nombre : 'CHIP NO DISPONIBLE')}</p>
                           <p className="text-sm text-slate-600">{item.descripcion || 'Sin descripción'}</p>
                         </div>
                         {item.chip && <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${estadoClass(item.chip.estado)}`}>{item.chip.estado}</span>}
@@ -136,7 +190,7 @@ export function ModalDetalleVentaChips({
                         <div><span className="block text-slate-400">Tipo de producto</span><b>{item.descripcion || item.tipoItem || '—'}</b></div>
                         <div><span className="block text-slate-400">Precio aplicado</span><b>{money(item.precioUnitario)}</b></div>
                         <div><span className="block text-slate-400">Cantidad</span><b>{item.cantidad}</b></div>
-                        <div><span className="block text-slate-400">Sede</span><b>{item.chip?.sedeNombre || detalle.plantaKey}</b></div>
+                        <div><span className="block text-slate-400">Sede</span><b>{item.chip?.sedeNombre || detalle.hojas?.puntoVenta?.nombre || detalle.plantaKey}</b></div>
                         <div><span className="block text-slate-400">Unidad</span><b>{item.unidad || '—'}</b></div>
                         <div><span className="block text-slate-400">Base histórica</span><b>{money(item.baseImponible)}</b></div>
                         <div><span className="block text-slate-400">IGV histórico</span><b>{money(item.igv)}</b></div>
@@ -226,6 +280,7 @@ export function ModalDetalleVentaChips({
 
         {!loading && !error && detalle && (
           <div className="fg-modal-pie">
+            {detalle.facturacion?.nroComprobante && <button type="button" onClick={() => void abrirPdfComercialVenta(operacionId)} className="fg-boton-dorado inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold"><FileText className="h-4 w-4" /> PDF comercial FAREGAS</button>}
             {detalle.facturacion?.enlacePdf && <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', detalle.facturacion!.id, 'pdf')} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-fg-azul hover:bg-blue-100"><FileText className="h-4 w-4" /> Ver comprobante</button>}
             <button type="button" onClick={onClose} className="rounded-lg bg-fg-azul px-4 py-2 text-xs font-bold text-white">Cerrar</button>
           </div>

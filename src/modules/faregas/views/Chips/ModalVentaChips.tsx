@@ -6,7 +6,10 @@ import type { ProductoInventariable, ValidacionVentaDirectaResponse, VentaDirect
 import { BotonConsultaDocumento, type DatosDocumento } from '../../components/BotonConsultaDocumento';
 import { ChipScannerInput } from './ChipScannerInput';
 import { parseChipScan } from './chips-ingreso-masivo';
-import { abrirDocumentoElectronico } from '../../services/faregas-comprobante-visor.service';
+import { abrirDocumentoElectronico, abrirPdfComercialVenta } from '../../services/faregas-comprobante-visor.service';
+import { faregasHojasApi, type CatalogoHojas, type ClaveHoja, type ValidacionHojas } from '../../services/faregas-hojas.api';
+import { VentaHojasCampos, type SeleccionHojas } from './VentaHojasCampos';
+import { evaluarRangoHojas } from '../../utils/hojas-venta';
 import { esComprobanteReintentable } from './facturacionReintento';
 import { PagoStep } from '../NuevoCertificado/components/NuevoCertificado/PagoStep';
 import { actualizarVencimientosCuotas } from '../components/GestorCuotasCredito';
@@ -73,6 +76,11 @@ export function ModalVentaChips({
   const [productos, setProductos] = useState<ProductoInventariable[]>([]);
   const [productoInventariableId, setProductoInventariableId] = useState<number | ''>('');
   const [cantidad, setCantidad] = useState('1');
+  // Tercer modo de venta: hojas con correlativo. Solo aparece cuando la sede activa está habilitada para venderlas.
+  const [catalogoHojas, setCatalogoHojas] = useState<CatalogoHojas | null>(null);
+  const [claveHoja, setClaveHoja] = useState<ClaveHoja | ''>('');
+  const [seleccionHojas, setSeleccionHojas] = useState<SeleccionHojas>({ tallerId: '', puntoVentaId: '', desde: '', hasta: '' });
+  const [resultadoHojas, setResultadoHojas] = useState<ValidacionHojas | null>(null);
   const [tipoComprobante, setTipoComprobante] = useState('BOLETA');
   const [tipoDocumentoCliente, setTipoDocumentoCliente] = useState('DNI');
   const [nroDocumento, setNroDocumento] = useState('');
@@ -114,7 +122,10 @@ export function ModalVentaChips({
 
   const parsed = parseChipScan(scan);
   const productoSeleccionado = productos.find((producto) => producto.id === Number(productoInventariableId));
-  const esCantidad = esProductoCantidad(productoSeleccionado);
+  const esHojas = claveHoja !== '';
+  const tipoHoja = catalogoHojas?.tipos.find((tipo) => tipo.clave === claveHoja);
+  const cantidadHojas = evaluarRangoHojas(seleccionHojas.desde, seleccionHojas.hasta).cantidad;
+  const esCantidad = !esHojas && esProductoCantidad(productoSeleccionado);
   const configuracionSedeProducto = productoSeleccionado?.sedes[0];
   const precioUnitarioCantidad = Number(configuracionSedeProducto?.precioVenta ?? configuracionSedeProducto?.precio ?? 0);
   const cantidadNumerica = Number(cantidad);
@@ -122,9 +133,11 @@ export function ModalVentaChips({
     ? Math.round(precioUnitarioCantidad * cantidadNumerica * 100) / 100
     : 0;
   const chipsValidados = resultadoValidacion?.items.filter((item) => item.validoParaVenta) ?? [];
-  const itemsSpotProducto = resultadoValidacion?.items || [];
+  const itemsSpotProducto = esHojas
+    ? (resultadoHojas ? [{ productoFacturacionId: null, spotSujeto: resultadoHojas.spotSujeto, spotCodigo: resultadoHojas.spotCodigo, spotPorcentaje: resultadoHojas.spotPorcentaje }] : [])
+    : resultadoValidacion?.items || [];
   const primeraClasificacionSpot = itemsSpotProducto[0];
-  const totalMonto = resultadoValidacion?.totalEstimado ?? (esCantidad ? subtotalCantidadEstimado : 0);
+  const totalMonto = esHojas ? resultadoHojas?.total ?? 0 : resultadoValidacion?.totalEstimado ?? (esCantidad ? subtotalCantidadEstimado : 0);
   const spotProductoUniforme = itemsSpotProducto.length > 0 && itemsSpotProducto.every((item) =>
     item.spotSujeto === primeraClasificacionSpot?.spotSujeto
     && item.spotCodigo === primeraClasificacionSpot?.spotCodigo
@@ -145,10 +158,10 @@ export function ModalVentaChips({
   });
   const spotError = tipoComprobante === 'FACTURA'
     && evaluacionSpotProducto.requiereRevision
-    ? `El producto fiscal #${primeraClasificacionSpot?.productoFacturacionId ?? 'sin vínculo'} tiene la clasificación SPOT pendiente, incompleta o inconsistente. Revise ese registro en Configuración → Productos antes de confirmar.`
+    ? `El producto fiscal ${esHojas ? `de ${tipoHoja?.nombre}` : `#${primeraClasificacionSpot?.productoFacturacionId ?? 'sin vínculo'}`} tiene la clasificación SPOT pendiente, incompleta o inconsistente. Revise ese registro en Configuración → Productos antes de confirmar.`
     : '';
   const hayErrorDeEscaneo = parsed.errores.length > 0 || parsed.duplicados.length > 0;
-  const validacionCompleta = Boolean(resultadoValidacion
+  const validacionCompleta = esHojas ? Boolean(resultadoHojas && totalMonto > 0 && seleccionHojas.tallerId) : Boolean(resultadoValidacion
     && resultadoValidacion.items.length > 0
     && resultadoValidacion.items.every((item) => item.validoParaVenta)
     && totalMonto > 0
@@ -205,8 +218,9 @@ export function ModalVentaChips({
   const pagoDisponible = validacionCompleta && !loadingVenta && !validandoChips && !ventaRegistrada;
   const cuotasConDatosInvalidos = cuotasEfectivas.some(c => !(Number(c.importe) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(c.fechaPago));
   const requisitosConfirmacion = resolverRequisitosConfirmacionVentaChips({
-    productoSeleccionado: Boolean(productoSeleccionado),
+    productoSeleccionado: esHojas || Boolean(productoSeleccionado),
     validacionCompleta,
+    ...(esHojas ? { hojas: { tallerElegido: Boolean(seleccionHojas.tallerId), validadas: Boolean(resultadoHojas) } } : {}),
     errorFiscalDocumento,
     nombreRazonSocial,
     direccion,
@@ -229,6 +243,15 @@ export function ModalVentaChips({
       .catch(err => {
         setErrorPago(err instanceof Error ? err.message : 'No se pudieron cargar los medios de pago. Vuelve a abrir la venta.');
       });
+  }, []);
+
+  useEffect(() => {
+    // Sin la función instalada, o en una sede que no vende hojas, la venta de chips sigue igual que siempre.
+    faregasHojasApi.catalogo().then((catalogo) => {
+      if (!catalogo.instalado || !catalogo.habilitada) return;
+      setCatalogoHojas(catalogo);
+      setSeleccionHojas((s) => ({ ...s, puntoVentaId: catalogo.puntosVenta[0]?.id ?? '' }));
+    }).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -273,6 +296,7 @@ export function ModalVentaChips({
 
   const limpiarValidacionInventario = () => {
     setResultadoValidacion(null);
+    setResultadoHojas(null);
     setResultadoVenta(null);
     limpiarPagos();
     setError('');
@@ -282,9 +306,24 @@ export function ModalVentaChips({
 
   const seleccionarProducto = (id: number | '') => {
     setProductoInventariableId(id);
+    setClaveHoja('');
     setScan('');
     setCantidad('1');
     limpiarValidacionInventario();
+  };
+
+  const seleccionarHojas = (clave: ClaveHoja) => {
+    setClaveHoja(clave);
+    setProductoInventariableId('');
+    setScan('');
+    setSeleccionHojas((s) => ({ ...s, desde: '', hasta: '' }));
+    limpiarValidacionInventario();
+  };
+
+  const cambiarHojas = (cambio: Partial<SeleccionHojas>) => {
+    setSeleccionHojas((s) => ({ ...s, ...cambio }));
+    // Cambiar el taller no altera el rango ni el total: solo un número distinto exige validar otra vez.
+    if ('desde' in cambio || 'hasta' in cambio) limpiarValidacionInventario();
   };
 
   const handleValidarChips = async () => {
@@ -418,7 +457,10 @@ export function ModalVentaChips({
         })) : [],
         medioPago: pagosAgregados[0]?.tipo || 'EFECTIVO',
         pagosAgregados,
-        ...(esCantidad
+        ...(esHojas && claveHoja ? { hojas: {
+          tipo: claveHoja, desde: seleccionHojas.desde, hasta: seleccionHojas.hasta, tallerId: Number(seleccionHojas.tallerId),
+          ...(seleccionHojas.puntoVentaId ? { puntoVentaId: Number(seleccionHojas.puntoVentaId) } : {}), total: totalMonto
+        } } : esCantidad
           ? { productoInventariableId: Number(productoInventariableId), cantidad: Number(cantidad) }
           : { chips: chipsValidados.map((item) => String(item.numeroChip)) })
       });
@@ -614,13 +656,20 @@ export function ModalVentaChips({
           <div className="space-y-3">
             <h3 className="font-bold text-sm text-slate-700 border-b pb-2">2. Productos a vender</h3>
             <label className="block text-sm font-bold text-slate-700">Producto
-              <select value={productoInventariableId} disabled={ventaRegistrada} onChange={(event) => seleccionarProducto(event.target.value ? Number(event.target.value) : '')} className="mt-1 w-full rounded-lg border border-slate-300 p-2 disabled:bg-slate-100">
+              <select value={claveHoja ? `H:${claveHoja}` : productoInventariableId} disabled={ventaRegistrada || validandoChips || loadingVenta} onChange={(event) => {
+                const valor = event.target.value;
+                if (valor.startsWith('H:')) seleccionarHojas(valor.slice(2) as ClaveHoja);
+                else seleccionarProducto(valor ? Number(valor) : '');
+              }} className="mt-1 w-full rounded-lg border border-slate-300 p-2 disabled:bg-slate-100">
                 <option value="">Seleccione un producto</option>
                 {productos.map((producto) => <option key={producto.id} value={producto.id}>{producto.nombre} — {etiquetaControlInventario(producto.tipo)}</option>)}
+                {catalogoHojas?.tipos.map((tipo) => <option key={tipo.clave} value={`H:${tipo.clave}`} disabled={!tipo.productoValido}>{tipo.nombre} — Por correlativo{tipo.productoValido ? '' : ' (sin producto de facturación)'}</option>)}
               </select>
             </label>
 
-            {esCantidad ? <>
+            {esHojas && claveHoja && catalogoHojas ? <VentaHojasCampos key={claveHoja} catalogo={catalogoHojas} clave={claveHoja} seleccion={seleccionHojas} onCambio={cambiarHojas}
+              resultado={resultadoHojas} onResultado={(r) => { limpiarValidacionInventario(); setResultadoHojas(r); }} onError={setErrorValidacion}
+              bloqueado={loadingVenta || ventaRegistrada} onOcupado={setValidandoChips} /> : esCantidad ? <>
               <p className="text-xs text-slate-500">Ingrese la cantidad. No se solicita ni se genera ningún serial.</p>
               <div className="flex items-center justify-between rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm">
                 <span className="text-slate-700">Disponible en esta sede</span>
@@ -643,8 +692,8 @@ export function ModalVentaChips({
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-600">{esCantidad ? 'Cantidad válida:' : 'Chips válidos:'}</span>
-                <span className="font-bold">{resultadoValidacion?.cantidadValidos ?? 0}</span>
+                <span className="text-slate-600">{esHojas ? `${tipoHoja?.nombre || 'Hojas'}:` : esCantidad ? 'Cantidad válida:' : 'Chips válidos:'}</span>
+                <span className="font-bold">{esHojas ? resultadoHojas?.cantidad ?? cantidadHojas : resultadoValidacion?.cantidadValidos ?? 0}</span>
               </div>
               <div className="mt-1 flex items-center justify-between text-sm">
                 <span className="text-slate-600">Total estimado:</span>
@@ -704,6 +753,7 @@ export function ModalVentaChips({
               tipoComprobante={tipoComprobante}
               spotProducto={spotProducto}
               tipoItemSpot="PRODUCTO"
+              labelTarifaOriginal={esHojas ? `${tipoHoja?.nombre || 'Hojas'}:` : 'Productos:'}
               condicionPago={condicionPago}
               onCondicionPagoChange={(cond) => {
                 setCondicionPago(cond);
@@ -759,10 +809,14 @@ export function ModalVentaChips({
           >
             <p className="font-bold text-slate-900">{resultadoVenta.facturacionEstado === 'ACEPTADO' ? 'Comprobante emitido correctamente' : 'Resultado de la emisión'}</p>
             {resultadoVenta.facturacion?.nroComprobante && <p className="mt-1 font-mono text-lg font-bold text-fg-azul">{resultadoVenta.facturacion.nroComprobante}</p>}
+            {resultadoHojas && <p className="mt-1 text-sm font-semibold text-slate-800">Venta registrada: {resultadoHojas.cantidad} {resultadoHojas.nombre.replace('Hojas', 'hojas')}</p>}
             <p className="mt-1 text-sm text-slate-600">Operación #{resultadoVenta.operacionId} · Estado: {resultadoVenta.facturacionEstado}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {resultadoVenta.facturacion?.enlacePdf && (
                 <button type="button" onClick={() => void abrirDocumentoElectronico('facturacion', resultadoVenta.facturacion!.id, 'pdf')} className="inline-flex rounded-lg bg-fg-azul px-3 py-2 text-xs font-bold text-white">Ver comprobante</button>
+              )}
+              {resultadoVenta.facturacion?.nroComprobante && (
+                <button type="button" onClick={() => void abrirPdfComercialVenta(resultadoVenta.operacionId)} className="fg-boton-dorado inline-flex rounded-lg px-3 py-2 text-xs font-bold">PDF comercial FAREGAS</button>
               )}
               {esComprobanteReintentable(resultadoVenta?.facturacion) && (
                 <button

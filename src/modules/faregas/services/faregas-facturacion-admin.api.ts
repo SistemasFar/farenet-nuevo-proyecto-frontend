@@ -8,7 +8,7 @@ export interface DocumentoFacturacionAdmin {
   id: number;
   certificadoId: number | null;
   operacionId: number | null;
-  origen: 'CERTIFICADO' | 'VENTA_CHIP' | 'OPERACION';
+  origen: 'CERTIFICADO' | 'VENTA_CHIP' | 'VENTA_HOJAS' | 'OPERACION';
   plantaKey: string;
   plantaNombre: string;
   empresaKey: string;

@@ -11,6 +11,7 @@ import {
   type SolicitudDuplicado,
   type TipoDuplicado,
 } from '../../services/faregas-duplicados.api';
+import { abrirPdfComercialDuplicado } from '../../services/faregas-comprobante-visor.service';
 import { BotonConsultaDocumento } from '../../components/BotonConsultaDocumento';
 import { IconButton } from '../../components/ui/IconButton';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -804,6 +805,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                             <td className="px-4 py-3">
                               <div className="flex justify-end gap-2">
                                 <IconButton accion="documento" onClick={() => void descargarSolicitud(item, 'COMPROBANTE')}  title="Descargar comprobante">Comprobante</IconButton>
+                                {item.nroComprobante && <IconButton accion="documento" onClick={() => void abrirPdfComercialDuplicado(item.id)} title="PDF comercial FAREGAS">PDF comercial</IconButton>}
                                 <button type="button" onClick={() => abrirHistorial(item)} className="inline-flex items-center gap-1 rounded-lg bg-fg-azul px-3 py-2 text-xs font-black text-white hover:bg-blue-900">
                                   <Printer className="h-4 w-4" /> Ver / imprimir
                                 </button>
@@ -1409,7 +1411,7 @@ export function DuplicadoCertificadoModal({ onClose }: { onClose: () => void }) 
                         : 'Confirmar cobro de S/ 50.00 y emitir comprobante'}
                   </button>
                 )}
-                {solicitud.estado === 'DISPONIBLE' && <><button type="button" onClick={() => void descargar('COMPROBANTE')} className="inline-flex items-center justify-center gap-2 rounded-lg border border-fg-azul px-4 py-2 text-sm font-black text-fg-azul"><FileText className="h-4 w-4" /> Descargar comprobante</button><button type="button" onClick={() => void descargar('CERTIFICADO')} className="inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-5 py-2 text-sm font-black text-white"><Download className="h-4 w-4" /> Descargar duplicado</button></>}
+                {solicitud.estado === 'DISPONIBLE' && <><button type="button" onClick={() => void descargar('COMPROBANTE')} className="inline-flex items-center justify-center gap-2 rounded-lg border border-fg-azul px-4 py-2 text-sm font-black text-fg-azul"><FileText className="h-4 w-4" /> Descargar comprobante</button>{solicitud.nroComprobante && <button type="button" onClick={() => void abrirPdfComercialDuplicado(solicitud.id)} className="fg-boton-dorado inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-black"><FileText className="h-4 w-4" /> PDF comercial FAREGAS</button>}<button type="button" onClick={() => void descargar('CERTIFICADO')} className="inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-5 py-2 text-sm font-black text-white"><Download className="h-4 w-4" /> Descargar duplicado</button></>}
               </div>
             </div>
           )}

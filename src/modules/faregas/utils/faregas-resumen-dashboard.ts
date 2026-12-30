@@ -8,7 +8,7 @@ const columnas = (...items: Array<[string, string, number?, ExcelColumn['format'
 const moneda = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 
 export function construirHojasResumenDashboard(data: VentasEmitidasDashboard): ExcelSheetDefinition[] {
-  const { metadatos, totales, sedes, tipos, usuarios } = data;
+  const { metadatos, totales, sedes, tipos, usuarios, inventario } = data;
   const metadata: Array<[string, string]> = [
     ['Empresa', metadatos.empresas.join(', ') || 'FAREGAS'],
     ['Período', `${metadatos.desde} al ${metadatos.hasta}`],
@@ -24,6 +24,7 @@ export function construirHojasResumenDashboard(data: VentasEmitidasDashboard): E
         { indicador: 'Venta neta emitida', importe: totales.neto, criterio: 'Facturas y boletas emitidas por fecha fiscal de Lima. Se excluyen borradores y ventas sin comprobante.' },
         { indicador: 'Comprobantes emitidos', cantidad: totales.comprobantes, criterio: 'Cada documento se cuenta una vez. Pendiente SUNAT se muestra según su estado fiscal.' },
         { indicador: 'Certificados emitidos', cantidad: totales.certificados, criterio: 'Las cortesías emitidas cuentan como certificados y aportan S/ 0.00 de venta.' },
+        ...(inventario ? [{ indicador: 'Ventas de inventario (chips y hojas)', importe: inventario.neto, cantidad: inventario.cantidad, criterio: 'Ya incluidas en la venta neta. Una venta anulada no suma unidades ni importe.' }] : []),
         { indicador: 'Descuentos + NC / Anulaciones', importe: totales.reducciones, criterio: 'Descuentos aplicados y ajustes fiscales efectivos, sin descontar dos veces una reversión.' }
       ]
     },
@@ -41,7 +42,9 @@ export function construirHojasResumenDashboard(data: VentasEmitidasDashboard): E
     { name: 'Detalle por tipo', title: 'Composición de ventas emitidas', metadata: [...metadata, ['NC y anulaciones aplicadas', moneda.format(totales.ajustes)],
       ['Cobrado asociado', moneda.format(totales.cobrado)], ['Saldo pendiente', moneda.format(totales.saldo)]],
       columns: columnas(['tipo', 'Tipo', 28], ['cantidad', 'Cantidad', 15], ['neto', 'Venta neta (S/)', 20, 'currency'], ['participacion', 'Participación (%)', 19, 'decimal2']),
-      rows: tipos.map(t => ({ ...t }))
+      rows: [...tipos.map(t => ({ ...t })),
+        ...(inventario ? [{ tipo: 'Subtotal inventario (chips y hojas)', cantidad: inventario.cantidad, neto: inventario.neto }] : []),
+        { tipo: 'TOTAL GENERAL', neto: totales.neto }]
     }
   ];
 }

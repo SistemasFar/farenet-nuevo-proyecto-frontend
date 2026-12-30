@@ -34,3 +34,10 @@ it('los números reentregados por una rectificación no inflan lo distribuido', 
   expect(hoja.rows.at(-1)).toMatchObject({ ingreso: 100, cantidad: 100 });
   expect(hoja.rows.at(-2)).toMatchObject({ cantidad: -100, tipo: 'Rectificación' });
 });
+
+it('un reinicio de ciclo sale con su nombre y deja los totales del almacén', () => {
+  const [hoja] = hojasKardexCentral([serie(100, 100)], [
+    mov({ tipo: 'RECEPCION', entrada: 1001 }), mov({ tipo: 'DISTRIBUCION', salida: 100 }), mov({ tipo: 'REINICIO', salida: 901 }),
+  ]);
+  expect(hoja.rows).toMatchObject([{ ingreso: 1001, cantidad: 100 }, { fechaIngreso: 'Reinicio de ciclo 01/12/2026', ingreso: -901 }, { fechaIngreso: 'TOTAL', ingreso: 100, cantidad: 100 }]);
+});

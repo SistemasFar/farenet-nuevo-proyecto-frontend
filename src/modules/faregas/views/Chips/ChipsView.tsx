@@ -13,14 +13,21 @@ import { ModalDetalleVentaChips } from './ModalDetalleVentaChips';
 import { ModalVentaChips } from './ModalVentaChips';
 import { KardexChipsSede } from './KardexChipsSede';
 import { AlmacenCentralChips } from './AlmacenCentralChips';
+import { HojasInventario } from './HojasInventario';
+import { faregasHojasApi } from '../../services/faregas-hojas.api';
+import { abrirPdfComercialVenta } from '../../services/faregas-comprobante-visor.service';
+import { exportarExcel } from '../../utils/exportar-excel';
+import { COLUMNAS_VENTAS_INVENTARIO, filasVentasInventario } from '../../utils/faregas-ventas-inventario-excel';
+import { rangoHojas, TIPOS_PRODUCTO_VENTA } from '../../utils/hojas-venta';
 import { puedeGestionarVentasChips } from '../../utils/chips-permisos';
 import { IconButton } from '../../components/ui/IconButton';
-import { Boxes, Cpu, Warehouse, Plus } from 'lucide-react';
+import { Boxes, Cpu, FileSpreadsheet, FileStack, Warehouse, Plus } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Tabs } from '../../components/ui/Tabs';
 import { nombreUsuario } from '../../utils/nombres-usuario';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Alert } from '../../components/ui/Alert';
+import { Button } from '../../components/ui/Button';
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
 const SEDES_OPERATIVAS = ['13', '98', '160'];
@@ -60,7 +67,7 @@ export function ChipsView() {
   const mostrandoCentral = !mostrandoVentas && puedeCentral && tab === 'central';
   return (
     <div className="space-y-4">
-      <PageHeader titulo="Inventario" descripcion={`Chip y porta chip · sede activa: ${plantaNombre}`} />
+      <PageHeader titulo="Inventario" descripcion={`Sede activa: ${plantaNombre}`} />
       <Tabs<PestanaChips> etiqueta="Secciones de inventario" activa={mostrandoVentas ? 'ventas' : mostrandoCentral ? 'central' : 'inventario'} onChange={setTab}
         pestanas={[
           ...(puedeInventario ? [{ id: 'inventario' as const, texto: 'Inventario por sede', icono: Boxes }] : []),
@@ -87,6 +94,10 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
   const [buscar, setBuscar] = useState('');
   const [estado, setEstado] = useState('');
   const [refrescar, setRefrescar] = useState(0);
+  const { permisos } = useOutletContext<MainLayoutContext>();
+  // Sedes con un punto de venta de hojas activo. Hoy solo SURCO; el servidor lo vuelve a exigir en cada operación.
+  const [sedesHojas, setSedesHojas] = useState<string[]>([]);
+  const [categoria, setCategoria] = useState<'chips' | 'hojas'>('chips');
   const [operacion, setOperacion] = useState<Operacion>('recepciones');
   const [cantidad, setCantidad] = useState('');
   const [entrada, setEntrada] = useState('');
@@ -125,6 +136,12 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
       // Por defecto la sede activa si es una de las habilitadas; si no, la primera autorizada.
       setSedeKey(actual => actual || (lista.some(s => s.key === plantaKey) ? plantaKey : lista[0]?.key || ''));
     }).catch(e => { if (vigente) { setSedesPropias([]); setErrorLectura(errorMessage(e)); } });
+    return () => { vigente = false; };
+  }, [plantaKey]);
+
+  useEffect(() => {
+    let vigente = true;
+    faregasHojasApi.catalogo().then(c => { if (vigente && c.instalado) setSedesHojas(c.sedesHabilitadas); }).catch(() => undefined);
     return () => { vigente = false; };
   }, [plantaKey]);
 
@@ -216,6 +233,8 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
     finally { setGuardando(false); }
   };
 
+  const conHojas = sedesHojas.includes(sedeKey);
+  const verHojas = conHojas && categoria === 'hojas';
   return (
     <div className="space-y-4">
       {sedesPropias && sedesPropias.length > 0 && <label className="block max-w-xs text-sm font-semibold">Sede
@@ -223,6 +242,9 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
           {sedesPropias.map(s => <option key={s.key} value={s.key}>{s.nombre}</option>)}
         </select></label>}
       {sedesPropias && sedesPropias.length === 0 && !errorLectura && <Alert tipo="aviso">No tiene asignada ninguna sede habilitada para chips (COLINA, SURCO o SURQUILLO).</Alert>}
+      {conHojas && <Tabs<'chips' | 'hojas'> ajustadas etiqueta="Categorías del inventario" activa={categoria} onChange={setCategoria}
+        pestanas={[{ id: 'chips', texto: 'Chips y porta chips', icono: Cpu }, { id: 'hojas', texto: 'Hojas para venta', icono: FileStack }]} />}
+      {verHojas ? <HojasInventario key={sedeKey} plantaKey={sedeKey} version={version} puedeIngresar={permisos.includes('MENU_CHIPS_INVENTARIO')} /> : <>
       {errorLectura && <Alert tipo="error">{errorLectura}</Alert>}
       {sedeKey && !resumen && !errorLectura && <p role="status">Cargando inventario…</p>}
       {resumen && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
@@ -277,6 +299,7 @@ function InventarioChips({ plantaKey, version }: { plantaKey: string; version: n
         </section>
         <KardexChipsSede key={sedeKey} sedeKey={sedeKey} version={version + refrescar} nombreSede={nombreSede} />
       </>}
+      </>}
     </div>
   );
 }
@@ -298,7 +321,8 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
         page: Number(params.page || 1),
         pageSize: Number(params.pageSize || 10),
         fechaDesde: String(params.fechaDesde || ''),
-        fechaHasta: String(params.fechaHasta || '')
+        fechaHasta: String(params.fechaHasta || ''),
+        producto: String(params.producto || '')
       });
       return {
         items: response.ventas || [],
@@ -311,6 +335,22 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
   });
 
   const ventas = listado.items;
+  const [exportando, setExportando] = useState(false);
+  const exportar = async () => {
+    setExportando(true);
+    try {
+      const { fechaDesde, fechaHasta, producto } = listado.filtros;
+      const todas: VentaChipOperacion[] = [];
+      for (let page = 1, paginas = 1; page <= paginas; page += 1) {
+        const r = await faregasChipsApi.listarVentas({ fechaDesde, fechaHasta, producto, page, pageSize: 100 });
+        paginas = Number(r.totalPages || 0);
+        todas.push(...(r.items || []));
+      }
+      exportarExcel(`Ventas_Inventario_${fechaDesde || ''}_${fechaHasta || ''}`, 'Ventas de inventario', COLUMNAS_VENTAS_INVENTARIO, filasVentasInventario(todas));
+    } catch (error) {
+      await Swal.fire('No se pudo exportar', errorMessage(error), 'error');
+    } finally { setExportando(false); }
+  };
 
   useEffect(() => {
     if (refreshToken > 0) void listado.refrescar();
@@ -384,7 +424,7 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
       <div className="fg-encabezado flex items-center justify-between gap-3 border-b border-slate-200 pb-2">
         <div>
           <h2 className="text-lg font-bold text-slate-800">Operaciones recientes</h2>
-          <p className="text-xs text-slate-500">Listado canónico de productos físicos vendidos</p>
+          <p className="text-xs text-slate-500">Chips, porta chips y hojas vendidas</p>
         </div>
         {puedeVender && (
           <button onClick={() => setShowVentaModal(true)} className="rounded-lg bg-fg-azul px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-fg-profundo">
@@ -400,8 +440,14 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
         <label className="text-xs font-bold text-slate-600">Hasta
           <input type="date" value={listado.filtros.fechaHasta || ''} min={listado.filtros.fechaDesde || undefined} onChange={(event) => listado.setFiltro('fechaHasta', event.target.value)} className="mt-1 block rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-700" />
         </label>
+        <label className="text-xs font-bold text-slate-600">Producto
+          <select value={listado.filtros.producto || 'TODOS'} onChange={(event) => { listado.setFiltro('producto', event.target.value); listado.aplicarFiltros({ producto: event.target.value }); }} className="mt-1 block rounded-lg border border-slate-300 bg-white h-11 px-2 py-0 text-sm text-slate-700 md:h-[38px]">
+            {TIPOS_PRODUCTO_VENTA.map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+          </select>
+        </label>
         <button type="button" onClick={() => listado.aplicarFiltros()} className="rounded-lg bg-fg-azul px-3 py-2 text-xs font-bold text-white hover:bg-fg-profundo">Buscar</button>
         <button type="button" onClick={listado.limpiarFiltros} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">Limpiar</button>
+        <Button variante="excel" icono={FileSpreadsheet} disabled={exportando || !ventas.length} onClick={() => { void exportar(); }}>{exportando ? 'Preparando…' : 'Exportar Excel'}</Button>
       </div>
       {listado.rangoError && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{listado.rangoError}</p>}
       {listado.error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{listado.error}</p>}
@@ -413,24 +459,30 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
               <tr>
                 <th className="px-4 py-3 font-bold">N° venta</th>
                 <th className="px-4 py-3 font-bold">Fecha y hora</th>
+                <th className="px-4 py-3 font-bold">Sede</th>
+                <th className="px-4 py-3 font-bold">Taller vendedor</th>
                 <th className="px-4 py-3 font-bold">DNI / RUC</th>
                 <th className="px-4 py-3 font-bold">Nombres / razón social</th>
                 <th className="px-4 py-3 font-bold">Producto vendido</th>
+                <th className="px-4 py-3 font-bold">Rango</th>
                 <th className="px-4 py-3 font-bold text-center">Cantidad</th>
                 <th className="px-4 py-3 font-bold">Estado de venta</th>
                 <th className="px-4 py-3 font-bold text-right">Total</th>
                 <th className="px-4 py-3 font-bold text-center">Comprobante</th>
+                <th className="md:sticky right-0 bg-[#c8def6] px-4 py-3 font-bold text-center">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {listado.loading ? (
-                <tr><td colSpan={9} className="p-8 text-center text-slate-500">Cargando registros...</td></tr>
+                <tr><td colSpan={13} className="p-8 text-center text-slate-500">Cargando registros...</td></tr>
               ) : ventas.length === 0 ? (
-                <tr><td colSpan={9} className="p-8 text-center text-slate-500">No se encontraron registros para el rango seleccionado.</td></tr>
+                <tr><td colSpan={13} className="p-8 text-center text-slate-500">No se encontraron registros para el rango seleccionado.</td></tr>
               ) : ventas.map((venta) => (
                 <tr key={venta.operacionId} onClick={() => setDetalleOperacionId(venta.operacionId)} className="cursor-pointer border-t border-slate-100 transition hover:bg-blue-50/60">
                   <td className="px-4 py-3 font-bold text-fg-azul">OP. #{venta.operacionId}</td>
-                  <td className="px-4 py-3">{new Date(venta.creadoEn).toLocaleString()}</td>
+                  <td className="px-4 py-3">{new Date(venta.creadoEn).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</td>
+                  <td className="px-4 py-3">{venta.sede || '—'}</td>
+                  <td className="max-w-[180px] truncate px-4 py-3" title={venta.hojas?.taller}>{venta.hojas?.taller || '—'}</td>
                   <td className="px-4 py-3 font-medium">
                     <span className="mr-1 text-[10px] text-slate-400">{venta.tipoDocumentoCliente || ''}</span>
                     {venta.documentoCliente || '—'}
@@ -441,13 +493,15 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
                       {venta.chips.map((chip) => (
                         <span key={chip} className="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-blue-800">{chip}</span>
                       ))}
-                      {venta.chips.length === 0 && (venta.productos || []).map((producto, index) => (
+                      {venta.hojas && <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">{venta.hojas.nombre}</span>}
+                      {!venta.hojas && venta.chips.length === 0 && (venta.productos || []).map((producto, index) => (
                         <span key={`${producto.codigo}-${index}`} className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">{producto.descripcion}</span>
                       ))}
                     </div>
                   </td>
+                  <td className="px-4 py-3 font-mono font-semibold text-fg-azul">{venta.hojas ? rangoHojas(venta.hojas.desde, venta.hojas.hasta) : '—'}</td>
                   <td className="px-4 py-3 text-center font-bold text-slate-700">
-                    {venta.chips.length > 0 ? venta.chips.length : (venta.productos || []).reduce((sum, p) => sum + Number(p.cantidad), 0)}
+                    {venta.hojas ? venta.hojas.cantidad : venta.chips.length > 0 ? venta.chips.length : (venta.productos || []).reduce((sum, p) => sum + Number(p.cantidad), 0)}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${venta.estadoVenta === 'PAGADO' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : venta.estadoVenta === 'ANULADO' ? 'border-red-200 bg-red-50 text-red-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
@@ -456,12 +510,17 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
                   </td>
                   <td className="px-4 py-3 text-right font-black text-slate-800">S/ {venta.importeTotal.toFixed(2)}</td>
                   <td className="px-4 py-3 text-center">
+                    {venta.facturacion ? <span className="font-bold text-slate-700">{venta.facturacion.nroComprobante || venta.facturacion.estado}</span>
+                      : <span className="text-[10px] text-slate-400">Sin facturación</span>}
+                  </td>
+                  <td className="md:sticky right-0 bg-[#f1f7ff] px-4 py-3 text-center">
                     {venta.facturacion ? (
                       <div className="space-y-1">
-                        <div className="font-bold text-slate-700">{venta.facturacion.nroComprobante || venta.facturacion.estado}</div>
                         <div className="flex items-center justify-center gap-1">
+                          <IconButton accion="ver" title="Ver detalle de la venta" />
                           <IconButton accion="documento" title="Ver comprobante" disabled={accionEnProceso === venta.operacionId}
                             onClick={(event) => { event.stopPropagation(); void verComprobante(venta); }} />
+                          {venta.facturacion.nroComprobante && <IconButton accion="imprimir" title="PDF comercial FAREGAS" onClick={(event) => { event.stopPropagation(); void abrirPdfComercialVenta(venta.operacionId); }} />}
                           {['BORRADOR', 'PENDIENTE', 'ERROR'].includes(String(venta.facturacion.estadoAnulacion || '').toUpperCase()) ? (
                             <IconButton accion="actualizar" title="Consultar estado de anulación" girando={accionEnProceso === venta.operacionId}
                               disabled={accionEnProceso === venta.operacionId || !puedeVender}
@@ -476,9 +535,7 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
                           ) : null}
                         </div>
                       </div>
-                    ) : (
-                      <span className="text-[10px] text-slate-400">Sin facturación</span>
-                    )}
+                    ) : <IconButton accion="ver" title="Ver detalle de la venta" />}
                   </td>
                 </tr>
               ))}
@@ -496,6 +553,7 @@ function TabVentas({ setShowVentaModal, refreshToken }: { setShowVentaModal: (v:
       {detalleOperacionId !== null && (
         <ModalDetalleVentaChips
           operacionId={detalleOperacionId}
+          onCambio={() => { void listado.refrescar(); }}
           onClose={() => setDetalleOperacionId(null)}
           onAnular={anularComprobante}
           puedeVender={puedeVender}

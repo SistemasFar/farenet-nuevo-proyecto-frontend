@@ -874,7 +874,9 @@ const COLUMNAS_DATOS_RELACIONADOS = columnas(
   ['numeroCertificadoRelacionado', 'Numero Certificado (BV ,NC ,ND ,FT)', 40, 'text'],
   ['placaRelacionada', 'Placa (FT ,BV)', 16, 'text'],
   ['referenciaPago', 'Referencia de pago (ND ,BV ,FT ,NC)', 28, 'text'], ['telefono', 'Teléfono (ND ,FT ,BV ,NC)', 22, 'text'],
-  ['tipoVehiculo', 'Tipo Vehículo (BV ,FT)', 22, 'text']
+  ['tipoVehiculo', 'Tipo Vehículo (BV ,FT)', 22, 'text'],
+  ['tipoHoja', 'Tipo de hoja', 22, 'text'], ['tallerVendedor', 'Taller vendedor', 34, 'text'],
+  ['correlativoInicial', 'Correlativo inicial', 20, 'text'], ['correlativoFinal', 'Correlativo final', 20, 'text']
 );
 
 const claveVenta = (row: Row): string => row.operacion_id ? `OP-${row.operacion_id}` : row.venta_id ? `VD-${row.venta_id}`
@@ -932,7 +934,12 @@ function agregarDatosRelacionados(
         .flatMap((doc) => String(doc.referencia_pago_detallada || '').split(' | ')).filter(Boolean))].join(' | ')
         || textoUnico((pagos.get(clave) || []).map((pago) => pago.nrooperacionbanco || pago.nrooperaciontarjeta)),
       telefono: textoUnico(docsVenta.map((doc) => doc.telefono)),
-      tipoVehiculo: textoUnico(origen.map((row) => row.vehiculo_tipo))
+      tipoVehiculo: textoUnico(origen.map((row) => row.vehiculo_tipo)),
+      tipoHoja: textoUnico(lineasVenta.map((row) => row.hoja_nombre)),
+      tallerVendedor: textoUnico(lineasVenta.map((row) => row.hoja_taller)),
+      // Una venta que cruza lotes tiene varias líneas seguidas: se informa el primero y el último número.
+      correlativoInicial: String(lineasVenta.find((row) => row.hoja_desde)?.hoja_desde || ''),
+      correlativoFinal: String(lineasVenta.filter((row) => row.hoja_hasta).at(-1)?.hoja_hasta || '')
     };
   });
 }
@@ -969,6 +976,53 @@ export function construirHojaConsolidado(
     totalsRow: true,
     columns: [...obtenerColumnasReporteFinanciero(), ...COLUMNAS_DATOS_RELACIONADOS],
     rows: agregarDatosRelacionados(data, filasVigentes, cabeceras)
+  };
+}
+
+/**
+ * Ventas de chips y hojas, una fila por línea vendida. El neto sale de la misma cuenta que usa el Dashboard: el importe vigente
+ * de cada operación repartido entre sus líneas, así que su total coincide con «ventas de inventario».
+ */
+export function construirHojaVentasInventario(data: ReporteFinancieroResponse, nombre = 'Ventas de inventario'): ExcelSheetDefinition {
+  const operaciones = new Map((data.operaciones || []).map((op) => [`OP-${op.id}`, op]));
+  const documentos = new Map((data.comprobantes || []).map((doc) => [String(doc.id), doc]));
+  const lineas = new Map<string, Row[]>();
+  const agregar = (clave: string, linea: Row) => lineas.set(clave, [...(lineas.get(clave) || []), linea]);
+  (data.lineas || []).forEach((linea) => agregar(`OP-${linea.operacion_id}`, linea));
+  (data.ventasDirectas || []).filter((v) => v.detalle_id).forEach((v) => agregar(`VD-${v.id}`, { ...v, tipo_item: 'PRODUCTO', importe_total: v.importe_detalle }));
+  const filas = (data.ventasEmitidas?.operaciones || []).flatMap((op) => {
+    const todas = lineas.get(op.clave) || [];
+    const total = todas.reduce((s, l) => s + Math.round(numero(l.importe_total) * 100), 0);
+    const docs = op.documentos.map((id) => documentos.get(id)).filter((doc): doc is Row => Boolean(doc));
+    const venta = operaciones.get(op.clave);
+    let repartido = 0, acumulado = 0;
+    return todas.map((l) => {
+      // Reparto acumulado: la suma de las líneas da siempre el neto exacto de la operación.
+      acumulado += Math.round(numero(l.importe_total) * 100);
+      const hasta = total ? Math.round(op.neto * 100 * acumulado / total) : 0;
+      const neto = (hasta - repartido) / 100;
+      repartido = hasta;
+      return { l, neto };
+    }).filter(({ l }) => l.hoja_tipo || (!l.duplicado_id && !(l.certificado_id && estado(l.tipo_item) !== 'PRODUCTO'))).map(({ l, neto }) => ({
+      fecha: fechaExcel(op.fecha), operacion: op.clave, sede: op.sede,
+      tipoProducto: l.hoja_tipo ? 'Hojas para venta' : l.numero_chip ? 'Chips y porta chips' : 'Otros productos', producto: l.producto || l.descripcion_snapshot || '',
+      tipoHoja: l.hoja_nombre || '', tallerVendedor: l.hoja_taller || '', correlativoInicial: l.hoja_desde || '', correlativoFinal: l.hoja_hasta || '', chip: l.numero_chip || '',
+      cantidad: cantidadLinea(l), precioUnitario: moneda(l.precio_unitario), importe: moneda(l.importe_total), neto,
+      cliente: textoUnico(docs.map((d) => d.nombre_razon_social)), documento: docs.map((d) => limpiarDocumentoCliente(d.tipo_documento_cliente, d.nro_documento)).find(Boolean) || '',
+      operador: nombreUsuario(venta?.usuario_creacion || docs[0]?.usuario_emisor || docs[0]?.usuario_emisor_creacion, 'SIN REGISTRO'),
+      tipoComprobante: textoUnico(docs.map(tipoComprobante)), comprobante: textoUnico(docs.map(codigoComprobante)), estado: textoUnico(docs.map(estadoFiscal))
+    }));
+  });
+  return {
+    name: nombre.slice(0, 31), title: 'VENTAS DE INVENTARIO — CHIPS Y HOJAS',
+    metadata: [['Fecha desde', data.metadatos?.desde || ''], ['Fecha hasta', data.metadatos?.hasta || ''],
+      ['Criterio', 'Una venta anulada se muestra con venta neta 0.00.'], ['Generado por', nombreUsuario(data.metadatos?.usuarioExportador, 'Usuario')]],
+    headerRow: 7, totalsRow: true,
+    columns: columnas(['fecha', 'Fecha de operación', 19, 'date'], ['operacion', 'Operación', 14], ['sede', 'Sede', 18], ['tipoProducto', 'Tipo de producto', 22], ['producto', 'Producto', 30],
+      ['tipoHoja', 'Tipo de hoja', 20], ['tallerVendedor', 'Taller vendedor', 34], ['correlativoInicial', 'Correlativo inicial', 19, 'text'], ['correlativoFinal', 'Correlativo final', 19, 'text'], ['chip', 'Código del chip', 24, 'text'],
+      ['cantidad', 'Cantidad', 12], ['precioUnitario', 'Precio unitario (S/)', 19, 'currency'], ['importe', 'Importe vendido (S/)', 20, 'currency'], ['neto', 'Venta neta (S/)', 18, 'currency'],
+      ['cliente', 'Cliente', 36], ['documento', 'RUC / DNI', 16, 'text'], ['operador', 'Operador', 30], ['tipoComprobante', 'Tipo de comprobante', 19], ['comprobante', 'Comprobante', 20, 'text'], ['estado', 'Estado', 24]),
+    rows: [...filas, { sede: 'TOTAL', cantidad: filas.filter((f) => f.neto > 0).reduce((s, f) => s + f.cantidad, 0), neto: moneda(filas.reduce((s, f) => s + f.neto, 0)) }]
   };
 }
 
@@ -1056,6 +1110,7 @@ export function construirHojasReporteFinanciero(data: ReporteFinancieroResponse)
       rows: (data.devoluciones || []).map(devolucion => ({ ...devolucion, importe: Number(devolucion.importe) })),
     });
   }
+  if (data.ventasEmitidas) hojas.push(construirHojaVentasInventario(data));
   return hojas;
 }
 

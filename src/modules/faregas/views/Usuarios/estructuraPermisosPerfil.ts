@@ -61,7 +61,7 @@ export const MODULOS_PERMISOS: readonly DefinicionModuloPermisos[] = [
     ayudaAcceso: 'Muestra Inventario en el menú lateral; cada pestaña depende de su submódulo',
     submodulos: ['MENU_CHIPS_INVENTARIO', 'MENU_CHIPS_VENTAS', 'FAREGAS_CHIPS_CENTRAL_VER', 'MENU_CHIPS_TIPOS'],
     funcionalidades: ['CHIPS_VER', 'CHIPS_INGRESAR', 'CHIPS_TRANSFERIR', 'CHIPS_VENDER'],
-    sensibles: ['CHIPS_BAJA', 'CHIPS_CONFIGURAR', 'FAREGAS_CHIPS_CENTRAL_RECIBIR', 'FAREGAS_CHIPS_CENTRAL_DISTRIBUIR'],
+    sensibles: ['CHIPS_BAJA', 'CHIPS_CONFIGURAR', 'FAREGAS_CHIPS_CENTRAL_RECIBIR', 'FAREGAS_CHIPS_CENTRAL_DISTRIBUIR', 'FAREGAS_HOJAS_ADMINISTRAR'],
   },
   {
     id: 'facturacion',
@@ -91,7 +91,7 @@ export const MODULOS_PERMISOS: readonly DefinicionModuloPermisos[] = [
     sensibles: [
       'FAREGAS_CORRELATIVOS_AJUSTAR', 'FAREGAS_CORRELATIVOS_COMPENSAR', 'FAREGAS_CORRELATIVOS_CERRAR',
       'FAREGAS_CORRELATIVOS_ACTIVAR', 'FAREGAS_CORRELATIVOS_CONFIGURAR', 'FAREGAS_CORRELATIVOS_RECTIFICAR',
-      'FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR', 'FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR',
+      'FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR', 'FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR', 'FAREGAS_CORRELATIVOS_REINICIAR',
     ],
   },
   {
@@ -121,9 +121,9 @@ export const NOMBRES_FUNCIONALES: Record<string, string> = {
   MENU_CHIPS_VENTAS: 'Ventas',
   MENU_CHIPS_TIPOS: 'Administración del catálogo de chips',
   CHIPS_VER: 'Consultar inventario, Kardex y ventas por sede',
-  CHIPS_INGRESAR: 'Recibir, ingresar y consolidar chips',
+  CHIPS_INGRESAR: 'Recibir, ingresar y consolidar chips, e ingresar hojas para venta',
   CHIPS_TRANSFERIR: 'Transferir chips entre sedes',
-  CHIPS_VENDER: 'Vender chips sueltos',
+  CHIPS_VENDER: 'Vender chips y hojas',
   CHIPS_BAJA: 'Dar de baja chips',
   CHIPS_CONFIGURAR: 'Configurar productos inventariables',
   FAREGAS_CHIPS_CENTRAL_VER: 'Almacén central',
@@ -158,11 +158,13 @@ export const NOMBRES_FUNCIONALES: Record<string, string> = {
   FAREGAS_CORRELATIVOS_CENTRAL_VER: 'Correlativos: Almacén central',
   FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR: 'Registrar recepciones centrales de correlativos y materiales',
   FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR: 'Distribuir correlativos y materiales a las sedes',
+  FAREGAS_CORRELATIVOS_REINICIAR: 'Reiniciar rangos de correlativos',
+  FAREGAS_HOJAS_ADMINISTRAR: 'Administrar hojas para venta',
 };
 
 export const AYUDAS_FUNCIONALES: Record<string, string> = {
   MENU_CHIPS_INVENTARIO: 'Pestaña Inventario por sede: existencias, chips identificados, Kardex, recepción, consolidación y transferencias',
-  MENU_CHIPS_VENTAS: 'Pestaña Ventas: venta de chips sueltos y su historial',
+  MENU_CHIPS_VENTAS: 'Pestaña Ventas: venta de chips y hojas, y su historial',
   MENU_CHIPS_TIPOS: 'No tiene pestaña propia: autoriza las rutas de consulta y administración de productos inventariables',
   CONFIGURACION_SERIES: 'Clave conservada por compatibilidad: ya no abre ninguna pantalla',
   FAREGAS_ACCESO_GLOBAL_SEDES: 'Opera en todas las sedes sin asignarlas una por una',
@@ -174,6 +176,8 @@ export const AYUDAS_FUNCIONALES: Record<string, string> = {
   FAREGAS_CORRELATIVOS_CENTRAL_VER: 'Submódulo Almacén central de Correlativos: saldos por DG y Kardex central',
   FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR: 'Recibir correlativos, hojas y stickers, y anular recepciones que no se distribuyeron',
   FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR: 'Solo hacia las sedes asignadas al usuario',
+  FAREGAS_CORRELATIVOS_REINICIAR: 'Cierra el ciclo de numeración de uno o todos los códigos DG. Conserva certificados e historial',
+  FAREGAS_HOJAS_ADMINISTRAR: 'Cambiar precios, anular ingresos, retirar hojas, resolver devoluciones y mantener talleres y puntos de venta',
 };
 
 /**

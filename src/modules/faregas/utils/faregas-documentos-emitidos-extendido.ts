@@ -6,6 +6,7 @@ import {
   construirHojaAnulados,
   construirHojaNotasCredito,
   construirHojaHistorial,
+  construirHojaVentasInventario,
   construirHojasReporteFinanciero
 } from './faregas-reporte-financiero';
 import { nombreUsuario } from './nombres-usuario';
@@ -157,6 +158,7 @@ export function horaEmisionComprobanteExtendida(doc: Record<string, any>): strin
 }
 
 export function resolverTipoProductoLinea(line: Record<string, any>): string {
+  if (line.hoja_tipo) return 'COMPLEMENTARIO VENTA DE PRODUCTO';
   const raw = String(line.tipo_producto || '').trim();
   if (raw === 'COMPLEMENTARIO DUPLICADO' || raw === 'COMPLEMENTARIO VENTA DE PRODUCTO') return raw;
   if (line.duplicado_id || /DUPLICADO/i.test(String(line.producto || line.codigo_producto || ''))) {
@@ -173,6 +175,9 @@ export function resolverUnidadMedidaSunatLine(line: Record<string, any>): string
   const desc = String(line.producto || line.descripcion || line.codigo_producto || line.codigoProducto || '').trim().toUpperCase();
   const tipoProd = String(line.tipo_producto || line.tipoProducto || '').trim().toUpperCase();
   const unidadOriginal = String(line.unidad || '').trim().toUpperCase();
+
+  // Las hojas para venta son mercadería: «Hojas GNV» no es un certificado GNV.
+  if (line.hoja_tipo) return unidadOriginal && unidadOriginal !== 'ZZ' ? unidadOriginal : 'NIU';
 
   // 1. Duplicados de certificados -> ZZ (cobro de servicio)
   if (line.duplicado_id || /DUPLICADO/i.test(tipoProd) || /DUPLICADO/i.test(desc)) {
@@ -349,7 +354,11 @@ export function construirHojasDocumentosEmitidosExtendido(data: DocumentosEmitid
     sujetoSpot: (line as any).sujeto_spot == null ? 'PENDIENTE DE CLASIFICACIÓN' : ((line as any).sujeto_spot ? 'SÍ' : 'NO'),
     codigoSpot: (line as any).codigo_spot || '',
     certificado: line.certificado || '',
-    placa: line.placa || ''
+    placa: line.placa || '',
+    tipoHoja: line.hoja_nombre || '',
+    tallerVendedor: line.hoja_taller || '',
+    correlativoInicial: line.hoja_desde || '',
+    correlativoFinal: line.hoja_hasta || ''
   }));
 
   const headerSpecs: Array<[string, string]> = [
@@ -422,19 +431,21 @@ export function construirHojasDocumentosEmitidosExtendido(data: DocumentosEmitid
       ['producto', 'Producto o servicio', 38], ['unidad', 'Unidad', 14], ['cantidad', 'Cantidad', 14], ['precioUnitario', 'Precio unitario', 18, 'decimal2'],
       ['base', 'Base imponible', 18, 'decimal2'], ['igv', 'IGV', 14, 'decimal2'], ['totalLinea', 'Total de línea', 18, 'decimal2'],
       ['sujetoSpot', 'Sujeto a SPOT', 16], ['codigoSpot', 'Código SPOT', 16, 'text'],
-      ['certificado', 'Certificado relacionado', 26], ['placa', 'Placa', 18]
+      ['certificado', 'Certificado relacionado', 26], ['placa', 'Placa', 18],
+      ['tipoHoja', 'Tipo de hoja', 22], ['tallerVendedor', 'Taller vendedor', 34], ['correlativoInicial', 'Correlativo inicial', 20, 'text'], ['correlativoFinal', 'Correlativo final', 20, 'text']
     ), rows: lineRows });
   }
   return sheets;
 }
 
 /**
- * REESTRUCTURACIÓN DEFINITIVA EN 5 HOJAS:
+ * REESTRUCTURACIÓN DEFINITIVA EN 6 HOJAS:
  * 1. Datos (o Datos_<emisor>)
  * 2. Líneas de productos (13 columnas sin IDs técnicos)
  * 3. Consolidado_Datos (ingresos comerciales vigentes + cortesías con neto 0)
  * 4. Anulados (operaciones con anulación activa, baja fiscal o certificado anulado)
  * 5. Notas de credito (operaciones con incidencias de nota de crédito)
+ * 6. Ventas de inventario (una fila por línea de chips u hojas; su total es el «inventario» del Dashboard)
  */
 export function construirHojasUnificadas(
   extendido: DocumentosEmitidosExtendidoResponse,
@@ -448,7 +459,7 @@ export function construirHojasUnificadas(
   const hojaConsolidado = construirHojaConsolidado(consolidado, 'Consolidado_Datos', extendido.cabeceras);
   const hojaAnulados = construirHojaAnulados(consolidado, 'Anulados');
   const hojaNotasCredito = construirHojaNotasCredito(consolidado, 'Notas de credito');
-  return [...hojasExtendido, hojaConsolidado, hojaAnulados, hojaNotasCredito];
+  return [...hojasExtendido, hojaConsolidado, hojaAnulados, hojaNotasCredito, construirHojaVentasInventario(consolidado)];
 }
 
 export function exportarDocumentosEmitidosExtendido(data: DocumentosEmitidosExtendidoResponse, desde: string, hasta: string, consolidado?: ReporteFinancieroResponse | null, sede?: string) {

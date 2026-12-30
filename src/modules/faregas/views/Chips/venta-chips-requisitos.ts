@@ -15,6 +15,8 @@ export interface RequisitosConfirmacionVentaChips {
   cuotasConDatosInvalidos: boolean;
   fechaCreditoValida: boolean;
   spotError?: string;
+  /** Solo en la venta de hojas. */
+  hojas?: { tallerElegido: boolean; validadas: boolean };
 }
 
 const TOLERANCIA_MONTO = 0.009;
@@ -23,7 +25,10 @@ const TOLERANCIA_MONTO = 0.009;
 export function resolverRequisitosConfirmacionVentaChips(estado: RequisitosConfirmacionVentaChips): string[] {
   const motivos: string[] = [];
   if (!estado.productoSeleccionado) motivos.push('Seleccione un producto de inventario.');
-  if (!estado.validacionCompleta) motivos.push('Valide el stock o los chips antes de confirmar.');
+  if (estado.hojas) {
+    if (!estado.hojas.tallerElegido) motivos.push('Seleccione el taller vendedor.');
+    if (!estado.hojas.validadas) motivos.push('Valide la disponibilidad de las hojas antes de confirmar.');
+  } else if (!estado.validacionCompleta) motivos.push('Valide el stock o los chips antes de confirmar.');
   if (estado.errorFiscalDocumento) motivos.push(estado.errorFiscalDocumento);
   if (!estado.nombreRazonSocial.trim()) motivos.push('Complete el nombre o razón social del cliente.');
   if (estado.nombreRazonSocial.trim().length > 100) motivos.push('El nombre o razón social admite hasta 100 caracteres.');

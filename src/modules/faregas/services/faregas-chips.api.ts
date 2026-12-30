@@ -1,4 +1,5 @@
 import { faregasFetch } from './faregas-http-client';
+import type { HojasDeVenta } from './faregas-hojas.api';
 import type { PagoAgregado } from '../views/NuevoCertificado/NuevoCertificadoView';
 
 export type ChipEstado = 'DISPONIBLE' | 'RESERVADO' | 'VENDIDO' | 'BAJA';
@@ -126,6 +127,8 @@ export interface VentaDirectaPayload {
   chips?: string[];
   productoInventariableId?: number;
   cantidad?: number;
+  /** `total` es lo que vio el operador: el servidor lo rechaza si no coincide con su propio cálculo. */
+  hojas?: { tipo: string; desde: string; hasta: string; tallerId: number; puntoVentaId?: number; total: number };
 }
 
 export interface CrearProductoInventariablePayload {
@@ -225,6 +228,9 @@ export interface VentaChipOperacion {
   nombreCliente: string | null;
   chips: string[];
   productos?: Array<{ codigo: string | null; descripcion: string | null; cantidad: number; serial: string | null }>;
+  sede?: string | null;
+  operador?: string | null;
+  hojas?: { tipo: string; nombre: string; desde: string; hasta: string; cantidad: number; taller: string; puntoVenta: string | null; estado: string } | null;
   estadoVenta: string;
   importeTotal: number;
   facturacion: ComprobanteVentaChip | null;
@@ -312,11 +318,13 @@ export interface DetalleVentaChip {
   } | null;
   pagos: DetallePagoVentaChip[];
   facturacion: DetalleFacturacionVentaChip | null;
+  hojas?: HojasDeVenta | null;
 }
 
 export interface FiltrosListadoVentasChips {
   fechaDesde?: string;
   fechaHasta?: string;
+  producto?: string;
   page?: number;
   pageSize?: number;
 }
@@ -450,6 +458,7 @@ export const faregasChipsApi = {
     const params = new URLSearchParams();
     if (filtros.fechaDesde) params.set('fechaDesde', filtros.fechaDesde);
     if (filtros.fechaHasta) params.set('fechaHasta', filtros.fechaHasta);
+    if (filtros.producto && filtros.producto !== 'TODOS') params.set('producto', filtros.producto);
     if (filtros.page) params.set('page', String(filtros.page));
     if (filtros.pageSize) params.set('pageSize', String(filtros.pageSize));
     const query = params.toString();

@@ -328,6 +328,8 @@ export interface VentasEmitidasDashboard {
   sedes: Array<{ sede: string; bruto: number; descuentos: number; ajustes: number; neto: number }>;
   usuarios: Array<{ usuario: string; comprobantes: number; certificados: number; duplicados: number; productos: number; neto: number }>;
   tipos: Array<{ id: string; tipo: string; cantidad: number; neto: number; participacion: number }>;
+  /** Chips y hojas juntos: unidades vendidas y venta neta. */
+  inventario?: { cantidad: number; neto: number };
   emisores: string[];
   metadatos: { desde: string; hasta: string; fechaGeneracion: string; usuarioExportador: string;
     empresas: string[]; sedes: string[]; usuarioEmisor: string };

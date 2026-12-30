@@ -276,9 +276,7 @@ export async function abrirPdfFaregas(
     const endpoint = options.porFacturacionId
       ? `/certificados/facturacion/${id}/pdf`
       : `/certificados/borradores/${id}/facturacion/pdf`;
-    const blob = await faregasFetchBlob(endpoint);
-    mostrarPdf(blob, nombreDescargado(blob, `Comprobante_FAREGAS_${id}.pdf`), ventana);
-    return true;
+    return await mostrarPdfComercial(endpoint, id, ventana);
   } catch (error) {
     ventana?.close();
     await Swal.fire(
@@ -289,6 +287,30 @@ export async function abrirPdfFaregas(
     return false;
   }
 }
+
+async function mostrarPdfComercial(endpoint: string, id: number, ventana: Window | null): Promise<true> {
+  const blob = await faregasFetchBlob(endpoint);
+  mostrarPdf(blob, nombreDescargado(blob, `Comprobante_FAREGAS_${id}.pdf`), ventana);
+  return true;
+}
+
+async function abrirPdfComercial(endpoint: string, id: number): Promise<boolean> {
+  const ventana = window.open('', '_blank');
+  if (ventana) ventana.opener = null;
+  try {
+    return await mostrarPdfComercial(endpoint, id, ventana);
+  } catch (error) {
+    ventana?.close();
+    await Swal.fire('No se pudo abrir', error instanceof Error ? error.message : 'El PDF comercial no está disponible.', 'error');
+    return false;
+  }
+}
+
+/** PDF comercial de una venta de inventario: chips u hojas. */
+export const abrirPdfComercialVenta = (operacionId: number) => abrirPdfComercial(`/chips/ventas/${operacionId}/comprobante/pdf-faregas`, operacionId);
+
+/** PDF comercial de un duplicado. */
+export const abrirPdfComercialDuplicado = (solicitudId: number) => abrirPdfComercial(`/duplicados/${solicitudId}/comprobante/pdf-faregas`, solicitudId);
 
 /**
  * Abre el PDF oficial ya persistido de una nota de crédito. Esta operación es

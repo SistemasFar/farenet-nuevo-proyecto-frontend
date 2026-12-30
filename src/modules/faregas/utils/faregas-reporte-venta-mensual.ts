@@ -84,7 +84,7 @@ export function construirHojaReporteVentaMensual(data: ReporteFinancieroResponse
         sede: sale.planta_nombre || sale.planta_key || '', fecha: fechaExcel(docs[0]?.fecha_documento || sale.fecha_creacion), placa: certificate?.placa || '', servicio: service,
         certificado: certificate?.tipoCertificado || (line?.certificado_id ? `ID ${line.certificado_id}` : ''),
         certificadoFinalF: certificate?.numeroCertificado || '', certificadoFinalG: '',
-        cantidad: line?.cantidad ?? 1, estado: state, observacion: [sale.direct ? 'Venta directa de producto' : '', index === 0 ? discountNote : ''].filter(Boolean).join('; '),
+        cantidad: line?.cantidad ?? 1, estado: state, observacion: [sale.direct ? 'Venta directa de producto' : '', line?.hoja_desde ? `${line.hoja_nombre} ${line.hoja_desde}–${line.hoja_hasta}, taller ${line.hoja_taller}` : '', index === 0 ? discountNote : ''].filter(Boolean).join('; '),
         documento: index === 0 ? docs.map((doc) => doc.tipo_comprobante).filter(Boolean).join(', ') : '',
         comprobante: index === 0 ? docs.map((doc) => doc.nro_comprobante || [doc.serie, doc.numero].filter(Boolean).join('-')).filter(Boolean).join(', ') : '',
         total: line ? money(line.importe_total) : saleTotal, formaPago: index === 0 ? paymentMethods : '', cliente: client, documentoCliente: identity,

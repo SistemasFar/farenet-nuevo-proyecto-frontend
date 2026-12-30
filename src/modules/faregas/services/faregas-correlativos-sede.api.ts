@@ -43,6 +43,27 @@ export interface CatalogoCorrelativos {
   central?: Record<'instalado' | 'ver' | 'recibir' | 'distribuir', boolean>;
   /** Rectificación de correlativos (migración 022). Sin `permitido`, la sección no se muestra. */
   rectificacion?: Record<'instalado' | 'permitido', boolean>;
+  /** Ciclos de numeración (migración 023). `reiniciar` = el usuario tiene el permiso de reinicio. */
+  ciclos?: Record<'instalado' | 'reiniciar', boolean>;
+}
+
+export interface ResumenReinicio {
+  todos: boolean;
+  tipos: {
+    serie: string; etiqueta: string; ciclo: number; cicloNuevo: number; rangosActivos: number; disponibles: number; enCentral: number; enSedes: number;
+    utilizados: number; reservados: number; hojas: number; stickers: number; sedes: string[];
+  }[];
+  rangosSinTipo: { sede: string; desde: number; hasta: number }[];
+  hojas: number;
+  stickers: number;
+  bloqueos: { codigo: string; serie: string | null; total: number; mensaje: string }[];
+  permitido: boolean;
+  huella: string;
+}
+export interface ResultadoReinicio { id: number; series: string[] }
+export interface CiclosCorrelativos {
+  ciclos: { serie: string; numero: number; estado: 'ACTIVO' | 'CERRADO'; abiertoPor: string; abiertoEn: string; cerradoPor: string | null; cerradoEn: string | null; reinicioId: number | null; certificados: number }[];
+  reinicios: { id: number; series: string[]; motivo: string; usuario: string; registradoEn: string }[];
 }
 
 /** Lo que el Almacén central puede entregar hoy de un código DG. */
@@ -73,7 +94,7 @@ export interface MovimientoCentral {
   serie: string;
   tipoNombre: string;
   recurso: Recurso;
-  tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION' | 'DEVOLUCION' | 'RECTIFICACION';
+  tipo: 'RECEPCION' | 'DISTRIBUCION' | 'ANULACION' | 'DEVOLUCION' | 'RECTIFICACION' | 'REINICIO';
   entrada: number;
   salida: number;
   saldoAnterior: number;
@@ -434,6 +455,10 @@ export const faregasCorrelativosSedeApi = {
   /** Procesa un lote corto y devuelve el avance. Se repite mientras queden pendientes; también retoma lo interrumpido. */
   procesarRectificacion: (id: number, datos: { reintentar?: boolean; documentoId?: number } = {}) =>
     enviar<AvanceRectificacion>(`${BASE}/rectificaciones/${id}/procesar`, 'POST', datos),
+  ciclos: () => leer<CiclosCorrelativos>(`${BASE}/ciclos`),
+  resumenReinicio: (tipos: string) => leer<ResumenReinicio>(`${BASE}/ciclos/resumen?tipos=${encodeURIComponent(tipos)}`),
+  reiniciarCorrelativos: (datos: { tipos: 'TODOS' | string[]; motivo: string; palabra: string; confirmado: true; retirarMaterial: boolean; idempotencia: string; huella: string }) =>
+    enviar<ResultadoReinicio>(`${BASE}/ciclos/reinicios`, 'POST', datos),
   almacenCentral: () => leer<SerieCentral[]>(`${BASE}/almacen-central`),
   operacionesCentral: (filtros: FiltrosCorrelativos) => leer<Pagina<Operacion<MovimientoCentral>>>(`${BASE}/almacen-central/operaciones${consulta(filtros)}`),
   /** Un movimiento por fila, para el Kardex. */

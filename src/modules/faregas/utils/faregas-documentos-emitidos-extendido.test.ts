@@ -116,7 +116,7 @@ describe('Documentos emitidos — Extendido', () => {
     expect(cabeceras.columns.map((c) => c.header)).not.toContain('MÉTODO DE PAGO');
     expect(cabeceras.columns.map((c) => c.key)).toContain('horaEmisionComprobante');
     expect(cabeceras.columns.map((c) => c.header)).toContain('HORA DE EMISIÓN DEL COMPROBANTE');
-    expect(lineas.columns).toHaveLength(15);
+    expect(lineas.columns).toHaveLength(15 + 4);
     const lineKeys = lineas.columns.map((c) => c.key);
     expect(lineKeys).not.toContain('documentIds');
     expect(lineKeys).not.toContain('idDetalle');
@@ -222,13 +222,13 @@ describe('Documentos emitidos — Extendido', () => {
     // 1. Las cinco hojas deben existir exactamente en este orden:
     // Datos, Líneas de productos, Consolidado_Datos, Anulados, Notas de credito
     // Historial y Trazabilidad fueron eliminadas
-    expect(nombresHojas).toEqual(['Datos', 'Líneas de productos', 'Consolidado_Datos', 'Anulados', 'Notas de credito']);
+    expect(nombresHojas).toEqual(['Datos', 'Líneas de productos', 'Consolidado_Datos', 'Anulados', 'Notas de credito', 'Ventas de inventario']);
     expect(nombresHojas).not.toContain('Trazabilidad');
     expect(nombresHojas).not.toContain('Historial');
 
     // 2. Líneas de productos tiene 13 columnas y no contiene IDs técnicos
     const hojaLineas = unificadas.find((h) => h.name === 'Líneas de productos')!;
-    expect(hojaLineas.columns).toHaveLength(15);
+    expect(hojaLineas.columns).toHaveLength(15 + 4);
     const lineCols = hojaLineas.columns.map((c) => c.key);
     expect(lineCols).not.toContain('documentIds');
     expect(lineCols).not.toContain('idDetalle');

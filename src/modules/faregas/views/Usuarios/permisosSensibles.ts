@@ -28,6 +28,10 @@ export const PERMISOS_SENSIBLES = [
   'FAREGAS_CORRELATIVOS_ACTIVAR',
   'FAREGAS_CORRELATIVOS_CONFIGURAR',
   'FAREGAS_CORRELATIVOS_RECTIFICAR',
+  // Cierra el ciclo de numeración. Ningún perfil lo recibe automáticamente.
+  'FAREGAS_CORRELATIVOS_REINICIAR',
+  // Precios, retiros, devoluciones, talleres y puntos de venta de las hojas para venta.
+  'FAREGAS_HOJAS_ADMINISTRAR',
   // Certificación por esquela: ningún perfil los recibe automáticamente.
   'FAREGAS_ESQUELA_REGISTRAR',
   'FAREGAS_ESQUELA_EMITIR',
@@ -44,7 +48,7 @@ export const PERMISOS_SENSIBLES = [
 
 export const MENU_CORRELATIVOS = 'MENU_CONFIGURACION_CORRELATIVOS';
 
-/** Permiso inmediato que el backend exige además de cada permiso del Almacén central. */
+/** Permiso inmediato que el backend exige además de cada permiso del Almacén central, del reinicio y de las hojas para venta. */
 export const REQUISITO_CENTRAL: Record<string, string> = {
   FAREGAS_CHIPS_CENTRAL_VER: 'MENU_CHIPS_INVENTARIO',
   FAREGAS_CHIPS_CENTRAL_RECIBIR: 'FAREGAS_CHIPS_CENTRAL_VER',
@@ -52,6 +56,8 @@ export const REQUISITO_CENTRAL: Record<string, string> = {
   FAREGAS_CORRELATIVOS_CENTRAL_VER: MENU_CORRELATIVOS,
   FAREGAS_CORRELATIVOS_CENTRAL_RECIBIR: 'FAREGAS_CORRELATIVOS_CENTRAL_VER',
   FAREGAS_CORRELATIVOS_CENTRAL_DISTRIBUIR: 'FAREGAS_CORRELATIVOS_CENTRAL_VER',
+  FAREGAS_CORRELATIVOS_REINICIAR: 'FAREGAS_CORRELATIVOS_CENTRAL_VER',
+  FAREGAS_HOJAS_ADMINISTRAR: 'MENU_CHIPS_INVENTARIO',
 };
 const MODULO_DE_SUBMODULO: Record<string, string> = { MENU_CHIPS_INVENTARIO: 'MENU_CHIPS', [MENU_CORRELATIVOS]: 'MENU_CONFIGURACION' };
 
